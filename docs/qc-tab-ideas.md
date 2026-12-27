@@ -27,6 +27,9 @@ When typesetting a 40-page chapter, it's easy to accidentally use different font
 - **Global Style Override:** A quick way to say *"Force all bubbles on this page that are NOT explicitly marked as SFX to use CC Wild Words, Size 14."*
 
 ## 4. Linguistic Review (LQA)
+- **Proofread chapter** — Once the translator finishes a draft, offer a slower review before export. Show the provider, estimated cost and what will be shared. On approval, give Gemini or another image-capable model every original page in reading order alongside the draft, speaker labels and series glossary.
+  - Ask for specific improvements grounded in the artwork and dialogue across pages. For example, a later panel might reveal that an earlier compliment was sarcastic. Show both panels so the translator can judge the change.
+  - Open each suggestion at the relevant bubble with the source, current wording, proposed revision and reason. Let the translator accept, edit or dismiss it. Never replace lines automatically.
 - **Spell Check & Grammar:** Integrated browser or dictionary-based spell checking for the English text.
 - **Text Density Map:** Highlights bubbles where the English text is aggressively squished (e.g., letter spacing < -1 or line height < 0.9) to fit into the bubble. This usually indicates a clunky, overly-literal translation that needs to be localized/shortened to read naturally.
 

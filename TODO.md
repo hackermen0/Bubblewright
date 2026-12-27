@@ -25,6 +25,11 @@ Scores to beat (one reviewer's judgement of that chapter):
 
 Most wrong meanings start as misread Japanese. The translator only gets the text, so it cannot notice.
 
+- [ ] **Proofread chapter** — Add an optional final review in [Quality check](docs/qc-tab-ideas.md#4-linguistic-review-lqa) before export.
+  - [ ] Show which images and text will be sent, the selected provider and the estimated cost before starting. Send all original page images in reading order, the current translations and series notes to Gemini or another model that can read images.
+  - [ ] Give the model time to review the whole chapter. Use expressions, speaker cues and later scenes to catch misread lines, missed jokes, inconsistent voices and awkward dialogue.
+  - [ ] Link each suggestion to its page and bubble. Show the original, current translation, suggested wording and a short explanation. Let the translator accept, edit or dismiss each suggestion. Leave the chapter unchanged until they approve a change.
+
 - [x] **Replace the retired Gemini model.** The app asked for `gemini-2.5-flash`, which Google has redirected to the smaller `gemini-3.5-flash-lite` since 1 December 2026. Use `gemini-helium` (has a free tier and accepts images), with the least thinking: the default took 80 seconds for one page and cost far more
 - [ ] **Let Gemini see the page along with the text**, so it can correct misread words. Tested on 25 December 2026 with Gemini Helium: of the 19 lines that were wrong, text only fixed 4 and text plus the page fixed all 19.
   - [x] Try it on the 7 pages
