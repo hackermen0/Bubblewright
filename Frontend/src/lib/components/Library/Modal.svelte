@@ -12,6 +12,8 @@
 		isDangerous?: boolean;
 		isWide?: boolean;
 		isReady?: boolean;
+		/** Whether closing it works while the work is going on, which then has to end. */
+		canStop?: boolean;
 		/** Does the work. If it fails, the window stays open and says so. */
 		onaction: () => Promise<void>;
 		onclose: () => void;
@@ -25,6 +27,7 @@
 		isDangerous = false,
 		isWide = false,
 		isReady = true,
+		canStop = false,
 		onaction,
 		onclose,
 		children
@@ -58,7 +61,7 @@
 	}
 </script>
 
-<svelte:window onkeydown={(e) => e.key === 'Escape' && !isWorking && onclose()} />
+<svelte:window onkeydown={(e) => e.key === 'Escape' && (!isWorking || canStop) && onclose()} />
 
 <div class="fixed inset-0 z-[100] flex items-center justify-center bg-black/50">
 	<div
@@ -79,8 +82,14 @@
 				<p role="alert" class="text-danger mt-2 text-sm">{error}</p>
 			{/if}
 			<div class="mt-5 flex justify-end gap-3">
-				<Button variant="outline" size="sm" type="button" onclick={onclose} disabled={isWorking}>
-					{cancel}
+				<Button
+					variant="outline"
+					size="sm"
+					type="button"
+					onclick={onclose}
+					disabled={isWorking && !canStop}
+				>
+					{isWorking && canStop ? 'Stop' : cancel}
 				</Button>
 				<Button
 					variant={isDangerous ? 'destructive' : 'default'}

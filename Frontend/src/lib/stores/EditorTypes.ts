@@ -1,3 +1,4 @@
+import type { LayerSettings } from '$lib/layers/tree';
 import { fonts } from './Fonts.svelte';
 
 export interface Point {
@@ -106,6 +107,12 @@ export interface RedrawingStroke {
     deltaY?: number;
 }
 
+/** One picture of a page, as its corners. They are in reading order. */
+export interface MangaPanel {
+    id: number;
+    points: Point[];
+}
+
 export interface MangaPage {
     pageId: string;
     originalFilename: string;
@@ -114,4 +121,9 @@ export interface MangaPage {
     bubbles: MangaBubble[];
     detected: boolean;
     redrawingStrokes: RedrawingStroke[];
+    /** Not set until they were looked for. */
+    panels?: MangaPanel[];
+    layers: LayerSettings;
+    /** In pixels, once the page was shown. */
+    size?: { width: number; height: number };
 }

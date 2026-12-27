@@ -9,13 +9,13 @@ export default defineConfig(({ mode }) => ({
 	optimizeDeps: {
 		// Vite finds these only once the page is open, and then has to reload it.
 		include: [
+			'ag-psd',
 			'@dnd-kit-svelte/core',
 			'@dnd-kit-svelte/sortable',
 			'@dnd-kit-svelte/utilities',
 			'bits-ui',
 			'clsx',
 			'hyphen/en-us',
-			'jszip',
 			'tailwind-merge'
 		],
 		// Icons are imported one by one, so there is nothing to bundle.

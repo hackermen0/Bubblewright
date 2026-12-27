@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_TYPESET_STYLE, type TypesetStyle } from '$lib/stores/EditorTypes';
-import { drawPieces } from './renderPage';
+import { drawPieces } from './pageLayers';
 import { directionOf, rejoin, splitInTwo, splitShape } from './splitShape';
 import { getBBox, layoutLettering, normalFontSize, splitText, toFontText } from './textLayout';
 
@@ -346,7 +346,12 @@ describe('splitShape', () => {
 		const whole = rejoin(a, b)!;
 		expect(whole).toHaveLength(diagonal.length);
 		expect(splitShape(whole, 'vertical')).toEqual([a, b]);
-		expect(rejoin(a, b.map(({ x, y }) => ({ x: x + 5, y })))).toBeNull();
+		expect(
+			rejoin(
+				a,
+				b.map(({ x, y }) => ({ x: x + 5, y }))
+			)
+		).toBeNull();
 	});
 });
 

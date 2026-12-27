@@ -1,0 +1,160 @@
+<script lang="ts">
+	import { onDestroy } from 'svelte';
+	import { editorState } from '$lib';
+	import { exportPages, type Product } from '$lib/export/exportPages';
+	import { chapterFileName } from '$lib/export/fileName';
+	import { dialogueFonts } from '$lib/export/pageFonts';
+	import type { MangaPage } from '$lib/stores/EditorTypes';
+	import Modal from '../Library/Modal.svelte';
+
+	let { onclose }: { onclose: () => void } = $props();
+
+	const PRODUCTS: { product: Product; name: string; about: string }[] = [
+		{
+			product: 'finished',
+			name: 'Finished pages',
+			about: 'PNG pictures with the lettering, ready to read'
+		},
+		{
+			product: 'cleaned',
+			name: 'Cleaned pages',
+			about: 'PNG pictures after cleaning and redrawing, without any lettering'
+		},
+		{
+			product: 'text',
+			name: 'Lettering only',
+			about: 'PNG pictures with a see-through background'
+		},
+		{
+			product: 'psd',
+			name: 'Photoshop files',
+			about: 'PSD files with the same layers as the Layers panel, and dialogue as text you can edit'
+		}
+	];
+
+	const REMEMBERED = 'export_products';
+	const remembered = (localStorage.getItem(REMEMBERED) ?? 'finished').split(',');
+
+	let isWhole = $state(true);
+	let chosen = $state<Product[]>(
+		PRODUCTS.map((p) => p.product).filter((product) => remembered.includes(product))
+	);
+	let working = $state<{ page: number; stop: AbortController } | null>(null);
+	let failed = $state<MangaPage[]>([]);
+
+	let pages = $derived(isWhole ? editorState.pages : [editorState.activePage!]);
+	let notes = $derived.by(() => {
+		const uncleaned = pages.filter((p) => !p.inpaintedUrl).length;
+		const hiding = pages.filter((p) => p.layers.hidden.length).length;
+		const some = (count: number, one: string, more: string) =>
+			(pages.length === 1 ? 'This page ' : `${count} of these pages `) + (count === 1 ? one : more);
+		return [
+			uncleaned && some(uncleaned, 'is not cleaned yet.', 'are not cleaned yet.'),
+			hiding &&
+				some(hiding, 'has', 'have') +
+					' hidden layers. They stay out of pictures, and are hidden in Photoshop too.'
+		].filter(Boolean);
+	});
+	let fontNames = $derived(chosen.includes('psd') ? dialogueFonts(pages) : []);
+
+	const nameOf = (page: MangaPage) => editorState.pages.indexOf(page) + 1;
+
+	async function run() {
+		const stop = new AbortController();
+		failed = [];
+		localStorage.setItem(REMEMBERED, chosen.join(','));
+		working = { page: 0, stop };
+		try {
+			const missed = await exportPages(
+				editorState.workspaceId,
+				[...pages],
+				PRODUCTS.map((p) => p.product).filter((product) => chosen.includes(product)),
+				{
+					name: chapterFileName(editorState.series?.name, editorState.workspaceName),
+					onpage: (page) => working && (working.page = page),
+					signal: stop.signal
+				}
+			);
+			if (missed.length) failed = missed;
+			else if (!stop.signal.aborted) onclose();
+		} finally {
+			working = null;
+		}
+	}
+
+	onDestroy(() => working?.stop.abort());
+</script>
+
+<Modal
+	title="Export"
+	action="Export"
+	isReady={chosen.length > 0}
+	canStop
+	onaction={run}
+	onclose={() => (working ? working.stop.abort() : onclose())}
+>
+	<div class="flex flex-col gap-5">
+		<div
+			role="radiogroup"
+			aria-label="Pages"
+			class="border-primary-border bg-sunken flex rounded-lg border-2 p-0.5"
+		>
+			{#each [{ value: false, name: 'This page' }, { value: true, name: `Whole chapter (${editorState.pages.length})` }] as { value, name } (value)}
+				<label
+					class="has-focus-visible:ring-accent-ink flex-1 cursor-pointer rounded-md py-1.5 text-center text-sm font-semibold has-focus-visible:ring-2 {isWhole ===
+					value
+						? 'bg-accent text-on-accent shadow-sm'
+						: 'text-muted hover:bg-well'}"
+				>
+					<input type="radio" bind:group={isWhole} value={value} class="sr-only" />
+					{name}
+				</label>
+			{/each}
+		</div>
+
+		<div class="flex flex-col gap-1">
+			{#each PRODUCTS as { product, name, about } (product)}
+				<label class="hover:bg-well flex cursor-pointer items-start gap-3 rounded-lg px-2 py-2">
+					<input
+						type="checkbox"
+						bind:group={chosen}
+						value={product}
+						class="accent-accent mt-0.5 h-4 w-4 shrink-0"
+					/>
+					<span class="flex flex-col">
+						<span class="text-ink text-sm font-semibold">{name}</span>
+						<span class="text-muted text-sm">{about}</span>
+					</span>
+				</label>
+			{/each}
+		</div>
+
+		{#if notes.length || fontNames.length}
+			<div class="text-soft flex flex-col gap-2 px-2 text-sm">
+				{#each notes as note}<p>{note}</p>{/each}
+				{#if fontNames.length}
+					<p>
+						To edit the text in Photoshop, install {fontNames.length === 1
+							? 'this font'
+							: 'these fonts'} on your computer first: {fontNames.join(', ')}. If Photoshop asks to
+						update the text layers when it opens a file, choose Update.
+					</p>
+				{/if}
+			</div>
+		{/if}
+
+		{#if working}
+			<div class="flex flex-col gap-1.5 px-2">
+				<p role="status" class="text-soft text-sm">Page {working.page + 1} of {pages.length}</p>
+				<progress value={working.page} max={pages.length} class="progress progress-accent w-full"
+				></progress>
+			</div>
+		{:else if failed.length}
+			<p role="alert" class="text-danger px-2 text-sm">
+				{failed.length === pages.length
+					? 'Nothing could be exported. Check that the server is running, then try again.'
+					: `The rest is saved, but ${failed.length === 1 ? 'page' : 'pages'} ${failed.map(nameOf).join(', ')} could not be exported.`}
+			</p>
+		{/if}
+	</div>
+</Modal>

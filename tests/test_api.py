@@ -188,6 +188,27 @@ def test_detecting_again_keeps_the_users_work_and_only_adds(client, stub_model, 
     client.put(f"{URL}/page/1/bubbles", json={"bubbles": before})
     assert client.post(f"{URL}/page/1/detect").json()["added"] == [9]
 
+    # What is locked survives, and isn't found a second time.
+    client.put(f"{URL}/page/1/bubbles", json={"bubbles": before})
+    reply = client.post(f"{URL}/page/1/detect-reset", json={"keep": [first["id"]]}).json()
+    assert reply["bubbles"][0] == before[0]
+    assert [b["points"] for b in reply["bubbles"][1:]] == found[1:]
+
+
+def test_locked_texts_are_not_read_or_translated_again(client, translator, read_state):
+    prepare(client)
+    client.put(f"{URL}/page/1/bubbles", json={"bubbles": [
+        {"id": 1, "points": SQUARE, "ja_text": "mine", "en_text": "Mine"},
+        {"id": 2, "points": box(200, 10, 60, 60), "ja_text": "x", "en_text": "Old"},
+    ]})
+    again = {"again": True, "keep": [1]}
+    assert client.post(f"{URL}/page/1/ocr", json=again).status_code == 200
+    assert client.post(f"{URL}/page/1/translate", json=again).status_code == 200
+    first, second = read_state()["pages"][0]["bubbles"]
+    assert (first["ja_text"], first["en_text"]) == ("mine", "Mine")
+    assert (second["ja_text"], second["en_text"]) == ("竜児", "Ryuuji")
+    assert [e["id"] for e in translator.requests[-1]["entries"]] == [2]
+
 
 def test_usage_lists_only_translations_that_cost_something(client, translator):
     prepare(client, "detect", "ocr", "translate", "translate")

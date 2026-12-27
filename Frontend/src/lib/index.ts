@@ -7,7 +7,6 @@ import Topbar from './components/Topbar/Topbar.svelte';
 import Open from './components/File/Open.svelte';
 import Bottombar from './components/Bottombar/Bottombar.svelte';
 import Canvas from './components/Canvas/Canvas.svelte';
-import LayerCard from './components/Right Sidebar/Layers/LayerCard.svelte';
 import Layers from './components/Right Sidebar/Layers/LayersPanel.svelte';
 import TranslationPanel from './components/Right Sidebar/Translation/TranslationPanel.svelte';
 import DetectionPanel from './components/Right Sidebar/Detection/DetectionPanel.svelte';
@@ -17,9 +16,8 @@ import QualityPanel from './components/Right Sidebar/Quality/QualityPanel.svelte
 import RSidebar from './components/Right Sidebar/R-Sidebar.svelte';
 import { editorState } from './stores/Editor.svelte';
 import { zoomState } from './stores/Zoom.svelte';
-import { layerStateManager } from './stores/LayerStateManager.svelte';
+import { layers } from './stores/Layers.svelte';
 import { themeState } from './stores/Theme.svelte';
-import { imageState } from './stores/Image.svelte';
 import { historyManager } from './stores/History.svelte';
 import { cn } from './utils';
 
@@ -31,7 +29,6 @@ export {
     Open,
     Bottombar, 
     Canvas, 
-    LayerCard, 
     Layers, 
     TranslationPanel,
     DetectionPanel,
@@ -41,8 +38,7 @@ export {
     RSidebar, 
     editorState, 
     zoomState, 
-    layerStateManager,
-    imageState,
+    layers,
     themeState,
     historyManager,
     cn

@@ -27,8 +27,9 @@ async def run_page_ocr(workspace_id: str, page_id: str, payload: ReadRequest | N
 
     bubbles = [
         b for b in page.get("bubbles", [])
-        if (b["id"] == request.bubble_id if request.bubble_id is not None
-            else request.again or not (b.get("ja_text") or b.get("en_text") or "").strip())
+        if b["id"] not in request.keep
+        and (b["id"] == request.bubble_id if request.bubble_id is not None
+             else request.again or not (b.get("ja_text") or b.get("en_text") or "").strip())
     ]
     if not bubbles:
         return {"status": "success", "bubbles": page.get("bubbles", [])}
@@ -191,7 +192,8 @@ def _translate(
     chosen = settings.load()
     how = _how(chosen)
     todo = plan.make_plan(
-        page["bubbles"], page.get("translations", []), how, chosen.send_image,
+        [b for b in page["bubbles"] if b["id"] not in request.keep],
+        page.get("translations", []), how, chosen.send_image,
         again=request.again, only=request.bubble_id,
     )
 

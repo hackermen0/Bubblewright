@@ -4,11 +4,14 @@ import base64
 from pathlib import Path
 
 # pyrefly: ignore [missing-import]
+import cv2
+# pyrefly: ignore [missing-import]
 from fastapi import APIRouter, HTTPException
 
-from models import BubblesPayload, StrokesPayload
+from models import BubblesPayload, LayersPayload, StrokesPayload
 from services import workspace_store as store
 from services.detection_merge import remember_deleted
+from services.panel_finder import find_panels
 
 router = APIRouter(prefix="/api/workspace")
 
@@ -28,6 +31,24 @@ async def update_bubbles(workspace_id: str, page_id: str, payload: BubblesPayloa
 async def update_strokes(workspace_id: str, page_id: str, payload: StrokesPayload):
     with store.edit_page(workspace_id, page_id) as page:
         page["redrawingStrokes"] = [s.model_dump() for s in payload.strokes]
+    return {"status": "success"}
+
+
+@router.get("/{workspace_id}/page/{page_id}/panels")
+def look_for_panels(workspace_id: str, page_id: str):
+    """The outlines of the panels on the page, in reading order. The editor decides about them."""
+    _, page = store.load_page(workspace_id, page_id)
+    image = cv2.imread(str(store.original_image_path(workspace_id, page)), cv2.IMREAD_GRAYSCALE)
+    if image is None:
+        raise HTTPException(status_code=404, detail="Original image not found.")
+    texts = [[(p["x"], p["y"]) for p in b["points"]] for b in page.get("bubbles", [])]
+    return {"panels": [[{"x": x, "y": y} for x, y in panel] for panel in find_panels(image, texts)]}
+
+
+@router.put("/{workspace_id}/page/{page_id}/layers")
+async def update_layers(workspace_id: str, page_id: str, payload: LayersPayload):
+    with store.edit_page(workspace_id, page_id) as page:
+        page.update(payload.model_dump(mode="json"))
     return {"status": "success"}
 
 

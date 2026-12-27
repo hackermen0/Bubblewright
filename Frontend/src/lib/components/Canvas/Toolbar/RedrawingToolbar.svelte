@@ -6,6 +6,7 @@
 	import Bandage from '@lucide/svelte/icons/bandage';
 	import Stamp from '@lucide/svelte/icons/stamp';
 	import { editorState } from '$lib/stores/Editor.svelte';
+	import { layers } from '$lib/stores/Layers.svelte';
 
 	const presetColors = [
 		'#ffffff',
@@ -203,6 +204,12 @@
 			</div>
 		{/if}
 
+		{#if !layers.canRedraw}
+			<span class="text-soft px-1 text-xs whitespace-nowrap">
+				Redrawing is {layers.isLocked('redrawing') ? 'locked' : 'hidden'} in Layers
+			</span>
+		{/if}
+
 		<div class="mx-1 my-auto h-6 w-px bg-control-strong"></div>
 
 		<!-- Undo last stroke -->
@@ -210,7 +217,7 @@
 			onclick={undoLastStroke}
 			class="rounded-lg p-2 text-muted transition-colors hover:bg-well disabled:pointer-events-none disabled:opacity-30"
 			title="Undo Last Stroke"
-			disabled={!editorState.activePage || editorState.activePage.redrawingStrokes.length === 0}
+			disabled={!layers.canRedraw || !editorState.activePage?.redrawingStrokes.length}
 		>
 			<Undo2 class="h-5 w-5" />
 		</button>

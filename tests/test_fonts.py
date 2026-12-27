@@ -16,6 +16,7 @@ def test_a_font_is_kept_outside_the_project_and_served_back(client, tmp_path):
     data = (BUNDLED / "ComicNeue-BoldItalic.ttf").read_bytes()
     added = add(client, data).json()
     assert (added["family"], added["weight"], added["style"]) == ("Comic Neue", 700, "italic")
+    assert added["postscript"] == "ComicNeue-BoldItalic"
     assert [p.name for p in (tmp_path / "config" / "fonts").iterdir()] == [added["id"]]
     assert client.get("/api/fonts").json() == {"fonts": [added]}
     assert client.get(f"/api/fonts/{added['id']}").content == data

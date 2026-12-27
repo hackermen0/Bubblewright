@@ -1,11 +1,14 @@
 import { editorState } from './Editor.svelte';
-import type { MangaBubble, RedrawingStroke } from './EditorTypes';
+import { layers } from './Layers.svelte';
+import type { MangaPage } from './EditorTypes';
 
-export interface PageSnapshot {
-    pageId: string;
-    bubbles: MangaBubble[];
-    redrawingStrokes: RedrawingStroke[];
-}
+/** What can be undone on a page. */
+const PARTS = ['bubbles', 'redrawingStrokes', 'panels', 'layers'] as const;
+
+export type PageSnapshot = { pageId: string } & Pick<MangaPage, (typeof PARTS)[number]>;
+
+const isSame = (a: PageSnapshot, b: PageSnapshot) =>
+    a.pageId === b.pageId && PARTS.every((part) => JSON.stringify(a[part]) === JSON.stringify(b[part]));
 
 class HistoryManager {
     undoStack = $state<PageSnapshot[]>([]);
@@ -23,23 +26,13 @@ class HistoryManager {
         const page = editorState.pages.find(p => p.pageId === pageId);
         if (!page) return null;
 
-        return {
-            pageId,
-            bubbles: JSON.parse(JSON.stringify(page.bubbles)),
-            redrawingStrokes: JSON.parse(JSON.stringify(page.redrawingStrokes))
-        };
+        const { bubbles, redrawingStrokes, panels, layers } = page;
+        return JSON.parse(JSON.stringify({ pageId, bubbles, redrawingStrokes, panels, layers }));
     }
 
     pushSnapshot(snapshot: PageSnapshot) {
         if (this.undoStack.length > 0) {
-            const top = this.undoStack[this.undoStack.length - 1];
-            if (
-                top.pageId === snapshot.pageId &&
-                JSON.stringify(top.bubbles) === JSON.stringify(snapshot.bubbles) &&
-                JSON.stringify(top.redrawingStrokes) === JSON.stringify(snapshot.redrawingStrokes)
-            ) {
-                return;
-            }
+            if (isSame(this.undoStack[this.undoStack.length - 1], snapshot)) return;
         }
         this.undoStack.push(snapshot);
         this.redoStack = [];
@@ -54,12 +47,7 @@ class HistoryManager {
 
     recordSnapshotChange(pageId: string, originalSnapshot: PageSnapshot) {
         const currentSnapshot = this.captureSnapshot(pageId);
-        if (!currentSnapshot) return;
-
-        if (
-            JSON.stringify(originalSnapshot.bubbles) !== JSON.stringify(currentSnapshot.bubbles) ||
-            JSON.stringify(originalSnapshot.redrawingStrokes) !== JSON.stringify(currentSnapshot.redrawingStrokes)
-        ) {
+        if (currentSnapshot && !isSame(originalSnapshot, currentSnapshot)) {
             this.pushSnapshot(originalSnapshot);
         }
     }
@@ -94,19 +82,23 @@ class HistoryManager {
         this.applySnapshot(page, snapshot);
     }
 
-    private async applySnapshot(page: any, snapshot: PageSnapshot) {
+    private async applySnapshot(page: MangaPage, snapshot: PageSnapshot) {
         if (editorState.activePageId !== snapshot.pageId) {
             editorState.setActivePage(snapshot.pageId);
         }
 
         page.bubbles = snapshot.bubbles;
         page.redrawingStrokes = snapshot.redrawingStrokes;
+        // Finding them is nothing the user did, so it is not undone either.
+        page.panels = snapshot.panels ?? page.panels;
+        page.layers = snapshot.layers;
 
         try {
             await Promise.all([
                 editorState.saveBubbles(),
                 editorState.saveRedrawingStrokes(),
-                editorState.saveTypesetting()
+                editorState.saveTypesetting(),
+                layers.save(page)
             ]);
         } catch (e) {
             console.error("Failed to save undone/redone state to server:", e);

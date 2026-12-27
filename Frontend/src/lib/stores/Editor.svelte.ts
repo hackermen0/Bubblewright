@@ -1,6 +1,6 @@
-import { layerStateManager } from './LayerStateManager.svelte';
-import { imageState } from './Image.svelte';
 import { historyManager } from './History.svelte';
+import { layers } from './Layers.svelte';
+import { noLayerSettings } from '$lib/layers/tree';
 import {
     type Point,
     type TypesetStyle,
@@ -38,7 +38,6 @@ class EditorState {
     qcSplitPercentage = $state<number>(50);
     qcHighlightInpaint = $state<boolean>(false);
     exportHandler = $state<(() => Promise<void>) | null>(null);
-    exportAllHandler = $state<(() => Promise<void>) | null>(null);
 
     workspaceId = $state<string | null>(null);
     workspaceName = $state<string | null>(null);
@@ -135,8 +134,6 @@ class EditorState {
     }) {
         this.activePageId = null;
         this.activeBubbleId = null;
-        layerStateManager.reset();
-        imageState.reset();
         historyManager.clear();
 
         this.workspaceId = workspaceData.workspace_id;
@@ -155,8 +152,8 @@ class EditorState {
             bubbles: rawPage.bubbles || [],
             detected: rawPage.detected ?? (rawPage.bubbles && rawPage.bubbles.length > 0),
             redrawingStrokes: rawPage.redrawingStrokes || [],
-            layers: [],
-            selectedLayerId: null
+            panels: rawPage.panels ?? undefined,
+            layers: { ...noLayerSettings(), ...rawPage.layers }
         }));
 
         if (this.pages.length > 0) {
@@ -184,8 +181,6 @@ class EditorState {
         this.pages = [];
         this.activePageId = null;
         this.activeBubbleId = null;
-        layerStateManager.reset();
-        imageState.reset();
         historyManager.clear();
         localStorage.removeItem('active_manga_workspace_id');
     }
@@ -193,11 +188,8 @@ class EditorState {
     setActivePage(pageId: string) {
         if (this.activePageId === pageId) return;
 
-        if (this.activePageId) {
-            layerStateManager.saveCurrentPage(this.activePageId);
-        }
-
         this.activePageId = pageId;
+        layers.activePanelId = null;
 
         const page = this.pages.find(p => p.pageId === pageId);
         if (page && page.bubbles && page.bubbles.length > 0) {
@@ -205,8 +197,6 @@ class EditorState {
         } else {
             this.activeBubbleId = null;
         }
-
-        layerStateManager.loadPage(pageId);
     }
 
     async reorderPages(fromIndex: number, toIndex: number) {
@@ -236,7 +226,6 @@ class EditorState {
                 const index = this.pages.findIndex(p => p.pageId === pageId);
                 if (index !== -1) {
                     this.pages.splice(index, 1);
-                    layerStateManager.deletePage(pageId);
 
                     // If the deleted page was active, activate another page
                     if (this.activePageId === pageId) {
@@ -246,7 +235,6 @@ class EditorState {
                         } else {
                             this.activePageId = null;
                             this.activeBubbleId = null;
-                            layerStateManager.loadPage(""); // Clear active layers
                         }
                     }
                 }
@@ -288,9 +276,11 @@ class EditorState {
         historyManager.recordState(page.pageId);
 
         this.isProcessing = true;
+        const keep = what === 'reset' ? layers.lockedBubbles(page) : [];
 
         try {
-            const { bubbles, added } = await apiDetect(this.workspaceId, page.pageId, what);
+            const { bubbles, added } = await apiDetect(this.workspaceId, page.pageId, what, keep);
+            if (what === 'reset') layers.forget(page, (id) => !keep.includes(id));
             page.bubbles = bubbles;
             page.detected = true;
             if (page.pageId === this.activePageId) {
@@ -312,9 +302,10 @@ class EditorState {
     async deleteBubble(id: number) {
         const page = this.activePage;
         const bubble = page?.bubbles.find((b) => b.id === id);
-        if (!page || !bubble) return;
+        if (!page || !bubble || layers.isAnyLocked(bubble)) return;
         historyManager.recordState(page.pageId);
         page.bubbles = page.bubbles.filter((b) => b.id !== id);
+        layers.forget(page, (gone) => gone === id);
         if (this.activeBubbleId === id) this.activeBubbleId = page.bubbles[0]?.id ?? null;
         await this.saveBubbles(bubble.points);
     }
@@ -337,7 +328,8 @@ class EditorState {
         this.isOcrProcessing = true;
 
         try {
-            const data = await apiRunOcr(this.workspaceId, page.pageId, which);
+            const keep = layers.lockedTexts(page);
+            const data = await apiRunOcr(this.workspaceId, page.pageId, { ...which, keep });
             page.bubbles = data.bubbles;
             if (page.pageId === this.activePageId && this.activeBubbleId === null) {
                 this.activeBubbleId = page.bubbles[0]?.id ?? null;
@@ -369,7 +361,7 @@ class EditorState {
             const data = await apiRunTranslation(
                 this.workspaceId,
                 page.pageId,
-                which,
+                { ...which, keep: layers.lockedTexts(page) },
                 ({ seconds, half_price }) => {
                     this.translationWait = {
                         page,
@@ -494,7 +486,8 @@ class EditorState {
         this.isMatchingSfx = true;
 
         try {
-            const bubbles = page.bubbles.filter((b) => ids.includes(b.id));
+            const locked = layers.lockedTexts(page);
+            const bubbles = page.bubbles.filter((b) => ids.includes(b.id) && !locked.includes(b.id));
             const measured = await apiMeasureSfx(workspaceId, page.pageId, bubbles);
             historyManager.recordState(page.pageId);
             for (const result of measured) {
@@ -521,7 +514,7 @@ class EditorState {
     }
 
     private changeOutline(bubble: MangaBubble, change: () => boolean) {
-        if (!this.activePageId) return;
+        if (!this.activePageId || layers.isShapeLocked(bubble)) return;
         const before = historyManager.captureSnapshot(this.activePageId);
         if (!before || !change()) return;
         historyManager.recordSnapshotChange(this.activePageId, before);
@@ -533,7 +526,7 @@ class EditorState {
     markAsSfx(id: number, isSfx: boolean) {
         const page = this.activePage;
         const bubble = page?.bubbles.find((b) => b.id === id);
-        if (!page || !bubble) return;
+        if (!page || !bubble || layers.isAnyLocked(bubble)) return;
         historyManager.recordState(page.pageId);
         bubble.is_sfx = isSfx;
         if (!isSfx && bubble.typeset) bubble.typeset.sfx = null;

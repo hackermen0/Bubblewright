@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { editorState } from '$lib';
+	import { editorState, layers } from '$lib';
 
 	let bubble = $derived(
 		editorState.activePage?.bubbles.find((b) => b.id === editorState.activeBubbleId)
@@ -11,6 +11,7 @@
 		<input
 			type="checkbox"
 			checked={bubble.is_sfx ?? false}
+			disabled={layers.isAnyLocked(bubble)}
 			onchange={(e) => editorState.markAsSfx(bubble.id, e.currentTarget.checked)}
 			class="accent-accent h-4 w-4 rounded"
 		/>

@@ -2,11 +2,13 @@
 import type { MangaBubble, Point } from '$lib/stores/EditorTypes';
 import { getBBox } from './textLayout';
 
+type Outlined = Pick<MangaBubble, 'points' | 'typeset'>;
+
 /**
  * Puts a point on the outline where it passes nearest to `at`, which leaves the shape as it is.
  * Returns false if that is further than `reach`, or if there is a point already.
  */
-export function addPoint(bubble: MangaBubble, at: Point, reach: number): boolean {
+export function addPoint(bubble: Outlined, at: Point, reach: number): boolean {
 	const { points } = bubble;
 	const distance = (p: Point) => Math.hypot(p.x - at.x, p.y - at.y);
 	if (points.some((p) => distance(p) < reach / 2)) return false;
@@ -29,7 +31,7 @@ export function addPoint(bubble: MangaBubble, at: Point, reach: number): boolean
  * The letters of a sound effect are placed from the outline's top left corner, so they are
  * moved back if that changes.
  */
-export function removePoint(bubble: MangaBubble, index: number): boolean {
+export function removePoint(bubble: Outlined, index: number): boolean {
 	if (bubble.points.length <= 3 || !bubble.points[index]) return false;
 	const before = getBBox(bubble.points);
 	bubble.points.splice(index, 1);

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { editorState, historyManager } from '$lib';
+	import { editorState, historyManager, layers } from '$lib';
 	import { DEFAULT_TYPESET_STYLE } from '$lib/stores/Editor.svelte';
 	import { layoutBubble } from '$lib/export/bubbleLayout';
 	import { letteringSize } from '$lib/stores/LetteringSize.svelte';
@@ -7,6 +7,7 @@
 	import { fontsOf } from '$lib/export/pageFonts';
 	import { fonts } from '$lib/stores/Fonts.svelte';
 	import { renderSfx } from '$lib/sfx/renderSfx';
+	import { textKey } from '$lib/layers/tree';
 	import type { MangaBubble } from '$lib/stores/Editor.svelte';
 	let { intrinsicWidth, intrinsicHeight, interactive = true } = $props<{
 		intrinsicWidth: number;
@@ -14,6 +15,14 @@
 		interactive?: boolean;
 	}>();
 	let svgElement: SVGSVGElement;
+
+	/** Those that show, the lowest layer first. */
+	let bubbles = $derived(
+		[...layers.nodes.values()]
+			.filter((n) => (n.kind === 'bubble' || n.kind === 'sfx') && !n.isHidden)
+			.map((n) => editorState.activePage!.bubbles.find((b) => b.id === n.id)!)
+			.reverse()
+	);
 	let pendingSnapshot: any = null;
 
 	// Bumped once fonts finish loading: text measured with a fallback font is the wrong size.
@@ -63,7 +72,7 @@
 		if (editorState.activeTypesettingTool !== 'drag') return;
 
 		const bubble = editorState.activePage?.bubbles.find((b) => b.id === bubbleId);
-		if (!bubble) return;
+		if (!bubble || layers.isTextLocked(bubble)) return;
 
 		pendingSnapshot = historyManager.captureSnapshot(editorState.activePageId!);
 
@@ -298,8 +307,8 @@
 		></rect>
 	{/if}
 
-	{#if editorState.activePage?.bubbles}
-		{#each editorState.activePage.bubbles as bubble (bubble.id)}
+	{#if editorState.activePage}
+		{#each bubbles as bubble (bubble.id)}
 			{@const style = bubble.typeset ?? DEFAULT_TYPESET_STYLE}
 			{@const isSelected = editorState.activeBubbleId === bubble.id}
 			{@const pointsString = bubble.points.map((p) => `${p.x},${p.y}`).join(' ')}
@@ -326,7 +335,9 @@
 					}}
 				></polygon>
 				<!-- Text rendered inside the bubble via foreignObject -->
-				{#if bubble.en_text?.trim() && style.sfx}
+				{#if layers.isHidden(textKey(bubble))}
+					<!-- Only its lettering is hidden. -->
+				{:else if bubble.en_text?.trim() && style.sfx}
 					{@const sfx = drawSfx(bubble)}
 					{#if sfx}
 						<image
@@ -392,7 +403,7 @@
 				{/if}
 
 				<!-- Polygon edit handles -->
-				{#if interactive && editorState.activeTypesettingTool === 'edit' && isSelected}
+				{#if interactive && editorState.activeTypesettingTool === 'edit' && isSelected && !layers.isShapeLocked(bubble)}
 					{#each bubble.points as point, i}
 						<circle
 							cx={point.x}

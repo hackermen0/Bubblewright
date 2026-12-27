@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { BACKEND_URL } from '$lib/config';
-	import { editorState, historyManager } from '$lib';
+	import { editorState, historyManager, layers } from '$lib';
 
 	let { intrinsicWidth, intrinsicHeight } = $props<{
 		intrinsicWidth: number;
@@ -23,7 +23,9 @@
 	});
 
 	let isDrawingTool = $derived(
-		editorState.activeRedrawingTool === 'eraser' || editorState.activeRedrawingTool === 'restore'
+		(editorState.activeRedrawingTool === 'eraser' ||
+			editorState.activeRedrawingTool === 'restore') &&
+			layers.canRedraw
 	);
 	let isActive = $derived(editorState.activeSession === 'redrawing' && isDrawingTool);
 

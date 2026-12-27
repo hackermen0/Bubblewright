@@ -6,6 +6,7 @@ import hashlib
 import io
 import os
 import re
+import struct
 from pathlib import Path
 
 # pyrefly: ignore [missing-import]
@@ -47,7 +48,27 @@ def _describe(data: bytes) -> dict:
         "family": family,
         "weight": next((weight for name, weight in WEIGHTS if name in words), 400),
         "style": "italic" if "italic" in words or "oblique" in words else "normal",
+        "postscript": _postscript_name(data) or family.replace(" ", ""),
     }
+
+
+def _postscript_name(data: bytes) -> str | None:
+    """The name that Photoshop knows a font by."""
+    try:
+        tables = struct.unpack_from(">H", data, 4)[0]
+        records = (struct.unpack_from(">4s4xII", data, 12 + 16 * i) for i in range(tables))
+        start = next(offset for tag, offset, _ in records if tag == b"name")
+        count, texts = struct.unpack_from(">HH", data, start + 2)
+        for i in range(count):
+            platform, _, _, name, length, offset = struct.unpack_from(">6H", data, start + 6 + 12 * i)
+            if name == 6:
+                raw = data[start + texts + offset :][:length]
+                text = raw.decode("latin-1" if platform == 1 else "utf-16-be", "ignore")
+                if clean := re.sub(r"[^!-~]|[\[\](){}<>/%]", "", text)[:63]:
+                    return clean
+    except (struct.error, StopIteration):
+        pass
+    return None
 
 
 def add(data: bytes) -> dict:

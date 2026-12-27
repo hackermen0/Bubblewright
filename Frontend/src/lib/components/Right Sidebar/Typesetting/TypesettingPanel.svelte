@@ -11,10 +11,8 @@
 	import Bold from '@lucide/svelte/icons/bold';
 	import Move from '@lucide/svelte/icons/move';
 	import Italic from '@lucide/svelte/icons/italic';
-	import { Button, editorState, historyManager } from '$lib';
+	import { Button, editorState, historyManager, layers } from '$lib';
 	import { DEFAULT_TYPESET_STYLE } from '$lib/stores/Editor.svelte';
-	import { imageState } from '$lib/stores/Image.svelte';
-	import { layerStateManager } from '$lib/stores/LayerStateManager.svelte';
 	import { layoutBubble, maySpread } from '$lib/export/bubbleLayout';
 	import { letteringSize } from '$lib/stores/LetteringSize.svelte';
 	import { withLookOf } from '$lib/sfx/style';
@@ -23,6 +21,7 @@
 	import { Separator } from 'bits-ui';
 	import SfxStyleSection from './SfxStyleSection.svelte';
 	import FontPicker from './FontPicker.svelte';
+	import LockNote from '../LockNote.svelte';
 
 	let bubbles = $derived(editorState.activePage?.bubbles || []);
 	let totalBubbles = $derived(bubbles.length);
@@ -123,9 +122,7 @@
 	let shownFontSize = $derived.by(() => {
 		fontsVersion;
 		const style = activeBubble?.typeset ?? DEFAULT_TYPESET_STYLE;
-		// Every page visited has its own image, so not just the first one.
-		const layer = layerStateManager.layerList.find(({ name }) => name === 'Original Image');
-		const page = layer?.imageID ? imageState.images[layer.imageID] : undefined;
+		const page = editorState.activePage?.size;
 		if (!activeBubble?.en_text?.trim() || !style.autoFit || style.sfx || !page?.width) {
 			return style.fontSize;
 		}
@@ -214,6 +211,9 @@
 			<Separator.Root orientation="horizontal" class="h-[2px] w-full shrink-0 bg-control" />
 			{#if activeBubble && editorState.activePage && activeBubbleIndex >= 0}
 				{@const typeset = activeBubble.typeset ?? DEFAULT_TYPESET_STYLE}
+				{@const isLocked = layers.isTextLocked(activeBubble)}
+				{#if isLocked}<LockNote />{/if}
+				<fieldset disabled={isLocked} class="flex min-w-0 flex-col gap-5 disabled:opacity-60">
 				<!-- English Text -->
 				<div class="flex flex-col gap-2 px-1">
 					<p class="text-sm font-semibold text-ink">English Text</p>
@@ -745,6 +745,7 @@
 					</div>
 				</div>
 				<Separator.Root orientation="horizontal" class="h-[2px] w-full shrink-0 bg-control" />
+				</fieldset>
 				<!-- Action Buttons -->
 				<div class="flex flex-col gap-2">
 					<Button
@@ -755,6 +756,7 @@
 								historyManager.recordState(editorState.activePageId!);
 								const currentStyle = activeBubble.typeset || DEFAULT_TYPESET_STYLE;
 								for (const b of editorState.activePage.bubbles) {
+									if (layers.isTextLocked(b)) continue;
 									// Bubbles and sound effects don't take each other's style.
 									if (!currentStyle.sfx !== !b.typeset?.sfx) continue;
 									b.typeset = withLookOf(b.typeset, currentStyle);
@@ -777,7 +779,7 @@
 						variant="ghost"
 						class="border-primary-border flex w-full flex-row gap-2 border-2 hover:border-warn hover:bg-warn-soft hover:text-warn"
 						onclick={resetCurrentBubble}
-						disabled={totalBubbles === 0}
+						disabled={totalBubbles === 0 || isLocked}
 					>
 						<RotateCcw class="h-4 w-4" />
 						<p>Reset to Default</p>

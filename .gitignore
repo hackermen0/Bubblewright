@@ -221,3 +221,6 @@ manga_yolo_dataset.zip
 
 # Raw screen recordings
 /videos/
+
+# Local notes for coding agents
+/AGENTS.md

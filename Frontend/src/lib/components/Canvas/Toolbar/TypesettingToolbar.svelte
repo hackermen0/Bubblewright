@@ -9,7 +9,7 @@
 	import type { MangaBubble } from '$lib/stores/Editor.svelte';
 	import type { Point } from '$lib/stores/EditorTypes';
 	import Scan from '@lucide/svelte/icons/scan-line';
-	import { historyManager } from '$lib';
+	import { historyManager, layers } from '$lib';
 	import { centreOf } from '$lib/export/textLayout';
 	import { directionOf, rejoin, splitInTwo, splitShape } from '$lib/export/splitShape';
 
@@ -216,12 +216,12 @@
 				onclick={handleStartSplit}
 				class="p-2 rounded-lg transition-colors flex items-center gap-2 {isSplitting ? 'bg-accent/15 text-accent-ink' : 'text-muted hover:bg-well hover:text-strong'}"
 				title="Split Selected Bubble"
-				disabled={!activeBubble}
+				disabled={!activeBubble || layers.isAnyLocked(activeBubble)}
 			>
 				<Scissors class="w-5 h-5" />
 				<span class="text-xs font-medium pr-1 whitespace-nowrap">Split Bubble</span>
 			</button>
-			{#if otherHalf}
+			{#if otherHalf && !layers.isAnyLocked(activeBubble) && !layers.isAnyLocked(otherHalf.bubble)}
 				<button
 					onclick={handleCutAgain}
 					class="p-2 rounded-lg transition-colors flex items-center gap-2 text-muted hover:bg-well hover:text-strong"

@@ -1,142 +1,103 @@
-<script lang="ts" module>
-	import {
-		PointerSensor,
-		type SensorDescriptor,
-		type PointerSensorOptions,
-		type DropAnimation,
-		defaultDropAnimationSideEffects
-	} from '@dnd-kit-svelte/core';
-
-	const sensors: SensorDescriptor<PointerSensorOptions>[] = [
-		{
-			sensor: PointerSensor,
-			options: {
-				activationConstraint: {
-					distance: 5,
-					delay: 0,
-					tolerance: 0
-				}
-			}
-		}
-	];
-
-	const dropAnimation: DropAnimation = {
-		sideEffects: defaultDropAnimationSideEffects({
-			styles: {
-				active: {
-					opacity: '0.5'
-				}
-			}
-		})
-	};
-</script>
-
 <script lang="ts">
-	import { DndContext, DragOverlay } from '@dnd-kit-svelte/core';
-	import type { DragStartEvent, DragEndEvent } from '@dnd-kit-svelte/core';
-	import { SortableContext, arrayMove } from '@dnd-kit-svelte/sortable';
-	import LayerCard from './LayerCard.svelte';
-	import { editorState, layerStateManager } from '$lib';
-	import Layers from '@lucide/svelte/icons/layers';
-	import Plus from '@lucide/svelte/icons/plus';
-	import Pencil from '@lucide/svelte/icons/pencil';
-	import { onMount } from 'svelte';
+	import ChevronDown from '@lucide/svelte/icons/chevron-down';
+	import LayersIcon from '@lucide/svelte/icons/layers';
+	import Loader2 from '@lucide/svelte/icons/loader-2';
+	import PanelsTopLeft from '@lucide/svelte/icons/panels-top-left';
+	import { onMount, untrack } from 'svelte';
+	import { Button, editorState, layers } from '$lib';
+	import type { LayerNode } from '$lib/layers/tree';
+	import LayerRow from './LayerRow.svelte';
 
-	onMount(() => {
-		// An open workspace gets its layers from the canvas
-		if (!editorState.workspaceId && layerStateManager.layerList.length === 0) {
-			layerStateManager.addLayer('Original Image', 'image');
-			layerStateManager.addLayer('Text Layer', 'drawing');
-			layerStateManager.addLayer('Redrawing Layer', 'drawing');
-			layerStateManager.addLayer('Effects', 'drawing');
-		}
+	const CLOSED = 'layers_closed';
+
+	let isOpen = $state(true);
+	onMount(() => (isOpen = localStorage.getItem(CLOSED) !== 'true'));
+	let list = $state<HTMLElement>();
+	/** Groups that were opened or closed by hand. Panels start open, and bubbles closed. */
+	let folded = $state<Record<string, boolean>>({});
+
+	let page = $derived(editorState.activePage);
+
+	$effect(() => {
+		if (page?.detected && !page.panels) untrack(() => layers.find(page));
 	});
 
-	let layers = $derived(layerStateManager.layerList);
-	let activeId = $state<string | null>(null);
-	let edit = $state(false);
+	const isUnfolded = (node: LayerNode) => folded[node.key] ?? node.kind !== 'bubble';
 
-	function addNewLayer() {
-		const name = `Layer ${layers.length + 1}`;
-		layerStateManager.addLayer(name, 'drawing');
+	function toggleOpen() {
+		isOpen = !isOpen;
+		localStorage.setItem(CLOSED, String(!isOpen));
 	}
 
-	function toggleEdit() {
-		edit = !edit;
-	}
-
-	function handleDragStart(e: DragStartEvent) {
-		activeId = e.active.id as string;
-		layerStateManager.selectLayer(activeId);
-	}
-
-	function handleDragEnd(e: DragEndEvent) {
-		const { active, over } = e;
-		if (!over || active.id === over.id) return;
-
-		const currentIds = layers.map((l) => l.id);
-		const oldIndex = currentIds.indexOf(active.id as string);
-		const newIndex = currentIds.indexOf(over.id as string);
-
-		const newOrder = arrayMove(currentIds, oldIndex, newIndex);
-		layerStateManager.reorderLayers(newOrder);
-
-		activeId = null;
-	}
+	// The list follows what is selected on the page, without moving the rest of the sidebar.
+	$effect(() => {
+		const row = list?.querySelector<HTMLElement>(
+			`[data-key="bubble-${editorState.activeBubbleId}"]`
+		);
+		if (!list || !row) return;
+		const [at, view] = [row.getBoundingClientRect(), list.getBoundingClientRect()];
+		if (at.top < view.top) list.scrollTop += at.top - view.top;
+		else if (at.bottom > view.bottom) list.scrollTop += at.bottom - view.bottom;
+	});
 </script>
 
-<DndContext sensors={sensors} onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
-	<div
-		class="border-primary-border ring-accent flex h-auto flex-col gap-5 rounded-lg border-2 bg-surface p-4 ring-1"
-	>
-		<div class="flex flex-row items-center justify-between">
-			<div class="ml-1 flex flex-row gap-3">
-				<Layers />
-				<p class="font-semibold text-ink">Layers</p>
-			</div>
-			<div>
-				<button
-					onclick={toggleEdit}
-					class={`rounded-full p-1 transition-all ${edit ? 'bg-accent/20 text-accent-ink' : 'text-muted hover:text-ink'}`}
-				>
-					<Pencil class="h-4 w-4" />
-				</button>
-			</div>
-		</div>
-		<SortableContext items={layers}>
-			<div class="flex flex-col gap-2">
-				{#each layers as layer (layer.id)}
-					<LayerCard
-						name={layer.name}
-						layerID={layer.id}
-						type={layer.type}
-						isSelected={layerStateManager.selectedLayerId === layer.id}
-						bind:edit={edit}
-					/>
-				{/each}
-			</div>
-		</SortableContext>
+{#snippet rows(nodes: LayerNode[], level: number)}
+	{#each nodes as node (node.key)}
+		<LayerRow
+			node={node}
+			level={level}
+			isUnfolded={isUnfolded(node)}
+			onfold={() => (folded[node.key] = !isUnfolded(node))}
+		/>
+		{#if node.children.length && isUnfolded(node)}{@render rows(node.children, level + 1)}{/if}
+	{/each}
+{/snippet}
+
+<section
+	aria-label="Layers"
+	class="border-primary-border ring-accent bg-surface flex h-auto flex-col gap-3 rounded-lg border-2 p-4 ring-1"
+>
+	<div class="flex flex-row items-center justify-between gap-2">
 		<button
-			onclick={addNewLayer}
-			class="transition-transform hover:scale-[1.01] active:scale-[0.99]"
+			type="button"
+			onclick={toggleOpen}
+			aria-expanded={isOpen}
+			class="text-ink ml-1 flex flex-row items-center gap-3 rounded font-semibold"
 		>
-			<div
-				class="border-primary-border hover:bg-accent/5 hover:text-accent-ink hover:border-accent flex w-full flex-row justify-center rounded-lg border-1 border-dashed p-3 text-sm text-muted"
-			>
-				<Plus />
-			</div>
+			<LayersIcon class="h-5 w-5" />
+			Layers
+			<ChevronDown class="text-muted h-4 w-4 transition-transform {isOpen ? '' : '-rotate-90'}" />
 		</button>
-	</div>
-	<DragOverlay dropAnimation={dropAnimation}>
-		{#if activeId}
-			{@const activeLayer = layers.find((l) => l.id === activeId)}
-			<LayerCard
-				name={activeLayer?.name ?? 'Unnamed'}
-				layerID={activeId}
-				type={activeLayer?.type ?? 'drawing'}
-				isSelected={true}
-				edit={edit}
-			/>
+		{#if page}
+			<Button
+				variant="ghost"
+				size="sm"
+				class="h-8 px-2 text-xs"
+				title="Draw, reshape, cut or delete the panels of this page"
+				aria-pressed={layers.isEditingPanels}
+				onclick={() => (layers.isEditingPanels = !layers.isEditingPanels)}
+			>
+				<PanelsTopLeft />{layers.isEditingPanels ? 'Done' : 'Edit panels'}
+			</Button>
 		{/if}
-	</DragOverlay>
-</DndContext>
+	</div>
+
+	{#if isOpen}
+		{#if page}
+			<ul bind:this={list} class="-mx-2 flex max-h-80 flex-col overflow-y-auto">
+				{@render rows(layers.tree, 0)}
+			</ul>
+			{#if layers.isFinding}
+				<p role="status" class="text-muted flex items-center gap-2 px-1 text-xs">
+					<Loader2 class="h-3.5 w-3.5 animate-spin" />Finding the panels...
+				</p>
+			{:else if !page.detected}
+				<p class="text-muted px-1 text-xs">
+					Panels and bubbles show up here once the bubbles are detected.
+				</p>
+			{/if}
+		{:else}
+			<p class="text-muted px-1 text-sm">Open a chapter to see the layers of its pages.</p>
+		{/if}
+	{/if}
+</section>

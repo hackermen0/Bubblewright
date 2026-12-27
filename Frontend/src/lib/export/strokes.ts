@@ -50,6 +50,12 @@ export function createStrokeCanvas(width: number, height: number): CanvasRenderi
 	return canvas.getContext('2d', { willReadFrequently: true })!;
 }
 
+/** Makes everything transparent that is the same as `before`, which leaves only the strokes. */
+export function keepChanges(pixels: Uint8ClampedArray, before: Uint8ClampedArray) {
+	const [now, then] = [pixels, before].map((p) => new Uint32Array(p.buffer, p.byteOffset, p.length / 4));
+	for (let i = 0; i < now.length; i++) if (now[i] === then[i]) now[i] = 0;
+}
+
 /** Paints the original page back through the brushed area. */
 function drawRestoreStroke(
 	ctx: CanvasRenderingContext2D,

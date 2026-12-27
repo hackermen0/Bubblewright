@@ -1,7 +1,7 @@
 import type { Language } from '$lib/components/Library/languages';
 import type { Story } from '$lib/series/story';
 import { BACKEND_URL } from '$lib/config';
-import type { MangaBubble, Point, RedrawingStroke } from './EditorTypes';
+import type { MangaBubble, MangaPage, Point, RedrawingStroke } from './EditorTypes';
 import type { MeasuredSfx } from '$lib/sfx/style';
 import { modelSetup } from './ModelSetup.svelte';
 
@@ -346,15 +346,23 @@ export type Detection = 'bubbles' | 'sfx' | 'reset';
 
 const DETECTION_ROUTES = { bubbles: 'detect', sfx: 'detect-sfx', reset: 'detect-reset' };
 
-/** Finds speech bubbles or sound effects. `added` are the ids of those that are new. */
+/**
+ * Finds speech bubbles or sound effects. `added` are the ids of those that are new, and `keep`
+ * those that "reset" leaves alone.
+ */
 export async function apiDetect(
     workspaceId: string,
     pageId: string,
-    what: Detection
+    what: Detection,
+    keep: number[] = []
 ): Promise<{ bubbles: MangaBubble[]; added: number[] }> {
     const response = await fetch(
         `${BACKEND_URL}/api/workspace/${workspaceId}/page/${pageId}/${DETECTION_ROUTES[what]}`,
-        { method: 'POST' }
+        {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ keep })
+        }
     );
     if (!response.ok) {
         throw await failure(response);
@@ -362,8 +370,11 @@ export async function apiDetect(
     return response.json();
 }
 
-/** What to read or translate: what is missing, or everything `again`, or only one bubble. */
-export type Which = { again?: boolean; bubble_id?: number };
+/**
+ * What to read or translate: what is missing, or everything `again`, or only one bubble. Those
+ * in `keep` are left alone.
+ */
+export type Which = { again?: boolean; bubble_id?: number; keep?: number[] };
 
 /**
  * Reads the Japanese on a page. By default only where there is no text yet, in either language,
@@ -474,6 +485,29 @@ export async function apiSaveRedrawingStrokes(workspaceId: string, pageId: strin
         throw new Error(`Server responded with status ${response.status}`);
     }
     return response.json();
+}
+
+/** The outlines of the panels on a page, in reading order. */
+export async function apiFindPanels(workspaceId: string, pageId: string): Promise<Point[][]> {
+    const response = await fetch(`${BACKEND_URL}/api/workspace/${workspaceId}/page/${pageId}/panels`);
+    if (!response.ok) {
+        throw await failure(response);
+    }
+    return (await response.json()).panels;
+}
+
+export async function apiSaveLayers(
+    workspaceId: string,
+    page: Pick<MangaPage, 'pageId' | 'panels' | 'layers'>
+): Promise<void> {
+    const response = await fetch(`${BACKEND_URL}/api/workspace/${workspaceId}/page/${page.pageId}/layers`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ panels: page.panels ?? null, layers: page.layers })
+    });
+    if (!response.ok) {
+        throw await failure(response);
+    }
 }
 
 /**

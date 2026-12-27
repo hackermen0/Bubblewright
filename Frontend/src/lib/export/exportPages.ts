@@ -1,48 +1,91 @@
 /** Saves rendered pages to the user's machine. */
-import JSZip from 'jszip';
+import { layers } from '$lib/stores/Layers.svelte';
 import type { MangaPage } from '$lib/stores/EditorTypes';
-import { renderPageToCanvas, type CompareView } from './renderPage';
+import { toFileName } from './fileName';
+import { drawPageLayers, type DrawnPage } from './pageLayers';
+import { pageToPsd } from './psd';
+import { pictureOf, renderComparison, type CompareView, type PictureKind } from './renderPage';
+import { Zip } from './zip';
 
-function saveAs(url: string, filename: string) {
+export type Product = PictureKind | 'psd';
+
+/** The folder of each kind, used when there is more than one, and how its files end. */
+const FILES: Record<Product, { folder: string; ending: string }> = {
+	finished: { folder: 'Finished pages', ending: '_translated.png' },
+	cleaned: { folder: 'Cleaned pages', ending: '_cleaned.png' },
+	text: { folder: 'Lettering only', ending: '_lettering.png' },
+	psd: { folder: 'Photoshop', ending: '.psd' }
+};
+
+function save(blob: Blob, filename: string) {
 	const link = document.createElement('a');
-	link.href = url;
+	link.href = URL.createObjectURL(blob);
 	link.download = filename;
 	document.body.appendChild(link);
 	link.click();
 	document.body.removeChild(link);
+	// The browser may still be reading it.
+	setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
 }
 
-export async function exportPage(
+function toPng(canvas: HTMLCanvasElement): Promise<Blob> {
+	return new Promise((resolve, reject) =>
+		canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('The picture is empty.'))))
+	);
+}
+
+const make = (page: DrawnPage, product: Product) =>
+	product === 'psd' ? pageToPsd(page) : toPng(pictureOf(page, product));
+
+export async function exportComparison(
 	workspaceId: string | null,
 	page: MangaPage,
 	compare: CompareView
 ) {
-	const canvas = await renderPageToCanvas(workspaceId, page, compare);
-	saveAs(canvas.toDataURL('image/png'), `manga_page_${page.pageId}_export.png`);
+	const canvas = await renderComparison(workspaceId, page, compare);
+	save(await toPng(canvas), `manga_page_${page.pageId}_export.png`);
 }
 
-/** Unpacking the file makes a folder with the same name. */
-export async function exportPagesAsZip(
+interface ExportOptions {
+	/** What the zip file is called. Unpacking it makes a folder with the same name. */
+	name: string;
+	onpage: (index: number) => void;
+	signal: AbortSignal;
+}
+
+/** Saves one file as it is, and more as a zip file. Returns the pages that failed. */
+export async function exportPages(
 	workspaceId: string | null,
 	pages: MangaPage[],
-	name: string
-) {
-	const zip = new JSZip();
-	for (const page of pages) {
+	products: Product[],
+	{ name, onpage, signal }: ExportOptions
+): Promise<MangaPage[]> {
+	const zip = new Zip();
+	const failed: MangaPage[] = [];
+	let made = 0;
+	for (const [i, page] of pages.entries()) {
+		if (signal.aborted) return [];
+		onpage(i);
 		try {
-			const canvas = await renderPageToCanvas(workspaceId, page);
-			const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
-			if (blob) {
-				const original = page.originalFilename;
-				const baseName = original.substring(0, original.lastIndexOf('.')) || original;
-				zip.file(`${baseName}_translated.png`, blob);
+			if (products.includes('psd') && page.detected) await layers.find(page);
+			const drawn = await drawPageLayers(workspaceId, page);
+			const base = toFileName(page.originalFilename.replace(/\.[^.]*$/, '')) || `page_${i + 1}`;
+			for (const product of products) {
+				const blob = await make(drawn, product);
+				if (signal.aborted) return [];
+				const { folder, ending } = FILES[product];
+				if (pages.length * products.length === 1) save(blob, base + ending);
+				else {
+					const path = products.length > 1 ? `${folder}/` : '';
+					await zip.add(path + base + ending, blob, product !== 'psd');
+				}
+				made++;
 			}
-		} catch (err) {
-			console.error(`Failed to export page ${page.pageId}:`, err);
+		} catch (error) {
+			console.error(`Failed to export page ${page.pageId}:`, error);
+			failed.push(page);
 		}
 	}
-
-	const url = URL.createObjectURL(await zip.generateAsync({ type: 'blob' }));
-	saveAs(url, `${name}.zip`);
-	URL.revokeObjectURL(url);
+	if (made && pages.length * products.length > 1) save(zip.finish(), `${name}.zip`);
+	return failed;
 }

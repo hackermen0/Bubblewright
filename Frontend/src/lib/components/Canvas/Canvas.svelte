@@ -2,7 +2,7 @@
 	import Upload from '@lucide/svelte/icons/upload';
 	import Plus from '@lucide/svelte/icons/plus';
 	import { Button } from '$lib';
-	import { imageState, zoomState, layerStateManager, editorState } from '$lib';
+	import { zoomState, editorState, layers } from '$lib';
 	import { Open } from '$lib';
 	import { tick, untrack } from 'svelte';
 	import BubbleOverlay from './BubbleOverlay.svelte';
@@ -13,12 +13,13 @@
 	import TypesettingOverlay from './TypesettingOverlay.svelte';
 	import TypesettingToolbar from './Toolbar/TypesettingToolbar.svelte';
 	import QualityOverlay from './QualityOverlay.svelte';
+	import PageLayers from './PageLayers.svelte';
+	import PanelOverlay from './PanelOverlay.svelte';
+	import PanelToolbar from './Toolbar/PanelToolbar.svelte';
 	import { BACKEND_URL } from '$lib/config';
-	import { exportPage, exportPagesAsZip } from '$lib/export/exportPages';
-	import { chapterFileName } from '$lib/export/fileName';
+	import { exportComparison } from '$lib/export/exportPages';
 
-	let sortedLayers = $derived([...layerStateManager.layerList].sort((a, b) => a.zIndex - b.zIndex));
-	let hasImages = $derived(sortedLayers.some((l) => l.imageID && imageState.images[l.imageID]));
+	let page = $derived(editorState.activePage);
 
 	let scrollContainer: HTMLDivElement | undefined = $state();
 	let containerWidth = $state(0);
@@ -29,69 +30,17 @@
 	let wheelPoint: { x: number; y: number } | null = null;
 
 	$effect(() => {
-		const activePage = editorState.activePage;
-		if (!activePage) return;
-
-		const inpaintedUrl = activePage.inpaintedUrl;
-		const originalUrl = activePage.originalUrl;
-		const originalFilename = activePage.originalFilename;
-		const activeSession = editorState.activeSession;
-
-		untrack(() => {
-			const showInpainted = activeSession === 'redrawing' || activeSession === 'typesetting';
-			const targetURL = `${BACKEND_URL}${showInpainted && inpaintedUrl ? inpaintedUrl : originalUrl}`;
-			const existingOriginalLayer = layerStateManager.layerList.find(
-				(l) => l.name === 'Original Image'
-			);
-
-			if (!existingOriginalLayer) {
-				const img = new Image();
-				img.onload = () => {
-					const newImageID = imageState.addImage({
-						name: originalFilename,
-						type: 'image/png',
-						size: 0,
-						lastModified: Date.now(),
-						imageURL: targetURL,
-						width: img.naturalWidth,
-						height: img.naturalHeight
-					});
-
-					const newImageLayerID = layerStateManager.addLayer('Original Image', 'image');
-					layerStateManager.setLayerImage(newImageLayerID, newImageID);
-					layerStateManager.selectLayer(newImageLayerID);
-				};
-				img.src = targetURL;
-			} else if (existingOriginalLayer.imageID) {
-				const currentImg = imageState.images[existingOriginalLayer.imageID];
-				if (currentImg && currentImg.imageURL !== targetURL) {
-					const img = new Image();
-					img.onload = () => {
-						currentImg.imageURL = targetURL;
-						currentImg.width = img.naturalWidth;
-						currentImg.height = img.naturalHeight;
-						currentImg.lastModified = Date.now();
-					};
-					img.src = targetURL;
-				}
-			}
-		});
+		const opened = page;
+		if (!opened || opened.size) return;
+		const img = new Image();
+		img.onload = () => (opened.size = { width: img.naturalWidth, height: img.naturalHeight });
+		img.src = `${BACKEND_URL}${opened.originalUrl}`;
 	});
 
-	let canvasDimensions = $derived.by(() => {
-		let maxWidth = 0;
-		let maxHeight = 0;
+	let canvasDimensions = $derived(page?.size ?? { width: 0, height: 0 });
 
-		for (const layer of layerStateManager.layerList) {
-			if (layer.imageID && imageState.images[layer.imageID]) {
-				const img = imageState.images[layer.imageID];
-				if (img.width > maxWidth) maxWidth = img.width;
-				if (img.height > maxHeight) maxHeight = img.height;
-			}
-		}
-
-		return { width: maxWidth, height: maxHeight };
-	});
+	/** Cleaning and what follows are done on the cleaned page. */
+	let showsCleaned = $derived(['redrawing', 'typesetting'].includes(editorState.activeSession));
 
 	let baseScale = $derived.by(() => {
 		if (
@@ -187,7 +136,7 @@
 		if (!activePage) return;
 
 		try {
-			await exportPage(
+			await exportComparison(
 				editorState.workspaceId,
 				activePage,
 				editorState.qcMode === 'onion'
@@ -200,24 +149,11 @@
 		}
 	}
 
-	async function exportAllPagesAsZip() {
-		if (editorState.pages.length === 0) {
-			alert('No pages available to export.');
-			return;
-		}
-		const name = chapterFileName(editorState.series?.name, editorState.workspaceName);
-		await exportPagesAsZip(editorState.workspaceId, editorState.pages, name);
-	}
-
 	$effect(() => {
 		editorState.exportHandler = exportCompositedPage;
-		editorState.exportAllHandler = exportAllPagesAsZip;
 		return () => {
 			if (editorState.exportHandler === exportCompositedPage) {
 				editorState.exportHandler = null;
-			}
-			if (editorState.exportAllHandler === exportAllPagesAsZip) {
-				editorState.exportAllHandler = null;
 			}
 		};
 	});
@@ -226,7 +162,7 @@
 <svelte:window onmousemove={handleMouseMove} onmouseup={handleMouseUp} />
 
 <div class="bg-secondary flex h-full w-full flex-col overflow-hidden">
-	{#if hasImages}
+	{#if page}
 		<!-- svelte-ignore a11y_no_static_element_interactions -->
 		<div
 			bind:this={scrollContainer}
@@ -243,80 +179,51 @@
 				class="relative m-auto flex-shrink-0 bg-white shadow-lg"
 				style="width: {displayWidth}px; height: {displayHeight}px;"
 			>
-				{#each sortedLayers as layer (layer.id)}
-					{#if layer.visibility && layer.imageID && imageState.images[layer.imageID]}
-						{@const image = imageState.images[layer.imageID]}
-						<!-- Sized as a share of the page, so it zooms along with the overlays. -->
-						<img
-							src={image.imageURL}
-							alt={layer.name}
-							draggable="false"
-							class="absolute top-1/2 left-1/2 max-w-none"
-							style="
-                                    transform: translate(-50%, -50%);
-                                    opacity: {layer.opacity / 100}; 
-                                    pointer-events: {layer.locked ? 'none' : 'auto'};
-                                    width: {(100 * image.width) / canvasDimensions.width}%;
-                                    height: {(100 * image.height) / canvasDimensions.height}%;
-                                "
-						/>
-					{/if}
-				{/each}
+				{#if page.size}
+					{@const { width, height } = page.size}
+					{#key page.pageId}
+						<PageLayers width={width} height={height} cleaned={showsCleaned} />
 
-				{#if editorState.activeSession === 'detection' || editorState.activeSession === 'translation'}
-					<BubbleOverlay
-						intrinsicWidth={canvasDimensions.width}
-						intrinsicHeight={canvasDimensions.height}
-					/>
-				{/if}
+						{#if showsCleaned}
+							<RedrawingOverlay intrinsicWidth={width} intrinsicHeight={height} />
+							<RedrawingCanvasOverlay intrinsicWidth={width} intrinsicHeight={height} />
+							<PageLayers width={width} height={height} cleaned isOnTop />
+						{/if}
 
-				{#if editorState.activeSession === 'redrawing' || editorState.activeSession === 'typesetting'}
-					<RedrawingOverlay
-						intrinsicWidth={canvasDimensions.width}
-						intrinsicHeight={canvasDimensions.height}
-					/>
-					<RedrawingCanvasOverlay
-						intrinsicWidth={canvasDimensions.width}
-						intrinsicHeight={canvasDimensions.height}
-					/>
-				{/if}
+						{#if layers.isEditingPanels}
+							<!-- Only the panels, so that nothing else is in the way. -->
+						{:else if editorState.activeSession === 'detection' || editorState.activeSession === 'translation'}
+							<BubbleOverlay intrinsicWidth={width} intrinsicHeight={height} />
+						{:else if editorState.activeSession === 'typesetting'}
+							<TypesettingOverlay intrinsicWidth={width} intrinsicHeight={height} />
+						{:else if editorState.activeSession === 'quality'}
+							<QualityOverlay intrinsicWidth={width} intrinsicHeight={height} />
+						{/if}
 
-				{#if editorState.activeSession === 'typesetting'}
-					<TypesettingOverlay
-						intrinsicWidth={canvasDimensions.width}
-						intrinsicHeight={canvasDimensions.height}
-					/>
-				{/if}
-
-				{#if editorState.activeSession === 'quality'}
-					<QualityOverlay
-						intrinsicWidth={canvasDimensions.width}
-						intrinsicHeight={canvasDimensions.height}
-					/>
+						<PanelOverlay width={width} height={height} />
+					{/key}
 				{/if}
 			</div>
 		</div>
 
-		{#if editorState.activeSession === 'detection'}
+		{#if layers.isEditingPanels}
+			<PanelToolbar />
+		{:else if editorState.activeSession === 'detection'}
 			<DetectionToolbar />
-		{/if}
-
-		{#if editorState.activeSession === 'redrawing'}
+		{:else if editorState.activeSession === 'redrawing'}
 			<RedrawingToolbar />
-		{/if}
-
-		{#if editorState.activeSession === 'typesetting'}
+		{:else if editorState.activeSession === 'typesetting'}
 			<TypesettingToolbar />
 		{/if}
 	{:else}
-		<div class="flex h-full flex-col items-center justify-center gap-3 text-ink">
+		<div class="text-ink flex h-full flex-col items-center justify-center gap-3">
 			<div
-				class="flex aspect-square w-32 items-center justify-center rounded-lg border-3 border-dashed border-line-heavy text-faint"
+				class="border-line-heavy text-faint flex aspect-square w-32 items-center justify-center rounded-lg border-3 border-dashed"
 			>
 				<Upload size={48} />
 			</div>
 			<p class="text-center text-lg font-semibold">Import Manga Page</p>
-			<p class="text-center text-base font-semibold text-muted">
+			<p class="text-muted text-center text-base font-semibold">
 				Upload a manga page to start translating
 			</p>
 			<div class="flex flex-row items-center justify-center gap-3">

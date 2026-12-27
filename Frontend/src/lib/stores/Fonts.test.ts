@@ -2,7 +2,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { KNOWN, INCLUDED, infoOf, knownName } from '$lib/fonts/catalogue';
 import type { AddedFont } from './Fonts.svelte';
 
-const KOMIKA: AddedFont = { id: 'a.ttf', family: 'Komika Hand', weight: 400, style: 'normal' };
+const KOMIKA: AddedFont = {
+	id: 'a.ttf',
+	family: 'Komika Hand',
+	weight: 400,
+	style: 'normal',
+	postscript: 'KomikaHand'
+};
 const BOLD: AddedFont = { ...KOMIKA, id: 'b.ttf', weight: 700 };
 
 let registered: { family: string; weight: string }[];

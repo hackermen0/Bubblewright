@@ -1,13 +1,18 @@
 /** The fonts there are to letter with: those of the app, the user's own, and the computer's. */
 import { BACKEND_URL } from '$lib/config';
-import { INCLUDED, knownName } from '$lib/fonts/catalogue';
+import { INCLUDED, INCLUDED_FILES, knownName, type FontFile } from '$lib/fonts/catalogue';
 
 /** One font file that the user added. */
-export interface AddedFont {
+export interface AddedFont extends FontFile {
 	id: string;
 	family: string;
-	weight: number;
-	style: 'normal' | 'italic';
+}
+
+/** The file that text is drawn with, and whether that is made bold or slanted to fit. */
+export interface Face {
+	postscript: string;
+	isBoldened: boolean;
+	isSlanted: boolean;
 }
 
 const URL = `${BACKEND_URL}/api/fonts`;
@@ -22,6 +27,7 @@ class Fonts {
 	/** Whether the server was asked. Until then, nothing can be called missing. */
 	asked = $state(false);
 
+	private systemFiles: { family: string; postscriptName: string; style: string }[] = [];
 	private faces = new Map<string, FontFace>();
 	private loading: Promise<void> | null = null;
 
@@ -97,8 +103,34 @@ class Fonts {
 	/** Lists what is installed on the computer. Only Chrome and Edge can, with permission. */
 	async loadSystem() {
 		// @ts-ignore: not in the type definitions yet
-		const found: { family: string }[] = await window.queryLocalFonts();
-		this.system = [...new Set(found.map((f) => f.family))].sort(byName);
+		this.systemFiles = await window.queryLocalFonts();
+		this.system = [...new Set(this.systemFiles.map((f) => f.family))].sort(byName);
+	}
+
+	/** What a font is called in Photoshop, as far as that is known. */
+	faceOf(family: string, weight: number, isItalic: boolean): Face {
+		// Text in a font that is missing is drawn in this one.
+		const drawn = this.isAvailable(family) ? family : 'Comic Neue';
+		const files: FontFile[] = [
+			...(INCLUDED_FILES[drawn] ?? []),
+			...this.added.filter((f) => f.family === drawn),
+			...this.systemFiles
+				.filter((f) => f.family === drawn)
+				.map((f) => ({
+					weight: /bold|black|heavy/i.test(f.style) ? 700 : 400,
+					style: /italic|oblique/i.test(f.style) ? ('italic' as const) : ('normal' as const),
+					postscript: f.postscriptName
+				}))
+		];
+		const far = (f: FontFile) =>
+			Math.abs(f.weight - weight) + ((f.style === 'italic') === isItalic ? 0 : 1000);
+		const file = files.sort((a, b) => far(a) - far(b))[0];
+		return {
+			postscript: file?.postscript || drawn.replaceAll(' ', ''),
+			// The same as browsers do it.
+			isBoldened: weight >= 600 && (file?.weight ?? 400) < 600,
+			isSlanted: isItalic && file?.style !== 'italic'
+		};
 	}
 
 	/** Whether the app has this font itself, or the user added it. */

@@ -1,7 +1,14 @@
 <script lang="ts">
 	import { BACKEND_URL } from '$lib/config';
-	import { editorState, historyManager } from '$lib';
-	import { cloneAt, createStrokeCanvas, drawStrokes, healAt, type StrokeSources } from '$lib/export/strokes';
+	import { editorState, historyManager, layers } from '$lib';
+	import {
+		cloneAt,
+		createStrokeCanvas,
+		drawStrokes,
+		healAt,
+		keepChanges,
+		type StrokeSources
+	} from '$lib/export/strokes';
 
 	let { intrinsicWidth, intrinsicHeight } = $props<{
 		intrinsicWidth: number;
@@ -48,7 +55,8 @@
 	);
 	let isActive = $derived(
 		editorState.activeSession === 'redrawing' &&
-			(editorState.activeRedrawingTool === 'heal' || editorState.activeRedrawingTool === 'clone')
+			(editorState.activeRedrawingTool === 'heal' || editorState.activeRedrawingTool === 'clone') &&
+			layers.canRedraw
 	);
 
 	let imageUrls = $derived.by(() => {
@@ -100,12 +108,18 @@
 		if (!displayCanvas || !editOverlayCanvas) return;
 		const ctx = displayCanvas.getContext('2d')!;
 		ctx.clearRect(0, 0, intrinsicWidth, intrinsicHeight);
+		if (layers.isHidden('redrawing')) return;
 		ctx.drawImage(editOverlayCanvas, 0, 0);
+		if (!layers.isHidden('cleaned')) return;
+		// Only the strokes, over the original.
+		const shown = ctx.getImageData(0, 0, editOverlayCanvas.width, editOverlayCanvas.height);
+		keepChanges(shown.data, loadedPage!.clean);
+		ctx.putImageData(shown, 0, 0);
 	}
 
 	$effect(() => {
 		// Resizing a canvas empties it, so a new size means painting it again.
-		void [intrinsicWidth, intrinsicHeight];
+		void [intrinsicWidth, intrinsicHeight, layers.isHidden('redrawing'), layers.isHidden('cleaned')];
 		const strokes = editorState.activePage?.redrawingStrokes ?? [];
 		if (!displayCanvas) return;
 		if (!loadedPage || strokes.length === 0) {

@@ -5,6 +5,7 @@ import cv2
 # pyrefly: ignore [missing-import]
 from fastapi import APIRouter, HTTPException
 
+from models import Keep
 from services import workspace_store as store
 from services.bubble_finder import find_bubbles
 from services.detection_merge import only_new
@@ -36,13 +37,14 @@ async def detect_sfx(workspace_id: str, page_id: str):
 
 
 @router.post("/{workspace_id}/page/{page_id}/detect-reset")
-async def reset_detection(workspace_id: str, page_id: str):
-    """Replace everything on the page with what detection finds."""
+async def reset_detection(workspace_id: str, page_id: str, payload: Keep | None = None):
+    """Replace everything on the page with what detection finds, except what is locked."""
+    kept = payload.keep if payload else []
     _, page = store.load_page(workspace_id, page_id)
     with_sfx = page.get("sfx_searched", any(b.get("is_sfx") for b in page.get("bubbles", [])))
     found = _find(workspace_id, page_id, with_sfx)
     with store.edit_page(workspace_id, page_id) as page:
-        page["bubbles"] = []
+        page["bubbles"] = [b for b in page.get("bubbles", []) if b["id"] in kept]
         page["detected"] = False
     # What was deleted comes back, but stays on record in case the reset is undone.
     return _add(workspace_id, page_id, found, with_sfx, with_deleted=True)

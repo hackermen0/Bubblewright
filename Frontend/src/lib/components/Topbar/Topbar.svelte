@@ -12,7 +12,7 @@
 	import Redo from '@lucide/svelte/icons/redo';
 	import Rocket from '@lucide/svelte/icons/rocket';
 	import ScanText from '@lucide/svelte/icons/scan-text';
-	import Loader2 from '@lucide/svelte/icons/loader-2';
+	import ExportDialog from '../Export/ExportDialog.svelte';
 
 	const sections = [
 		{ id: 'detection', name: 'Detection', icon: ScanText },
@@ -22,23 +22,7 @@
 		{ id: 'quality', name: 'Quality Checking', icon: CheckCircle }
 	];
 
-	let isExportingAll = $state(false);
-
-	async function handleExportAll() {
-		if (!editorState.exportAllHandler) {
-			alert('Export functionality is not ready yet. Please ensure the canvas has loaded the page.');
-			return;
-		}
-		isExportingAll = true;
-		try {
-			await editorState.exportAllHandler();
-		} catch (error) {
-			console.error('Export all failed:', error);
-			alert('Failed to export all pages: ' + (error instanceof Error ? error.message : String(error)));
-		} finally {
-			isExportingAll = false;
-		}
-	}
+	let isExporting = $state(false);
 </script>
 
 <div class="bg-surface px-4 py-2">
@@ -50,16 +34,11 @@
 				<Button
 					variant="ghost"
 					size="sm"
-					onclick={handleExportAll}
-					disabled={isExportingAll}
+					icon={Rocket}
+					onclick={() => (isExporting = true)}
+					disabled={!editorState.activePage}
 				>
-					{#if isExportingAll}
-						<Loader2 class="h-4 w-4 animate-spin shrink-0" />
-						Exporting...
-					{:else}
-						<Rocket class="h-4 w-4 shrink-0" />
-						Export
-					{/if}
+					Export
 				</Button>
 			</div>
 
@@ -117,3 +96,5 @@
 		</div>
 	</div>
 </div>
+
+{#if isExporting}<ExportDialog onclose={() => (isExporting = false)} />{/if}

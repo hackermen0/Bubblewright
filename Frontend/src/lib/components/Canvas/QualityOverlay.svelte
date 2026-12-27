@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { editorState } from '$lib';
-	import { BACKEND_URL } from '$lib/config';
+	import PageLayers from './PageLayers.svelte';
 	import RedrawingOverlay from './RedrawingOverlay.svelte';
 	import RedrawingCanvasOverlay from './RedrawingCanvasOverlay.svelte';
 	import TypesettingOverlay from './TypesettingOverlay.svelte';
@@ -44,7 +44,7 @@
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div
 	bind:this={overlay}
-	class="pointer-events-none absolute top-0 left-0 h-full w-full overflow-hidden select-none"
+	class="pointer-events-none absolute top-0 left-0 h-full w-full overflow-hidden bg-white select-none"
 	style="
 		opacity: {editorState.qcMode === 'onion' ? editorState.qcBlendValue / 100 : 1};
 		clip-path: {editorState.qcMode === 'split'
@@ -52,26 +52,13 @@
 		: 'none'};
 	"
 >
-	{#if editorState.activePage?.inpaintedUrl}
-		<img
-			src={`${BACKEND_URL}${editorState.activePage.inpaintedUrl}`}
-			alt="Inpainted Background"
-			draggable="false"
-			class="pointer-events-none absolute top-0 left-0 h-full w-full"
-		/>
-	{:else}
-		<!-- Fallback to original image if not inpainted yet -->
-		<img
-			src={`${BACKEND_URL}${editorState.activePage?.originalUrl}`}
-			alt="Original Background"
-			draggable="false"
-			class="pointer-events-none absolute top-0 left-0 h-full w-full"
-		/>
-	{/if}
+	<PageLayers width={intrinsicWidth} height={intrinsicHeight} cleaned />
 
 	<RedrawingOverlay intrinsicWidth={intrinsicWidth} intrinsicHeight={intrinsicHeight} />
 
 	<RedrawingCanvasOverlay intrinsicWidth={intrinsicWidth} intrinsicHeight={intrinsicHeight} />
+
+	<PageLayers width={intrinsicWidth} height={intrinsicHeight} cleaned isOnTop />
 
 	<TypesettingOverlay
 		intrinsicWidth={intrinsicWidth}

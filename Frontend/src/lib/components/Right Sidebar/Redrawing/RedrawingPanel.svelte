@@ -3,7 +3,7 @@
 	import Loader2 from '@lucide/svelte/icons/loader-2';
 	import ScanText from '@lucide/svelte/icons/scan-text';
 	import Sparkles from '@lucide/svelte/icons/sparkles';
-	import { Button, editorState } from '$lib';
+	import { Button, editorState, layers } from '$lib';
 	import { Separator } from 'bits-ui';
 
 	let borderErosion = $state(2);
@@ -88,7 +88,7 @@
 				<Button
 					class="flex w-full items-center justify-center gap-3 shadow-md"
 					onclick={handleAutoClear}
-					disabled={editorState.isProcessing}
+					disabled={editorState.isProcessing || layers.isLocked('cleaned')}
 				>
 					{#if editorState.isProcessing && processingType === 'bubbles'}
 						<Loader2 class="h-4 w-4 animate-spin" />
@@ -102,7 +102,7 @@
 					variant="outline"
 					class="border-accent hover:text-accent-ink flex w-full items-center justify-center gap-3 text-ink shadow-md hover:bg-accent/20"
 					onclick={handleAutoClearSFX}
-					disabled={editorState.isProcessing}
+					disabled={editorState.isProcessing || layers.isLocked('cleaned')}
 				>
 					{#if editorState.isProcessing && processingType === 'sfx'}
 						<Loader2 class="h-4 w-4 animate-spin" />
@@ -113,6 +113,12 @@
 					{/if}
 				</Button>
 			</div>
+
+			{#if layers.isLocked('cleaned')}
+				<p class="text-soft px-1 text-sm">
+					The cleaned page is locked. Unlock it in the Layers panel to clear more.
+				</p>
+			{/if}
 
 			<Separator.Root orientation="horizontal" class="h-[2px] w-full shrink-0 bg-control" />
 

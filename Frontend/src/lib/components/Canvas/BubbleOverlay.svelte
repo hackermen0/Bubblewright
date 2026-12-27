@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { editorState, historyManager } from '$lib';
+	import { editorState, historyManager, layers } from '$lib';
 	import { zoomState } from '$lib/stores/Zoom.svelte';
 
 	let { intrinsicWidth, intrinsicHeight } = $props<{
@@ -41,6 +41,9 @@
 		const svgPt = pt.matrixTransform(inverseCTM);
 		return { x: svgPt.x, y: svgPt.y };
 	}
+
+	const isLocked = (id: number) =>
+		layers.isShapeLocked(editorState.activePage?.bubbles.find((b) => b.id === id));
 
 	function handleSvgClick(e: MouseEvent) {
 		if (!isDrawing) return;
@@ -88,6 +91,7 @@
 		pendingSnapshot = historyManager.captureSnapshot(editorState.activePageId!);
 
 		editorState.activeBubbleId = bubbleId;
+		if (isLocked(bubbleId)) return;
 
 		activeBubbleId = bubbleId;
 		activePointIndex = pointIndex;
@@ -111,7 +115,7 @@
 			return;
 		}
 
-		if (editorState.activeDetectionTool !== 'drag') return;
+		if (editorState.activeDetectionTool !== 'drag' || isLocked(bubbleId)) return;
 
 		pendingSnapshot = historyManager.captureSnapshot(editorState.activePageId!);
 
@@ -216,7 +220,7 @@
 	{/if}
 
 	{#if editorState.activePage?.bubbles}
-		{#each editorState.activePage.bubbles as bubble (bubble.id)}
+		{#each editorState.activePage.bubbles.filter((b) => !layers.isHidden(`bubble-${b.id}`)) as bubble (bubble.id)}
 			{@const pointsString = bubble.points.map((p) => `${p.x},${p.y}`).join(' ')}
 			{@const isSelected = editorState.activeBubbleId === bubble.id}
 			{@const isHovered = activeBubbleId === bubble.id}
@@ -270,7 +274,7 @@
 					}}
 				></polygon>
 
-				{#if editorState.activeSession === 'detection' && editorState.activeDetectionTool === 'edit' && isSelected}
+				{#if editorState.activeSession === 'detection' && editorState.activeDetectionTool === 'edit' && isSelected && !isLocked(bubble.id)}
 					{#each bubble.points as point, i}
 						<circle
 						cx={point.x}

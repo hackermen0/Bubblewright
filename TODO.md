@@ -73,34 +73,12 @@ Most wrong meanings start as misread Japanese. The translator only gets the text
 
 ## 6. Panels, layers and Photoshop export
 
-A good PSD file needs a page that is already split into parts, so these go in order. Today the Layers panel is a flat list that is not saved with the chapter, and the export ignores it.
-
-- [ ] **Panels.** Find the panels of each page, and let the user draw, move, split and delete them
-  - [ ] Handle slanted panels, art that runs to the page edge, and pages without clear borders
-  - [ ] Find them automatically. Manga109-s marks the panels on its pages, so our own model is possible; try simpler rules on the borders first
-- [ ] **Layers as a tree:** page, then panels, then the bubbles and sound effects in each
-
-  ```
-  Page
-    Panel 1
-      Bubble: "Let's go!"
-      Sound effect: FLINCH
-    Panel 2
-    Not in a panel
-    Redrawing
-    Cleaned page
-    Original page
-  ```
-
-  - [ ] Put each bubble in the panel that holds most of it. Those that cross borders can be moved by hand
-  - [ ] Choosing a layer selects it on the page, and the other way round
-  - [ ] Hide, lock, rename and reorder layers and whole panels, with undo
-  - [ ] Save the layers with the chapter, and make the export follow them
-- [ ] **PSD export**, with the same groups as the layers panel
-  - [ ] Separate layers for the original, the cleaned page and the redrawing
-  - [ ] Dialogue as real text that can still be edited, with its font, size and border. Sound effects as pictures, because their hand-drawn look is not a Photoshop text style
-  - [ ] Look for a library that writes PSD files with editable text, and check its licence
-  - [ ] Open the files in Photoshop and in a free program (Photopea, Krita or GIMP), and compare them with the PNG export
+- [x] **Panels**, found by themselves from the gutters, slanted ones too. They can be drawn, reshaped, cut and deleted
+- [x] **Layers as a tree:** panels, the bubbles and sound effects in each, the redrawing, the cleaned page and the original. Hide, lock, rename and reorder with undo, saved with the chapter
+- [x] **Export** of finished pages, cleaned pages, lettering on its own and Photoshop files, for one page or the whole chapter
+- [x] **Photoshop files** with the same layers, and dialogue as text that can be edited. Checked in GIMP and against the PNG export
+- [ ] Open a file in Photoshop itself: the text layers, their borders, locks and masks
+- [ ] Find panels better on pages without clear borders, for example with a model of our own from Manga109-s
 - [ ] Use the panels elsewhere too: a better reading order, captions that stop at a panel's edge, and working out who is speaking (section 8)
 
 ## 7. Later

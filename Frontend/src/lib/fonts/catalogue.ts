@@ -142,6 +142,31 @@ export const KNOWN: FontInfo[] = [
 	}
 ];
 
+/** One file of a font. */
+export interface FontFile {
+	weight: number;
+	style: 'normal' | 'italic';
+	/** What Photoshop calls it. */
+	postscript: string;
+}
+
+const only = (postscript: string): FontFile[] => [{ weight: 400, style: 'normal', postscript }];
+
+/** The files of the included fonts. */
+export const INCLUDED_FILES: Record<string, FontFile[]> = {
+	'Comic Neue': [
+		{ weight: 400, style: 'normal', postscript: 'ComicNeue-Regular' },
+		{ weight: 700, style: 'normal', postscript: 'ComicNeue-Bold' },
+		{ weight: 400, style: 'italic', postscript: 'ComicNeue-Italic' },
+		{ weight: 700, style: 'italic', postscript: 'ComicNeue-BoldItalic' }
+	],
+	'Patrick Hand': only('PatrickHand-Regular'),
+	'Covered By Your Grace': only('CoveredByYourGrace'),
+	Bangers: only('Bangers-Regular'),
+	'Luckiest Guy': only('LuckiestGuy-Regular'),
+	'Permanent Marker': only('PermanentMarker-Regular')
+};
+
 const plain = (name: string) => name.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
 
 /** The name used for a font, whatever spelling its file has: "BadaBoom BB" is "Badaboom BB". */

@@ -74,6 +74,36 @@ class BubblesPayload(BaseModel):
     deleted: List[PointModel] | None = None
 
 
+class PanelModel(BaseModel):
+    id: int = Field(gt=0)
+    points: List[PointModel] = Field(min_length=3, max_length=200)
+
+
+LayerKey = Annotated[str, StringConstraints(pattern=r"^[a-z]+(-\d+)?$", max_length=40)]
+
+
+class LayerSettings(BaseModel):
+    """What the user changed in the Layers panel; see LayerSettings in the editor's tree.ts."""
+
+    hidden: List[LayerKey] = Field([], max_length=5000)
+    locked: List[LayerKey] = Field([], max_length=5000)
+    names: dict[LayerKey, Short] = {}
+    # The panel of each bubble that was moved by hand, or 0 for none
+    panelOf: dict[int, int] = {}
+    order: List[int] = Field([], max_length=5000)
+
+
+class LayersPayload(BaseModel):
+    panels: List[PanelModel] | None = Field(None, max_length=500)
+    layers: LayerSettings
+
+
+class Keep(BaseModel):
+    """`keep` are the ids of locked bubbles, which must stay as they are."""
+
+    keep: List[int] = []
+
+
 # What the raw pages of a series are in. The app can only read Japanese so far.
 Language = Literal["ja", "ko", "zh-Hans", "zh-Hant"]
 
@@ -204,14 +234,14 @@ class TranslationPreferencesPayload(BaseModel):
     half_price: bool = True
 
 
-class ReadRequest(BaseModel):
+class ReadRequest(Keep):
     """By default only bubbles without any text are read."""
 
     again: bool = False
     bubble_id: int | None = None
 
 
-class TranslateRequest(BaseModel):
+class TranslateRequest(Keep):
     """By default only bubbles without a translation are sent to Gemini."""
 
     again: bool = False

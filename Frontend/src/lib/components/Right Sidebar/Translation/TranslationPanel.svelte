@@ -1,5 +1,6 @@
 <script lang="ts">
 	import SfxSwitch from '../SfxSwitch.svelte';
+	import LockNote from '../LockNote.svelte';
 	import Speaker from './Speaker.svelte';
 	import TranslationWait from './TranslationWait.svelte';
 	import Languages from '@lucide/svelte/icons/languages';
@@ -10,7 +11,7 @@
 	import Loader2 from '@lucide/svelte/icons/loader-2';
 	import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
 	import ScanText from '@lucide/svelte/icons/scan-text';
-	import { Button, editorState, historyManager } from '$lib';
+	import { Button, editorState, historyManager, layers } from '$lib';
 	import { Separator } from 'bits-ui';
 
 	let bubbles = $derived(editorState.activePage?.bubbles || []);
@@ -23,9 +24,12 @@
 	});
 
 	let activeBubble = $derived(bubbles[activeBubbleIndex]);
+	let isLocked = $derived(layers.isTextLocked(activeBubble));
 	let hasOcrText = $derived(bubbles.some((b) => b.ja_text?.trim()));
 	let hasTranslation = $derived(bubbles.some((b) => b.en_text?.trim()));
-	let missing = $derived(bubbles.filter((b) => !b.en_text?.trim()).length);
+	let missing = $derived(
+		bubbles.filter((b) => !b.en_text?.trim() && !layers.isTextLocked(b)).length
+	);
 
 	/** How the last run on a page went, if that is not clear from the texts. */
 	let note = $state<{ pageId: string; text: string } | null>(null);
@@ -64,8 +68,11 @@
 		note = null;
 		const say = (text: string) => (note = { pageId: page.pageId, text });
 		const which = bubbleId === undefined ? {} : { bubble_id: bubbleId };
+		const locked = layers.lockedTexts(page);
 		const asked = () =>
-			page.bubbles.filter((b) => (bubbleId === undefined ? true : b.id === bubbleId));
+			page.bubbles.filter((b) =>
+				bubbleId === undefined ? !locked.includes(b.id) : b.id === bubbleId
+			);
 
 		const isUnread = asked().some((b) => !b.ja_text?.trim() && !b.en_text?.trim());
 		if (isUnread && !(await editorState.runOcr(page, which))) return;
@@ -282,6 +289,8 @@
 				</p>
 			</div>
 
+			{#if isLocked}<LockNote />{/if}
+			<fieldset disabled={isLocked} class="flex min-w-0 flex-col gap-6 disabled:opacity-60">
 			<div class="flex flex-col gap-2 px-1">
 				<div class="flex items-center justify-between">
 					<p class="text-sm font-semibold text-ink">Original Text (JA)</p>
@@ -364,6 +373,7 @@
 				{/if}
 			</div>
 
+			</fieldset>
 			<div>
 				<Button
 					class="w-full"
