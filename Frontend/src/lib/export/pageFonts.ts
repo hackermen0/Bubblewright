@@ -16,7 +16,10 @@ export function fontsOf(bubbles: MangaBubble[]): Set<string> {
 export function dialogueFonts(pages: MangaPage[]): string[] {
 	const dialogue = pages
 		.flatMap((page) => page.bubbles)
-		.filter(({ en_text, typeset }) => en_text?.trim() && !typeset?.sfx);
+		.filter(
+			({ en_text, typeset }) =>
+				en_text?.trim() && !typeset?.sfx && typeset?.writingMode !== 'vertical'
+		);
 	const families = dialogue.map((b) => (b.typeset ?? DEFAULT_TYPESET_STYLE).fontFamily);
 	return [...new Set(families)].sort();
 }

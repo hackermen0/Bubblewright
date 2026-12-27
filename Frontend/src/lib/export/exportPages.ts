@@ -3,6 +3,7 @@ import { layers } from '$lib/stores/Layers.svelte';
 import type { MangaPage } from '$lib/stores/EditorTypes';
 import { toFileName } from './fileName';
 import { drawPageLayers, type DrawnPage } from './pageLayers';
+import type { PsdOptions } from './psdLayouts';
 import { pageToPsd } from './psd';
 import { pictureOf, renderComparison, type CompareView, type PictureKind } from './renderPage';
 import { Zip } from './zip';
@@ -34,8 +35,8 @@ function toPng(canvas: HTMLCanvasElement): Promise<Blob> {
 	);
 }
 
-const make = (page: DrawnPage, product: Product) =>
-	product === 'psd' ? pageToPsd(page) : toPng(pictureOf(page, product));
+const make = (page: DrawnPage, product: Product, psd: PsdOptions) =>
+	product === 'psd' ? pageToPsd(page, psd) : toPng(pictureOf(page, product));
 
 export async function exportComparison(
 	workspaceId: string | null,
@@ -51,6 +52,7 @@ interface ExportOptions {
 	name: string;
 	onpage: (index: number) => void;
 	signal: AbortSignal;
+	psd: PsdOptions;
 }
 
 /** Saves one file as it is, and more as a zip file. Returns the pages that failed. */
@@ -58,7 +60,7 @@ export async function exportPages(
 	workspaceId: string | null,
 	pages: MangaPage[],
 	products: Product[],
-	{ name, onpage, signal }: ExportOptions
+	{ name, onpage, signal, psd }: ExportOptions
 ): Promise<MangaPage[]> {
 	const zip = new Zip();
 	const failed: MangaPage[] = [];
@@ -71,7 +73,7 @@ export async function exportPages(
 			const drawn = await drawPageLayers(workspaceId, page);
 			const base = toFileName(page.originalFilename.replace(/\.[^.]*$/, '')) || `page_${i + 1}`;
 			for (const product of products) {
-				const blob = await make(drawn, product);
+				const blob = await make(drawn, product, psd);
 				if (signal.aborted) return [];
 				const { folder, ending } = FILES[product];
 				if (pages.length * products.length === 1) save(blob, base + ending);

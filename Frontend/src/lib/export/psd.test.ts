@@ -1,6 +1,11 @@
-import { describe, expect, it } from 'vitest';
-import { DEFAULT_TYPESET_STYLE, type TypesetStyle } from '$lib/stores/EditorTypes';
-import { textOf } from './psd';
+import { describe, expect, it, vi } from 'vitest';
+import { DEFAULT_TYPESET_STYLE, type MangaPage, type TypesetStyle } from '$lib/stores/EditorTypes';
+import { textOf } from './psdText';
+
+import { initializeCanvas, readPsd, writePsd, type Layer } from 'ag-psd';
+import { layerTree, noLayerSettings, type LayerNode, type LayerSettings } from '$lib/layers/tree';
+import * as drawing from './pageLayers';
+import { psdLayers, type PsdOptions } from './psdLayouts';
 
 const lettering = {
 	fontSize: 20,
@@ -47,5 +52,188 @@ describe('textOf', () => {
 	it('has the colour', () => {
 		const { style: made } = textOf({ style: { ...style, fontColor: '#ff8000' }, lettering });
 		expect(made!.fillColor).toEqual({ r: 255, g: 128, b: 0 });
+	});
+});
+
+// ag-psd needs only pixel buffers when reading in Node.
+initializeCanvas(
+	() => {
+		throw new Error('Unexpected canvas');
+	},
+	(width, height) =>
+		({ width, height, data: new Uint8ClampedArray(width * height * 4) }) as ImageData
+);
+
+function pixel(x: number, grey: number): drawing.Picture {
+	const image = { width: 1, height: 1, data: new Uint8ClampedArray([grey, grey, grey, 255]) };
+	const canvas = {
+		width: 1,
+		height: 1,
+		getContext: () => ({ getImageData: () => image })
+	} as unknown as HTMLCanvasElement;
+	return { x, y: 0, canvas };
+}
+
+function sample(settings: Partial<LayerSettings> = {}, clean = true): drawing.DrawnPage {
+	const page: MangaPage = {
+		pageId: '1',
+		originalFilename: 'page.png',
+		originalUrl: 'original',
+		inpaintedUrl: clean ? 'clean' : null,
+		detected: true,
+		panels: [{ id: 7, points: [] }],
+		bubbles: [
+			{ id: 1, points: [], ja_text: '', en_text: 'Go!' },
+			{ id: 2, points: [], ja_text: '', en_text: 'BANG', is_sfx: true }
+		],
+		redrawingStrokes: [
+			{ points: [], type: 'restore', brushSize: 1, brushColor: '#000', hardness: 1 }
+		],
+		layers: { ...noLayerSettings(), panelOf: { 1: 7, 2: 7 }, order: [1, 2], ...settings }
+	};
+	const draw = (node: LayerNode): drawing.DrawnLayer => {
+		const result: drawing.DrawnLayer = { node, children: node.children.map(draw) };
+		if (node.kind === 'text') result.text = { style, lettering };
+		if (node.kind === 'inside' && clean) result.picture = pixel(1, 255);
+		if (node.kind === 'text') result.picture = pixel(1, 35);
+		if (node.kind === 'sfx') result.picture = pixel(2, 80);
+		if (node.kind === 'cleaned' || node.kind === 'original' || node.kind === 'redrawing')
+			result.picture = pixel(0, 100);
+		return result;
+	};
+	return { width: 3, height: 1, layers: layerTree(page).map(draw), original: pixel(0, 100).canvas };
+}
+
+function roundTrip(
+	page: drawing.DrawnPage,
+	layout: PsdOptions['layout'] = 'simple',
+	mode: PsdOptions['lettering'] = 'editable'
+) {
+	const children = psdLayers(page, { layout, lettering: mode });
+	const bytes = writePsd(
+		{ width: page.width, height: page.height, children },
+		{ noBackground: true }
+	);
+	return readPsd(bytes, { useImageData: true }).children!;
+}
+
+const names = (layers: Layer[]) => layers.map((l) => l.name);
+
+describe('PSD layouts in file order', () => {
+	for (const mode of ['editable', 'pictures'] as const) {
+		it('keeps the simple page complete with ' + mode + ' lettering', () => {
+			const layers = roundTrip(sample(), 'simple', mode);
+			expect(names(layers)).toEqual([
+				'Original page',
+				'Cleaned page',
+				'Redrawing',
+				'Sound effects',
+				'Text'
+			]);
+			expect(layers[0].hidden).toBe(true);
+			expect(layers[1].mask).toBeUndefined();
+			expect(layers[2].mask).toBeUndefined();
+			expect(names(layers[3].children!)).toEqual(['P1 - BANG']);
+			const text = layers[4].children![0];
+			expect(text.name).toBe('P1 - Go!');
+			expect(text.text?.text).toBe(mode === 'editable' ? "LET'S\nGO!" : undefined);
+			expect(text.imageData!.data[0]).toBe(35);
+		});
+		it('preserves panel order, names and permissions with ' + mode + ' lettering', () => {
+			const layers = roundTrip(
+				sample({
+					names: { 'panel-7': 'Entrance', 'text-1': 'Call' },
+					hidden: ['bubble-1'],
+					locked: ['panel-7']
+				}),
+				'panels',
+				mode
+			);
+			expect(names(layers)).toEqual(['Original page', 'Cleaned page', 'Redrawing', 'Entrance']);
+			expect(layers[3].protected?.all).toBe(true);
+			const items = layers[3].children!;
+			expect(names(items)).toEqual(['SFX: BANG', 'Go!']);
+			expect(items[1].hidden).toBe(true);
+			expect(names(items[1].children!)).toEqual(['Bubble', 'Call']);
+			const text = items[1].children![1];
+			expect(text.hidden).toBe(false);
+			expect(!!text.text).toBe(mode === 'editable');
+			expect(layers[1].mask!.imageData!.data[4]).toBe(0);
+		});
+	}
+	it('carries inherited visibility and locks into simple names and cuts only hidden interiors', () => {
+		const layers = roundTrip(
+			sample({
+				hidden: ['panel-7'],
+				locked: ['bubble-1'],
+				names: { 'panel-7': 'Hall', 'bubble-1': 'Greeting', 'text-1': 'Line', redrawing: 'Fixes' }
+			})
+		);
+		expect(layers[0].hidden).toBe(false);
+		expect(layers[2].name).toBe('Fixes');
+		for (const l of layers.slice(1, 3)) {
+			const data = l.mask!.imageData!.data;
+			expect([data[0], data[4], data[8]]).toEqual([255, 0, 255]);
+		}
+		expect(layers[4].children![0]).toMatchObject({
+			name: 'Hall - Greeting - Line',
+			hidden: true,
+			protected: { all: true }
+		});
+		expect(layers[3].children![0].hidden).toBe(true);
+	});
+	it('hides text alone without exposing original lettering', () => {
+		const layers = roundTrip(sample({ hidden: ['text-1'] }));
+		expect(layers[0].hidden).toBe(true);
+		expect(layers[1].mask).toBeUndefined();
+		expect(layers[4].children![0].hidden).toBe(true);
+	});
+	it('respects a hidden original and a hidden interior independently', () => {
+		const layers = roundTrip(sample({ hidden: ['inside-1', 'original'] }));
+		expect(layers[0].hidden).toBe(true);
+		expect(layers[1].mask).toBeDefined();
+		expect(layers[3].children![0].hidden).toBe(true);
+		expect(layers[5].children![0].hidden).toBe(false);
+	});
+	it('keeps the original on uncleaned pages and the interiors when only the clean base is hidden', () => {
+		expect(roundTrip(sample({}, false))[0].hidden).toBe(false);
+		const layers = roundTrip(sample({ hidden: ['cleaned'] }));
+		expect(layers[0].hidden).toBe(false);
+		expect(layers[1].hidden).toBe(true);
+		expect(layers[3].name).toBe('Bubble interiors');
+	});
+	it('preserves individually named and locked bubble artwork without masking the clean base', () => {
+		const layers = roundTrip(sample({ names: { 'inside-1': 'Cloud' }, locked: ['inside-1'] }));
+		expect(layers[1].mask).toBeUndefined();
+		expect(layers[3].children![0]).toMatchObject({ name: 'Cloud', protected: { all: true } });
+	});
+	it('keeps vertical text as pixels even in editable files', () => {
+		const page = sample();
+		page.layers[0].children[0].children[0].text!.style = { ...style, writingMode: 'vertical' };
+		const text = roundTrip(page)[4].children![0];
+		expect(text.text).toBeUndefined();
+		expect(text.imageData!.data[0]).toBe(35);
+	});
+	it('bakes the border only for picture lettering', () => {
+		const page = sample();
+		page.layers[0].children[0].children[0].text!.style = { ...style, outline: true };
+		const plain = vi.spyOn(drawing, 'drawLettering').mockReturnValue(pixel(1, 10));
+		try {
+			const raster = roundTrip(page, 'simple', 'pictures')[4].children![0];
+			expect(raster.effects).toBeUndefined();
+			expect(raster.imageData!.data[0]).toBe(35);
+			const editable = roundTrip(page)[4].children![0];
+			expect(editable.effects?.stroke).toHaveLength(1);
+			expect(editable.imageData!.data[0]).toBe(10);
+			expect(plain).toHaveBeenCalledOnce();
+		} finally {
+			plain.mockRestore();
+		}
+	});
+	it('never moves a covering sound effect behind the dialogue', () => {
+		const page = sample({ order: [2, 1] });
+		page.layers[0].children[0].picture = pixel(1, 80);
+		const group = roundTrip(page)[3];
+		expect(names(group.children!)).toEqual(['P1 - Go!', 'P1 - BANG']);
 	});
 });

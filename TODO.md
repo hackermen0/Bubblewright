@@ -53,6 +53,8 @@ Most wrong meanings start as misread Japanese. The translator only gets the text
 
 ## 4. Cleaning
 
+- [ ] **Magic Eraser** — Brush over a sound effect that automatic removal missed. Use the letter segmentation model to isolate the lettering within the brushed area. Keep the surrounding artwork intact and use LaMa to reconstruct the background behind the letters.
+- [ ] **Magic Restore** — Brush over artwork that cleaning removed by mistake. Use letter segmentation on the original page to restore only the artwork, leaving the sound effect out. Keep the cleaned background under the letters or use LaMa to fill any gaps.
 - [x] **Train the letter-finding model** on Kaggle or Colab ([instructions](Backend/letter_segmentation/README.md)), for lettering over busy artwork
   - [x] Rehearse the whole notebook on stand-in pages, and let it fetch the code, pages and fonts by itself
   - [x] Ask for access to [Manga109-s](https://huggingface.co/datasets/hal-utokyo/Manga109-s) on Hugging Face (the 2026 release; masks do not fit older ones)
@@ -79,6 +81,8 @@ Most wrong meanings start as misread Japanese. The translator only gets the text
 - [x] **Photoshop files** with the same layers, and dialogue as text that can be edited. Checked in GIMP and against the PNG export
 - [x] Prepare five Photoshop samples, reference images and a checklist for comparing editable text with text added by a Photoshop script
 - [x] Test all five samples in desktop Photoshop. Horizontal text survived Update. Photoshop rotated the vertical sample sideways and moved it up, so keep vertical dialogue as a picture.
+- [x] Remember Simple or By panel and the target program. Keep editable horizontal text for Photoshop and Photopea, or draw borders into picture layers for Clip Studio, Krita and GIMP.
+- [ ] Revisit editable vertical text later. The first sample failed visually after Update. Test upright letters and centring after editing and reopening before enabling it.
 - [ ] Open a PSD or import a page cleaned in another program
 - [ ] Find panels better on pages without clear borders, for example with a model of our own from Manga109-s
 - [ ] Use the panels elsewhere too: a better reading order, captions that stop at a panel's edge, and working out who is speaking (section 8)

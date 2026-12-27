@@ -1,9 +1,10 @@
 <script lang="ts">
-	import { onDestroy } from 'svelte';
+	import { onDestroy, onMount } from 'svelte';
 	import { editorState } from '$lib';
 	import { exportPages, type Product } from '$lib/export/exportPages';
 	import { chapterFileName } from '$lib/export/fileName';
 	import { dialogueFonts } from '$lib/export/pageFonts';
+	import type { PsdOptions } from '$lib/export/psdLayouts';
 	import type { MangaPage } from '$lib/stores/EditorTypes';
 	import Modal from '../Library/Modal.svelte';
 
@@ -28,17 +29,24 @@
 		{
 			product: 'psd',
 			name: 'Photoshop files',
-			about: 'PSD files with the same layers as the Layers panel, and dialogue as text you can edit'
+			about: 'Layered PSD files for editing in another program'
 		}
 	];
 
 	const REMEMBERED = 'export_products';
-	const remembered = (localStorage.getItem(REMEMBERED) ?? 'finished').split(',');
+	const LAYOUT = 'export_psd_layout';
+	const LETTERING = 'export_psd_lettering';
 
 	let isWhole = $state(true);
-	let chosen = $state<Product[]>(
-		PRODUCTS.map((p) => p.product).filter((product) => remembered.includes(product))
-	);
+	let chosen = $state<Product[]>(['finished']);
+	let layout = $state<PsdOptions['layout']>('simple');
+	let lettering = $state<PsdOptions['lettering']>('editable');
+	onMount(() => {
+		const remembered = (localStorage.getItem(REMEMBERED) ?? 'finished').split(',');
+		chosen = PRODUCTS.map((p) => p.product).filter((product) => remembered.includes(product));
+		if (localStorage.getItem(LAYOUT) === 'panels') layout = 'panels';
+		if (localStorage.getItem(LETTERING) === 'pictures') lettering = 'pictures';
+	});
 	let working = $state<{ page: number; stop: AbortController } | null>(null);
 	let failed = $state<MangaPage[]>([]);
 
@@ -55,7 +63,9 @@
 					' hidden layers. They stay out of pictures, and are hidden in Photoshop too.'
 		].filter(Boolean);
 	});
-	let fontNames = $derived(chosen.includes('psd') ? dialogueFonts(pages) : []);
+	let fontNames = $derived(
+		chosen.includes('psd') && lettering === 'editable' ? dialogueFonts(pages) : []
+	);
 
 	const nameOf = (page: MangaPage) => editorState.pages.indexOf(page) + 1;
 
@@ -63,6 +73,10 @@
 		const stop = new AbortController();
 		failed = [];
 		localStorage.setItem(REMEMBERED, chosen.join(','));
+		if (chosen.includes('psd')) {
+			localStorage.setItem(LAYOUT, layout);
+			localStorage.setItem(LETTERING, lettering);
+		}
 		working = { page: 0, stop };
 		try {
 			const missed = await exportPages(
@@ -71,6 +85,7 @@
 				PRODUCTS.map((p) => p.product).filter((product) => chosen.includes(product)),
 				{
 					name: chapterFileName(editorState.series?.name, editorState.workspaceName),
+					psd: { layout, lettering },
 					onpage: (page) => working && (working.page = page),
 					signal: stop.signal
 				}
@@ -128,6 +143,41 @@
 				</label>
 			{/each}
 		</div>
+
+		{#if chosen.includes('psd')}
+			<div class="bg-sunken border-line-soft grid gap-3 rounded-xl border p-3 text-sm">
+				<label class="grid gap-1">
+					<span class="text-ink font-semibold">Layout</span>
+					<select
+						bind:value={layout}
+						class="bg-surface text-ink border-primary-border focus-visible:ring-accent-ink rounded-lg border p-2 focus-visible:ring-2"
+					>
+						<option value="simple">Simple</option>
+						<option value="panels">By panel</option>
+					</select>
+					<span class="text-muted"
+						>{layout === 'simple'
+							? 'Find dialogue by panel number above a complete cleaned page.'
+							: 'Keep the folders and individual bubbles from the Layers panel.'}</span
+					>
+				</label>
+				<label class="grid gap-1">
+					<span class="text-ink font-semibold">Made for</span>
+					<select
+						bind:value={lettering}
+						class="bg-surface text-ink border-primary-border focus-visible:ring-accent-ink rounded-lg border p-2 focus-visible:ring-2"
+					>
+						<option value="editable">Photoshop or Photopea</option>
+						<option value="pictures">Clip Studio, Krita or GIMP</option>
+					</select>
+					<span class="text-muted"
+						>{lettering === 'editable'
+							? 'Edit horizontal dialogue. Vertical text stays a picture.'
+							: 'Keep lettering and borders together as pictures on separate layers.'}</span
+					>
+				</label>
+			</div>
+		{/if}
 
 		{#if notes.length || fontNames.length}
 			<div class="text-soft flex flex-col gap-2 px-2 text-sm">

@@ -25,7 +25,16 @@ Bubblewright turns a raw manga page into a typeset English one. It finds the spe
 - **Series manager.** A map of the characters with faces from the manga and how they are related, plus terms, running jokes, notes and chapter summaries. It also shows exactly what is sent to Gemini for a page, and can change a name on every translated page for free. **Fill in from a chapter** lets Gemini suggest all of it except the faces from the text of a chapter, and you choose what to keep.
 - **Typesetting.** Text is sized to fit each bubble, with six free fonts or your own, vertical text, outlines, and dragging to reposition. Sound effects can be lettered in the style of the original: its fill, outline, tilt and shape are measured from the page.
 - **Layers.** Every page is a tree of its panels, the bubbles and sound effects in them, the redrawing, the cleaned page and the original. Panels are found by themselves and can be redrawn. Any layer can be hidden, locked, renamed and moved.
-- **Checking and export.** Compare with the original by split screen or onion skin. Then export a page or the whole chapter as finished pages, cleaned pages, lettering on its own, or Photoshop files with the same layers and dialogue that can still be edited.
+- **Checking and export.** Compare with the original by split screen or onion skin. Export a page or the whole chapter as finished pages, cleaned pages, lettering on its own, or layered Photoshop files.
+
+## Photoshop export
+
+Select **Photoshop files** in Export. Bubblewright remembers your choices the next time you export a PSD.
+
+- **Simple** is the default. Find lines by panel and dialogue, such as `P1 - Wait!`. Text and sound effects sit in separate folders above the cleaned page. If separating them would change which letters cover others, they share a folder in their original order.
+- **By panel** keeps the editor's folders and individual bubble layers. Hide a bubble group to reveal the original lettering, or hide just its text to leave an empty bubble.
+- **Photoshop or Photopea** keeps horizontal dialogue editable. Install the fonts listed in the export window first.
+- **Clip Studio, Krita or GIMP** draws the borders into the lettering. Each line of dialogue stays on its own image layer and needs no installed fonts.
 
 ![The typesetting tab, with the page strip on the left and lettering controls on the right](docs/images/editor.png)
 
@@ -211,7 +220,7 @@ main.js                      Electron entry point
 
 ## Known limits and roadmap
 
-Photoshop may ask to update editable text. Check line breaks and placement after updating. Vertical dialogue exports as a picture to keep letters upright and in place.
+Photoshop may ask to update editable text. Check line breaks and placement after updating. In our test, Photoshop turned vertical text sideways and moved it up. Vertical dialogue exports as a picture until we can keep the letters upright and centred.
 
 - [ ] Split joined bubbles automatically (currently a manual tool)
 - [ ] Filter out background signs that are detected as sound effects
