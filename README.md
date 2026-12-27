@@ -211,6 +211,8 @@ main.js                      Electron entry point
 
 ## Known limits and roadmap
 
+Photoshop may ask to update editable text. Check line breaks and placement after updating. Vertical dialogue exports as a picture to keep letters upright and in place.
+
 - [ ] Split joined bubbles automatically (currently a manual tool)
 - [ ] Filter out background signs that are detected as sound effects
 - [ ] Automatic checks for text overflow and missing translations ([ideas](docs/qc-tab-ideas.md))

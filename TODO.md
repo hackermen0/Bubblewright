@@ -77,7 +77,9 @@ Most wrong meanings start as misread Japanese. The translator only gets the text
 - [x] **Layers as a tree:** panels, the bubbles and sound effects in each, the redrawing, the cleaned page and the original. Hide, lock, rename and reorder with undo, saved with the chapter
 - [x] **Export** of finished pages, cleaned pages, lettering on its own and Photoshop files, for one page or the whole chapter
 - [x] **Photoshop files** with the same layers, and dialogue as text that can be edited. Checked in GIMP and against the PNG export
-- [ ] Open a file in Photoshop itself: the text layers, their borders, locks and masks
+- [x] Prepare five Photoshop samples, reference images and a checklist for comparing editable text with text added by a Photoshop script
+- [x] Test all five samples in desktop Photoshop. Horizontal text survived Update. Photoshop rotated the vertical sample sideways and moved it up, so keep vertical dialogue as a picture.
+- [ ] Open a PSD or import a page cleaned in another program
 - [ ] Find panels better on pages without clear borders, for example with a model of our own from Manga109-s
 - [ ] Use the panels elsewhere too: a better reading order, captions that stop at a panel's edge, and working out who is speaking (section 8)
 
