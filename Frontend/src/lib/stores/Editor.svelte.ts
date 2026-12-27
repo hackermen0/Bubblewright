@@ -319,6 +319,16 @@ class EditorState {
         await this.saveBubbles(bubble.points);
     }
 
+    /** Who says a bubble: the id of a character, '' for nobody, or null for who was found. */
+    async setSpeaker(id: number, speaker: string | null) {
+        const page = this.activePage;
+        const bubble = page?.bubbles.find((b) => b.id === id);
+        if (!page || !bubble) return;
+        historyManager.recordState(page.pageId);
+        bubble.speaker = speaker;
+        await this.saveBubbles();
+    }
+
     /** Reads the Japanese where there is none yet, or what is asked for. Returns whether it worked. */
     async runOcr(page: MangaPage | undefined = this.activePage, which: Which = {}): Promise<boolean> {
         if (!this.workspaceId || !page) return false;

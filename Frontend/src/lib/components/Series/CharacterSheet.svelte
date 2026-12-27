@@ -18,6 +18,7 @@
 	import Face from './Face.svelte';
 	import FacePicker from './FacePicker.svelte';
 	import Field from './Field.svelte';
+	import Pictures from './Pictures.svelte';
 
 	interface Props {
 		story: Story;
@@ -150,6 +151,12 @@
 {:else if others.length === 0}
 	<p class="text-muted text-xs">Add another character to connect them.</p>
 {/if}
+
+<Pictures
+	story={story}
+	character={character}
+	onsplit={(id) => (selected = { kind: 'character', id })}
+/>
 
 {#if others.length}
 	<h4 class="text-strong mt-5 text-sm font-semibold">Added twice?</h4>

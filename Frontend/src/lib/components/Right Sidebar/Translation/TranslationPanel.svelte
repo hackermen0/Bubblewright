@@ -1,5 +1,6 @@
 <script lang="ts">
 	import SfxSwitch from '../SfxSwitch.svelte';
+	import Speaker from './Speaker.svelte';
 	import TranslationWait from './TranslationWait.svelte';
 	import Languages from '@lucide/svelte/icons/languages';
 	import Scan from '@lucide/svelte/icons/scan';
@@ -317,6 +318,8 @@
 					></textarea>
 				{/if}
 			</div>
+
+			{#if activeBubble && !activeBubble.is_sfx}<Speaker bubble={activeBubble} />{/if}
 
 			<div class="flex flex-col gap-2 px-1">
 				<div class="flex items-center justify-between">

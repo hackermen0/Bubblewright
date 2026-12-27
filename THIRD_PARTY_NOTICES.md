@@ -13,6 +13,8 @@ The [LICENSE](LICENSE) covers this project's own source code. The items below be
 | `lama_manga_dynamic.onnx` | Inpainting; from [ogkalu/lama-manga-onnx-dynamic](https://huggingface.co/ogkalu/lama-manga-onnx-dynamic) | Apache-2.0 |
 | [MangaOCR](https://github.com/kha-white/manga-ocr) | Reading Japanese text; its model, converted to ONNX, is the three `manga_ocr_*` files | Apache-2.0. Its text part started from [Tohoku NLP's Japanese BERT](https://huggingface.co/tohoku-nlp/bert-base-japanese-char-v2), CC BY-SA 4.0 |
 
+[Magi v2](https://huggingface.co/ragavsachdeva/magiv2) by Ragav Sachdeva, Gyungin Shin and Andrew Zisserman finds characters and speakers. It is **not included**: users who agree to its licence download it from its authors. That licence allows personal, research, non-commercial and not-for-profit use; ask its authors about anything else. `Backend/characters/page.onnx`, `looks.onnx` and `weights.json` describe the layout of its networks, without any of its weights.
+
 If you offer a modified version of this app over a network, AGPL-3.0 requires you to make its source available to the users.
 
 ## Training data

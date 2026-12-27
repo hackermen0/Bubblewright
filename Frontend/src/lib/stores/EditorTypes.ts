@@ -90,6 +90,8 @@ export interface MangaBubble {
     en_text: string;
     typeset?: TypesetStyle;
     is_sfx?: boolean;
+    /** The character the user chose, or '' for none. Not set while it is what was found. */
+    speaker?: string | null;
 }
 
 export interface RedrawingStroke {

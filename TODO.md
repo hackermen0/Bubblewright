@@ -150,17 +150,19 @@ A series holds what its chapters share, and the translator gets the parts it nee
   - [x] "Fill in from a chapter": suggest characters, relationships, terms, jokes and a summary in one request (1.1¢ at full price for 39 pages, half of that at half price). The user ticks what to keep; nothing they wrote is replaced, and what they skip or delete is not suggested again
   - [x] Compare 18 pages with and without it: every name is right with it, some speakers too, and the tone is steadier. Two short lines got worse. It adds about 430 tokens a page, or 0.03¢ at half price. More thinking made no real difference for 3 to 4 times the price
 - [ ] **5. Recognise characters and speakers** with Magi v2
-  - [ ] Group the same person across pages and chapters. Name, merge and split them, and learn from corrections
-  - [ ] Link each bubble that has a tail to its speaker, and let the user change it. Leave the others empty: a wrong speaker is worse than none
-  - [ ] Let "Fill in from a chapter" work out the speakers of thoughts and narration from their words
-  - [ ] An optional download that shows its licence first. The app works without it
+  - [x] Group the same person across pages and chapters. Name, merge and split them, and use corrections for later pages. Named in chapter 2, both main characters were found in all of chapter 1
+  - [x] Link each bubble that has a tail to its speaker, and let the user change it. The others stay empty: a wrong speaker is worse than none. 40 of 45 were right (89%), for 155 lines in all
+  - [x] Tell Gemini who says a line where that is known
+  - [x] Compare 10 pages with and without speakers, text only: no clear difference. 8 wrong names out of 31 did hardly any harm, and on 3 pages all the right names didn't help either. They add 1.5% to the cost. The wrong meanings that stayed came from misread Japanese (村八分 read as 村人分)
+  - [ ] Let "Fill in from a chapter" work out the speakers of thoughts and narration from their words. Probably not worth it: speakers made no clear difference to the translation
+  - [x] An optional download that shows its licence first. The app works without it
 
 Keeping it cheap: characters and speakers are worked out on the user's computer, so they use no tokens. Only a few short lines are sent, never whole chapters or pictures of faces.
 
 About Magi v2:
 
 - [Its licence](https://huggingface.co/ragavsachdeva/magiv2) allows personal, research, non-commercial and not-for-profit use. That covers Bubblewright, but not someone who uses it for paid work
-- [ ] Ask the author whether we may host the converted model. Do not publish it before there is an answer
+- [ ] Ask the author whether we may host the converted model. Until there is an answer it is not published: the app fetches the original from the author's page and converts it on the user's computer. Hosting it would halve the download
 - It has no code licence that fits AGPL-3.0, so none of its code is copied
 - Its training pages include 1.5 million from MangaDex, with no sign that the artists agreed. Do not train on its output
 - To replace it one day: train our own on Manga109-s, whose annotations mark faces and bodies with each character's name. [Manga109Dialog](https://github.com/manga109/public-annotations) has 132,692 pairs of speaker and text, under CC BY 4.0

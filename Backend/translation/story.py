@@ -20,19 +20,24 @@ def background(
     last_summary: str = "",
     lines_before: list[str] | None = None,
     with_looks: bool = False,
+    present: set[str] = frozenset(),
+    all_said: bool = False,
 ) -> list[str]:
     """
     `summary` is of this chapter and `last_summary` of the one before. `lines_before` is the
-    English just before this page. Looks only help when Gemini sees the page.
+    English just before this page. Looks only help when Gemini sees the page. `present` are the
+    characters known to be on the page, and `all_said` is whether every line names its speaker.
     """
     lines = []
-    people = choose_people(known, page_text)
+    people = choose_people(known, page_text, present)
     if people:
         lines.append("The main people in the story:")
         lines += [f"- {_describe(person, with_looks)}" for person in people]
         lines += [f"- {line}" for line in _relationships(known, people)]
         lines.append(
-            "Use these names. Work out from the content and the way of speaking who says each "
+            "Use these names. Work out to whom each line is said."
+            if all_said
+            else "Use these names. Work out from the content and the way of speaking who says each "
             "line and to whom."
         )
     for joke in known["jokes"]:
@@ -56,11 +61,15 @@ def background(
     return lines
 
 
-def choose_people(known: dict, page_text: str) -> list[dict]:
-    """Those named on the page first, then those with the most relationships."""
+def choose_people(known: dict, page_text: str, present: set[str] = frozenset()) -> list[dict]:
+    """Those on the page or named there first, then those with the most relationships."""
     ties = [end for r in known["relationships"] for end in (r["a"], r["b"])]
     people = [c for c in known["characters"] if c["en"].strip() or c["ja"].strip()]
-    people.sort(key=lambda c: (not _is_named(c, page_text), -ties.count(c["id"])))
+    people.sort(
+        key=lambda c: (
+            c["id"] not in present and not _is_named(c, page_text), -ties.count(c["id"])
+        )
+    )
     return people[:MAX_PEOPLE]
 
 
@@ -70,6 +79,14 @@ def _is_named(person: dict, page_text: str) -> bool:
 
 def name_of(person: dict) -> str:
     return person["en"].strip() or person["ja"].strip()
+
+
+def short_names(known: dict) -> dict[str, str]:
+    """The first name of each character by id, or the full one if others share it."""
+    full = {c["id"]: name_of(c) for c in known["characters"] if name_of(c)}
+    first = {id_: name.split()[0] for id_, name in full.items()}
+    taken = list(first.values())
+    return {id_: name if taken.count(name) == 1 else full[id_] for id_, name in first.items()}
 
 
 def _describe(person: dict, with_looks: bool) -> str:

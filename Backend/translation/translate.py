@@ -48,6 +48,7 @@ def build_instructions(
     has_context: bool,
     terms: list[dict[str, str]],
     background: list[str] | None = None,
+    has_speakers: bool = False,
 ) -> str:
     """The instructions, with only the parts that this page needs."""
     lines = ["You translate manga from Japanese into natural, concise English for lettering."]
@@ -71,6 +72,8 @@ def build_instructions(
             "or action word an English comic would letter there: ビクッ is FLINCH, ドキドキ is "
             "BA-DUMP, じーっ is STARE. Translate thoughts, asides and captions in full."
         )
+    if has_speakers:
+        lines.append('- "by" in the type names who says it.')
     if has_context:
         lines.append('- Lines starting with "done" are already translated. Only use them as context.')
     if has_image:
@@ -90,7 +93,10 @@ def build_instructions(
 def build_input(
     entries: list[dict], context: list[dict], view: tuple[int, int, int, int] | None
 ) -> str:
-    """One line per entry. `view` is the part of the page in the image, as x, y, width, height."""
+    """
+    One line per entry, with who says it if it has `said_by`. `view` is the part of the page in
+    the image, as x, y, width, height.
+    """
 
     def clean(text: str | None) -> str:
         return re.sub(r"\s+", " ", text or "").replace("|", "｜").strip()
@@ -108,7 +114,10 @@ def build_input(
                     (y2 - top) / height * 1000, (x2 - left) / width * 1000,
                 )
             ))
-        fields += ["art" if entry.get("is_sfx") else "bubble", clean(entry.get("ja_text"))]
+        kind = "art" if entry.get("is_sfx") else "bubble"
+        if entry.get("said_by"):
+            kind += f" by {clean(entry['said_by'])}"
+        fields += [kind, clean(entry.get("ja_text"))]
         lines.append("|".join(fields))
     return "\n".join(lines)
 
@@ -127,6 +136,7 @@ def write_request(
         has_context=bool(context),
         terms=terms,
         background=background,
+        has_speakers=any(e.get("said_by") for e in entries),
     )
     return instructions, build_input(entries, context, view)
 
@@ -136,7 +146,7 @@ def read_answer(text: str, wanted: set[int]) -> dict[int, str]:
     texts = {}
     for line in text.splitlines():
         # Some models repeat the box and type first.
-        match = re.match(r"\s*(\d+)\s*\|(?:[\d ]+\|)?(?:(?:art|bubble)\|)?(.*)", line)
+        match = re.match(r"\s*(\d+)\s*\|(?:[\d ]+\|)?(?:(?:art|bubble)(?: by [^|]*)?\|)?(.*)", line)
         if match and int(match[1]) in wanted:
             texts[int(match[1])] = match[2].strip()
     return texts

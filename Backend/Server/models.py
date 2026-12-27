@@ -64,6 +64,8 @@ class BubbleUpdateModel(BaseModel):
     en_text: str = ""
     typeset: TypesetStyleModel | None = None
     is_sfx: bool = False
+    # The character the user chose, or "" for none of them. None leaves it to what was found
+    speaker: Annotated[str, StringConstraints(max_length=40)] | None = None
 
 
 class BubblesPayload(BaseModel):
@@ -108,6 +110,8 @@ class Character(BaseModel):
     # Where it is on the map of characters
     x: float = Field(0, allow_inf_nan=False)
     y: float = Field(0, allow_inf_nan=False)
+    # Characters that turned out to be this one. People on the pages still have their ids
+    also: List[Id] = Field([], max_length=500)
 
 
 class Relationship(BaseModel):
@@ -161,6 +165,25 @@ class FaceRequest(BaseModel):
     x: float = Field(allow_inf_nan=False)
     y: float = Field(allow_inf_nan=False)
     size: float = Field(gt=0, allow_inf_nan=False)
+
+
+class PersonOnPage(BaseModel):
+    workspace_id: str
+    page_id: str
+    index: int = Field(ge=0)
+
+
+class WhoRequest(BaseModel):
+    """`who` is the id of a character, or "nobody" for someone who doesn't matter."""
+
+    people: List[PersonOnPage] = Field(min_length=1)
+    who: Id
+
+
+class LookRequest(BaseModel):
+    """For a whole chapter, recognising is left until all its pages were looked at."""
+
+    recognise: bool = True
 
 
 class TextChange(BaseModel):

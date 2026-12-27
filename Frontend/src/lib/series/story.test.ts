@@ -88,7 +88,8 @@ describe('mergeCharacters', () => {
 		expect(s.characters[0]).toMatchObject({
 			ja: '律',
 			notes: 'Shy.\nTall.',
-			face: 'face_00000000.jpg'
+			face: 'face_00000000.jpg',
+			also: [gone.id]
 		});
 		expect(s.relationships).toHaveLength(1);
 		expect(s.relationships[0]).toMatchObject({

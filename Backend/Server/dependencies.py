@@ -82,3 +82,18 @@ def _open_letter_finder():
     from onnx_session import open_model
 
     return LetterFinder(open_model(str(LETTER_FINDER_WEIGHTS)))
+
+
+def get_character_finder():
+    """Finds people and speakers, or None while the user has not downloaded it."""
+    from services import character_download
+
+    return _open_character_finder() if character_download.is_present() else None
+
+
+@lru_cache(maxsize=None)
+def _open_character_finder():
+    from characters.finder import open_finder
+    from services import character_download
+
+    return open_finder(character_download.target())

@@ -23,7 +23,8 @@ const person = (id: string, values: Partial<Character>): Character => ({
 		notes: '',
 		face: null,
 		x: 0,
-		y: 0
+		y: 0,
+		also: []
 	},
 	...values,
 	id

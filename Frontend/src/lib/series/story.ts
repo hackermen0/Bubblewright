@@ -15,6 +15,8 @@ export interface Character {
 	/** Place on the map of characters. */
 	x: number;
 	y: number;
+	/** Ids of characters that turned out to be this one, which people on the pages still have. */
+	also: string[];
 }
 
 export interface Relationship {
@@ -77,6 +79,8 @@ export function addCharacter(story: Story, values: Partial<Character> = {}): Cha
 		face: null,
 		...freeSpot(story.characters),
 		...values,
+		// Those are people on the pages of the series they came from
+		also: [],
 		id: newId()
 	};
 	story.characters.push(character);
@@ -125,6 +129,7 @@ export function mergeCharacters(story: Story, kept: string, gone: string) {
 	const from = story.characters.find((c) => c.id === gone);
 	if (!into || !from || into === from) return;
 	complete(into, from);
+	into.also = [...into.also, gone, ...from.also];
 	const moving = story.relationships.filter((r) => r.a === gone || r.b === gone);
 	removeCharacter(story, gone);
 	for (const r of moving) {

@@ -6,7 +6,7 @@ from PIL import Image
 
 import dependencies
 from models import ReadRequest, TranslateRequest
-from services import series_store
+from services import people_store, series_store
 from services import translation_jobs as jobs
 from services import workspace_store as store
 from translation import plan, settings, story, translate, usage
@@ -135,12 +135,15 @@ def _what_to_send(
         ordered = plan.reading_order(page["bubbles"], *image.size)
     ids = {b["id"] for b in asked}
     known = series_store.knowledge(series_store.of_chapter(workspace_id)["series_id"])
+    names = story.short_names(known)
+    said = people_store.all_speakers(workspace_id, page, known)
+    entries = [b | {"said_by": names.get(said.get(b["id"]))} for b in ordered if b["id"] in ids]
     return {
-        "entries": [b for b in ordered if b["id"] in ids],
+        "entries": entries,
         "glossary": plan.terms_in(known["terms"], page["bubbles"]),
         "image_path": image_path if chosen.send_image else None,
         "context": plan.context_for(asked, ordered),
-        "background": _background(workspace_id, page, asked, known, chosen.send_image),
+        "background": _background(workspace_id, page, entries, known, chosen.send_image),
     }
 
 
@@ -160,6 +163,8 @@ def _background(
         last_summary=chapters[here - 1]["summary"] if here else "",
         lines_before=_lines_before(workspace_id, state["pages"], page["page_id"]),
         with_looks=with_image,
+        present=people_store.present(workspace_id, page, known),
+        all_said=all(b["said_by"] for b in asked if not b.get("is_sfx")),
     )
 
 

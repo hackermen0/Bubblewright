@@ -180,6 +180,87 @@ export const apiWaitingSuggestions = async (seriesId: string): Promise<WaitingSu
 export const apiForgetSuggestions = (seriesId: string, workspaceId: string) =>
     ask(`series/${seriesId}/suggestions/${workspaceId}`, 'DELETE');
 
+export interface CharacterFinderStatus {
+    state: 'ready' | 'downloading' | 'failed' | 'missing';
+    /** Why it failed, for the user to read. */
+    problem: string;
+    /** In bytes. */
+    done: number;
+    total: number;
+}
+
+export const apiCharacterFinder = (): Promise<CharacterFinderStatus> =>
+    ask('character-finder', 'GET');
+
+/** Only after the user has agreed to its licence. */
+export const apiDownloadCharacterFinder = (): Promise<CharacterFinderStatus> =>
+    ask('character-finder/download', 'POST');
+
+/** Someone that was found on a page. */
+export interface PersonOnPage {
+    workspace_id: string;
+    page_id: string;
+    index: number;
+}
+
+/** A square on a page, in its pixels. */
+export interface FacePlace {
+    workspace_id: string;
+    page_id: string;
+    x: number;
+    y: number;
+    size: number;
+}
+
+/** Pictures of what seems to be one person, the most typical first. */
+export interface UnknownPerson {
+    people: PersonOnPage[];
+    /** How many pages they are on. */
+    pages: number;
+    face: FacePlace;
+}
+
+export const personUrl = ({ workspace_id, page_id, index }: PersonOnPage) =>
+    `${BACKEND_URL}/api/workspace/${workspace_id}/page/${page_id}/people/${index}`;
+
+/** For each chapter, how many pages it has and on which nobody was looked for yet. */
+export const apiPagesToLookAt = async (
+    seriesId: string
+): Promise<{ workspace_id: string; pages: number; new: string[] }[]> =>
+    (await ask(`series/${seriesId}/people`, 'GET')).chapters;
+
+/** Who says the bubbles of a page as far as that was worked out: character ids by bubble id. */
+export interface FoundSpeakers {
+    looked: boolean;
+    speakers: Record<number, string>;
+}
+
+export const apiSpeakers = (workspaceId: string, pageId: string): Promise<FoundSpeakers> =>
+    ask(`workspace/${workspaceId}/page/${pageId}/people`, 'GET');
+
+/** Finds the people on a page, and unless told not to, which known characters they are. */
+export const apiLookAtPage = (
+    workspaceId: string,
+    pageId: string,
+    recognise = true
+): Promise<FoundSpeakers> =>
+    ask(`workspace/${workspaceId}/page/${pageId}/people`, 'POST', { recognise });
+
+/** Finds the known characters on all pages, and returns who is left. */
+export const apiRecognise = async (seriesId: string): Promise<UnknownPerson[]> =>
+    (await ask(`series/${seriesId}/people/recognise`, 'POST')).unknown;
+
+/** `who` is the id of a character, or "nobody" for someone who doesn't matter. */
+export const apiSayWho = (seriesId: string, people: PersonOnPage[], who: string) =>
+    ask(`series/${seriesId}/people/who`, 'POST', { people, who });
+
+/** Everywhere a character was found, and where a face can be cut. */
+export const apiPicturesOf = (
+    seriesId: string,
+    who: string
+): Promise<{ people: PersonOnPage[]; face: FacePlace | null }> =>
+    ask(`series/${seriesId}/people/${who}`, 'GET');
+
 export interface TranslationPreview {
     /** Null if there is nothing to translate on the page. */
     request: { instructions: string; text: string; tokens_in: number; tokens_out: number } | null;

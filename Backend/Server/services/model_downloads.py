@@ -69,7 +69,7 @@ def _download_missing() -> None:
                 _downloaded.pop(name, None)
     except Exception as error:
         print(f"Model download failed: {error!r}")
-        _problem = _explain(error)
+        _problem = explain(error)
 
 
 def _check_space() -> None:
@@ -80,7 +80,7 @@ def _check_space() -> None:
         raise OSError(errno.ENOSPC, "Not enough free space")
 
 
-def _explain(error: Exception) -> str:
+def explain(error: Exception) -> str:
     if isinstance(error, OSError) and error.errno == errno.ENOSPC:
         return "There is not enough free space on this drive. Free some space, then try again."
     if isinstance(error, urllib.error.HTTPError):

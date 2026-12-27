@@ -21,6 +21,7 @@ Bubblewright turns a raw manga page into a typeset English one. It finds the spe
 - **Erases letters, not artwork.** Only the pixels of the lettering are replaced, so see-through bubbles, outlines and screentone stay as drawn. Plain backgrounds are filled with their own colour, and the rest is redrawn with LaMa.
 - **Healing brush in the browser.** Texture extraction and Poisson blending written from scratch in TypeScript, alongside clone, restore and eraser brushes.
 - **Context-aware translation.** Gemini receives the whole page at once, with what it needs to know from the series: who the characters are, how they are related and speak, your terms and notes, and what was said just before.
+- **Finds the characters by itself (optional).** You say once who is who, and Bubblewright recognises them on every page and in later chapters, with their faces, and works out who says the bubbles that have a tail. It runs on your computer and uses a model with [its own licence](#model-weights).
 - **Series manager.** A map of the characters with faces from the manga and how they are related, plus terms, running jokes, notes and chapter summaries. It also shows exactly what is sent to Gemini for a page, and can change a name on every translated page for free. **Fill in from a chapter** lets Gemini suggest all of it except the faces from the text of a chapter, and you choose what to keep.
 - **Typesetting.** Text is sized to fit each bubble, with six free fonts or your own, vertical text, outlines, and dragging to reposition. Sound effects can be lettered in the style of the original: its fill, outline, tilt and shape are measured from the page.
 - **Checking and export.** Compare with the original by split screen or onion skin, then export a page or the whole chapter as a ZIP.
@@ -168,6 +169,8 @@ python pipeline.py --image page.jpg --inpaint-model none --output-dir output
 | `lama_manga_dynamic.onnx` | Redrawing artwork behind lettering | [ogkalu/lama-manga-onnx-dynamic](https://huggingface.co/ogkalu/lama-manga-onnx-dynamic) |
 | `manga_ocr_*` (3 files) | Reading Japanese text | [kha-white/manga-ocr-base](https://huggingface.co/kha-white/manga-ocr-base), converted with `huggingface/build_reader.py` |
 
+One more model is optional and not in the table: [Magi v2](https://huggingface.co/ragavsachdeva/magiv2), which finds characters and speakers. **Characters > Find on the pages** shows its licence and downloads it from its author's page (522 MB, kept as 263 MB). It is for personal, research, non-commercial and not-for-profit use, so don't use it for paid work. On 39 test pages, 89% of the speakers it named were right. Bubbles without a tail are left for you.
+
 `python Backend/download_models.py --check` verifies the files against their expected checksums.
 
 All models run with ONNX Runtime, so PyTorch is not needed. To use an NVIDIA graphics card, install `onnxruntime-gpu` instead of `onnxruntime`.
@@ -192,6 +195,7 @@ Backend/
     services/                Chapter and series storage, and page cleaning
   speech_bubble_detection/   YOLOv8 bubble segmentation
   sfx_detection/             Sound effect masks
+  characters/                Finding characters and speakers with Magi v2 (optional)
   letter_segmentation/       Training code for the letter-finding model
   inpainting/  ocr/  translation/
   pipeline.py                Command-line pipeline

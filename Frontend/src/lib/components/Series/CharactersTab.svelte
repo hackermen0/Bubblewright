@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ScanFace from '@lucide/svelte/icons/scan-face';
 	import UserPlus from '@lucide/svelte/icons/user-plus';
 	import { Button } from '$lib';
 	import { addCharacter, type Story } from '$lib/series/story';
@@ -6,6 +7,7 @@
 	import { seriesState } from '$lib/stores/Series.svelte';
 	import CharacterMap, { type Selection } from './CharacterMap.svelte';
 	import CharacterSheet from './CharacterSheet.svelte';
+	import FindCharactersDialog from './FindCharactersDialog.svelte';
 	import RelationshipSheet from './RelationshipSheet.svelte';
 
 	interface Props {
@@ -19,6 +21,7 @@
 	let selected = $state<Selection>(null);
 	let map = $state<CharacterMap | null>(null);
 	let added = 0;
+	let isFinding = $state(false);
 
 	// Undo can take away what is chosen, so these are looked up each time
 	let character = $derived(
@@ -41,6 +44,22 @@
 	}
 </script>
 
+{#snippet find(size: 'default' | 'sm')}
+	<Button
+		variant="outline"
+		size={size}
+		class="bg-surface shadow-sm"
+		title={chapters.length
+			? 'Find characters on the pages, and who says each bubble. Free, on this computer.'
+			: 'Add a chapter first'}
+		icon={ScanFace}
+		disabled={chapters.length === 0}
+		onclick={() => (isFinding = true)}
+	>
+		Find on the pages
+	</Button>
+{/snippet}
+
 <div class="relative min-h-[460px] flex-1">
 	<div class="absolute inset-y-0 right-[392px] left-0">
 		<CharacterMap bind:this={map} story={story} bind:selected={selected} />
@@ -51,14 +70,19 @@
 				<p class="text-ink font-semibold">Who is in this story?</p>
 				<p class="text-soft max-w-sm text-sm">
 					Add the main characters with a face from the manga, then connect them to show how they are
-					related. Or let Gemini suggest them with "Fill in from a chapter".
+					related. Or find them on the pages, and let Gemini suggest who they are with "Fill in from
+					a chapter".
 				</p>
-				<Button class="pointer-events-auto" icon={UserPlus} onclick={add}>Add a character</Button>
+				<div class="pointer-events-auto flex gap-3">
+					<Button icon={UserPlus} onclick={add}>Add a character</Button>
+					{@render find('default')}
+				</div>
 			</div>
 		{:else}
-			<Button size="sm" class="absolute top-3 left-3 shadow-sm" icon={UserPlus} onclick={add}>
-				Add character
-			</Button>
+			<div class="absolute top-3 left-3 flex gap-2">
+				<Button size="sm" class="shadow-sm" icon={UserPlus} onclick={add}>Add character</Button>
+				{@render find('sm')}
+			</div>
 		{/if}
 	</div>
 
@@ -89,3 +113,12 @@
 		{/if}
 	</aside>
 </div>
+
+{#if isFinding}
+	<FindCharactersDialog
+		story={story}
+		chapters={chapters}
+		onclose={() => (isFinding = false)}
+		onsaved={showAll}
+	/>
+{/if}
