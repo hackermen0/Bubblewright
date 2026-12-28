@@ -82,7 +82,35 @@ Measured on a validation set containing 14,741 bubbles:
 | mAP50 | 0.980 | 0.981 |
 | mAP50-95 | 0.954 | 0.904 |
 
+## Quality checks
+
+On 25 December 2026, one reviewer compared 57 translated lines against the artwork in a seven-page chapter. Each setting was tested once with Gemini Helium.
+
+| Translation input | Right | Weak | Wrong |
+| --- | ---: | ---: | ---: |
+| Text only | 36 | 9 | 12 |
+| Text and page image | 54 | 3 | 0 |
+
+Sending the page image helped on this chapter. It costs more and is off by default. You can turn it on in Settings. The counts combine dialogue and sound effects, so they don't tell us how well sound effects translated on their own.
+
+- **Cleaning.** The new letter detector matched hand-checked masks more closely. Overlap rose from 0.75 to 0.92 for regular text and from 0.59 to 0.81 for sound effects. This measures which pixels the app selects for removal. It doesn't measure how well the background is redrawn.
+- **Lettering.** On seven finished pages, the average difference between automatic and hand-picked font sizes fell from 4.2 px to 1.6 px.
+
+See the [original chapter review and remaining issues](TODO.md) for details.
+
 ## Getting started
+
+### Windows x64 preview
+
+If you have `Bubblewright-Setup.exe`, that's the only file you need. This is an unsigned test build. Allow 5 GB of free space and internet access for setup.
+
+1. Run the installer and select **Install and open**. It installs Python and the required tools for your Windows account.
+2. The editor opens in your default browser. Leave the launcher running while you work. The first time, the editor downloads about 647 MB of models.
+3. To use Gemini, add your own key in Settings. Setup does not need a key. Close the editor tab and choose **Quit** in the launcher when finished.
+
+Open **Bubblewright** from Start next time. The editor runs locally. Projects live in `%LOCALAPPDATA%\Bubblewright\workspaces`. Uninstalling from Windows Settings keeps projects, settings and downloaded models. If setup fails, check **View setup log** before retrying. Remove any personal information before sharing logs.
+
+### Run from source
 
 You need **Python 3.11 to 3.13**, **Node.js 18+** and a free [Gemini API key](https://aistudio.google.com/apikey), which is only used for translation. A GPU is optional.
 
@@ -142,7 +170,15 @@ Bubblewright keeps the cost low by itself. With Gemini Helium at half price, a p
 The server only answers the editor on the same computer, so other websites cannot use your key.
 
 <details>
-<summary><b>Run it as a desktop app</b></summary>
+<summary><b>Build the Windows installer</b></summary>
+
+Run `npm run installer` from the repository root on Windows x64 with Git, Python, Node.js 20, npm and the .NET Framework 4.8 compiler installed. The build uses tracked frontend files, rebuilds the editor and embeds it with selected backend files and the dependency lock in `dist/Bubblewright-Setup.exe`. It does not package workspaces, API keys or model weights.
+
+Before sharing a new build, test on a Windows account without developer tools. Check first launch, interrupted downloads, reopening a saved project after quitting, and uninstalling without losing that project.
+</details>
+
+<details>
+<summary><b>Run the Electron app from source</b></summary>
 
 From the repository root, with the virtual environment active:
 

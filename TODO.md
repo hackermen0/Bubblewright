@@ -3,7 +3,9 @@
 Started 24 December 2026, from comparing a finished 7-page chapter with its original.
 Tick items with `[x]` when they are done **and checked on a real page**.
 
-Scores to beat (one reviewer's judgement of that chapter):
+### Original chapter review (24 December 2026)
+
+One reviewer gave these scores before the changes below. See the [follow-up quality checks](README.md#quality-checks) for newer results. The full six-area review hasn't been repeated.
 
 | Area | Score |
 | --- | --- |
@@ -98,11 +100,16 @@ Most wrong meanings start as misread Japanese. The translator only gets the text
   - [x] Dark colours for each of the six themes
   - [x] Replace the colours written straight into the components (over 400 places) with the theme's own
   - [x] Keep the page itself unchanged, and check that text, bubble outlines and tools are easy to see on the dark background
-- [ ] **Other translation providers** besides Gemini, such as OpenAI, Claude or DeepL, each with its own key and models in Settings
+- [ ] **Other AI providers** alongside Gemini, starting with OpenAI and Anthropic (Claude). Prioritize models that can use page images, speaker information and series notes together.
+  - [ ] Let users choose a provider and model in Settings and add, test or remove their own API key for each provider. Keep keys on this computer and send each key only to its provider.
+  - [ ] Use the selected provider for translation and proofreading. Offer page images only for models that support them and never switch providers without asking.
 - [ ] **Translate with a local LLM**, on the user's own computer: free, private and offline, with no key
   - [ ] Connect to a program that runs the model, such as Ollama or LM Studio, so the app doesn't have to include one. Choose the address and model in Settings
   - [ ] Send it the same characters, terms and story as Gemini, shortened for models that can't take as much text
   - [ ] Compare a few models with Gemini on the same pages before recommending any: how good the English is, seconds a page, and the graphics memory each needs
+- [ ] **Recognise characters with a local vision-language model** — Let users choose an image-capable model in Ollama or LM Studio for character recognition, independently of their translation model. Keep page images and character references on the user's computer.
+  - [ ] Compare characters in each panel with the series' saved reference images. Suggest matches for people Magi v2 misses or confuses, and let the user confirm or correct them.
+  - [ ] Test recognition across chapters, changes of outfit and flashbacks. Compare accuracy, speed and memory use with Magi v2.
 - [ ] Encrypt saved API keys with the system's own key store (they are plain text in the user's settings folder today)
 - [ ] Monthly spending limit in Settings, which stops requests when it is reached
 - [ ] Translate a whole chapter with one press
@@ -185,14 +192,13 @@ From comparing Bubblewright with other tools on 25 December 2026. Feature lists 
   - [ ] Keep saved translations separate for each language
   - [ ] Offer only fonts that have the letters. Of our 24 font files, 5 or 6 cover French, Spanish, Portuguese, German and Italian, all cover Indonesian, and none cover Polish, Turkish, Vietnamese or Russian
   - [ ] Replace "English" in the app's labels
-- [ ] **Windows installer**, so nobody needs Python, Node or a terminal. On hold; a first draft exists, never run: `desktop/`, `Backend/Server/desktop.py` and `Backend/desktop_setup.py`. A small installer fetches Python, the packages and the models on first start (the packages are pinned in `desktop/requirements.lock`)
+- [ ] **Windows installer** for testers without Python, Node or a terminal
   - [x] Run without PyTorch: packages went from 1,672 to 282 MB, and all models from 786 to 626 MB
-  - [ ] Show the editor with [pywebview](https://pywebview.flowrl.com) instead of Electron (246 MB). It uses Edge's WebView2, which comes with Windows 11; the installer has to add it where it is missing
-  - [ ] Rework the draft for that: the first-time setup screen was going to run in Electron, so the installer itself has to fetch Python and the packages. The app already downloads the models by itself, with a progress screen
-  - [ ] Then remove `main.js`, `desktop/*.js` and Electron from `package.json`
-  - [ ] Still missing: an icon, the packaging settings, and a full test
+  - [x] Build a single per-user Windows x64 setup file with `npm run installer`. Use a private Python environment, the existing model download screen and the default browser for the local editor.
+  - [ ] Test on a clean Windows PC, including interrupted setup, restart, update and uninstall. Check that projects survive.
+  - [ ] Add an app icon and consider signing before wider distribution.
+  - [ ] Revisit a dedicated WebView2 window after feedback on the browser launcher. Keep Electron for source users for now.
 - [ ] Compare finished pages with Koharu and one other tool: 5 *Pepper&Carrot* pages, no fixes by hand, judged without knowing which tool made which
-- [ ] Translate with a model on the user's own computer, without an API key
 - [ ] Read Korean and Chinese comics (MangaOCR only reads Japanese). Each series already stores the language of its raw pages; the reader and the prompt have to use it
 
 ## Done
