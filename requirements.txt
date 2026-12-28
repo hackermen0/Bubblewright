@@ -15,9 +15,6 @@ opencv-python==4.13.0.92
 numpy==2.2.6
 pillow==11.2.1
 
-# OCR
-jaconv==0.5.0
-
 # Translation
 google-genai==2.8.0
 

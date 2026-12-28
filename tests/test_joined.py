@@ -73,7 +73,7 @@ def test_a_shape_beside_the_page_is_left_alone():
 
 def test_joined_bubbles_get_a_line_each(tmp_path):
     processor = MangaOCRProcessor.__new__(MangaOCRProcessor)
-    processor.read = lambda picture: str(picture.width)
+    processor.read = lambda picture, keep=None: str(picture.width)
     path = tmp_path / "page.png"
     page_with([(200, 90, 30), (115, 165, 20)], TWO).save(path)
     joined = {"id": 1, "points": outline_of(TWO)}
@@ -84,3 +84,19 @@ def test_joined_bubbles_get_a_line_each(tmp_path):
     texts = [result["original_text"] for result in results]
     assert texts[0] == "34\n24"
     assert "\n" not in texts[1] + texts[2]
+
+
+def test_pieces_of_the_outline_are_not_read_as_lettering(tmp_path):
+    processor = MangaOCRProcessor.__new__(MangaOCRProcessor)
+    # In the picture, which starts 5 pixels before the shape.
+    found = [("ー", 5, 90), ("か", 5, 90), ("…", 90, 90), ("ー", 60, 90)]
+    processor.read = lambda picture, keep=lambda *letter: True: "".join(
+        letter for letter, x, y in found if keep(letter, x, y)
+    )
+    path = tmp_path / "page.png"
+    page_with([], TWO).save(path)
+    square = [{"x": x, "y": y} for x, y in ((50, 50), (250, 50), (250, 250), (50, 250))]
+
+    bubble, effect = {"id": 1, "points": square}, {"id": 2, "points": square, "is_sfx": True}
+    results = processor.extract_page_texts(str(path), [bubble, effect])
+    assert [result["original_text"] for result in results] == ["か…ー", "ーか…ー"]

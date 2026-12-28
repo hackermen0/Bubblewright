@@ -2,19 +2,26 @@ from __future__ import annotations
 
 from typing import Any
 
-from PIL import Image
+import cv2
+import numpy as np
+from PIL import Image, ImageDraw
 
 from download_models import MODELS_DIR
 
 from .joined import pictures_of_parts
 from .reader import JapaneseReader
 
-READER_FILES = ("manga_ocr_encoder.onnx", "manga_ocr_decoder.onnx", "manga_ocr_vocab.txt")
+READER_FILES = ("japanese_reader.onnx", "japanese_reader_letters.json")
+PADDING = 5
+# Pieces of a bubble's outline look like these, but have their middle closer to its edge than
+# lettering does. The distance is a share of the page's height.
+LIKE_AN_OUTLINE = set("ー一…、!()（）[]【】「」")
+EDGE = 0.003
 
 
 class MangaOCRProcessor:
     def __init__(self, files: list[str] | None = None):
-        """`files` are the model's encoder, decoder and vocabulary."""
+        """`files` are the model and its letters."""
         self.read = JapaneseReader(*(files or [MODELS_DIR / name for name in READER_FILES]))
 
     def extract_page_texts(self, image_path: str, bubbles: list[dict[str, Any]]):
@@ -36,7 +43,7 @@ class MangaOCRProcessor:
             bubble_id = bubble.get("bubble_id") if bubble.get("bubble_id") is not None else bubble.get("id")
             text = self._read_joined(original_image, bubble)
             if not text:
-                text = self.read(self._crop_bubble(original_image, bubble))
+                text = self._read_single(original_image, bubble)
 
             result = {"bubble_id": bubble_id, "bbox": bubble.get("bbox"), "original_text": text}
             if "area_px" in bubble:
@@ -56,46 +63,37 @@ class MangaOCRProcessor:
         texts = [self.read(picture) for picture in pictures_of_parts(page, points)]
         return "\n".join(text for text in texts if text)
 
-    def _crop_bubble(self, original_image: Image.Image, bubble: dict[str, Any]):
-        """
-        Crop + mask bubble region for clean OCR input.
+    def _read_single(self, page: Image.Image, bubble: dict[str, Any]) -> str:
+        """The text of one bubble or sound effect."""
+        points = [(p["x"], p["y"]) for p in bubble.get("points") or []]
+        if len(points) < 3:
+            box = bubble.get("bbox")
+            if not box:
+                raise ValueError("Bubble payload does not contain 'points' or 'bbox' keys.")
+            return self.read(page.crop((box["x1"], box["y1"], box["x2"], box["y2"])))
 
-        Args:
-            original_image: original manga page image.
-            bubble: detected speech bubble payload.
+        picture, left, top = _cut_out(page, points)
+        if bubble.get("is_sfx"):
+            return self.read(picture)
+        shape = np.array(points, np.float32) - np.float32([left, top])
+        edge = EDGE * page.height
 
-        Returns:
-            Cropped bubble image.
-        """
-        from PIL import ImageDraw
+        def is_lettering(letter: str, x: float, y: float) -> bool:
+            return (
+                letter not in LIKE_AN_OUTLINE
+                or cv2.pointPolygonTest(shape, (float(x), float(y)), True) > edge
+            )
 
-        if "points" in bubble and len(bubble["points"]) >= 3:
-            points = bubble["points"]
-            x_coords = [p["x"] for p in points]
-            y_coords = [p["y"] for p in points]
+        return self.read(picture, is_lettering)
 
-            mask = Image.new("L", original_image.size, 0)
-            draw = ImageDraw.Draw(mask)
-            polygon_pts = [(p["x"], p["y"]) for p in points]
-            draw.polygon(polygon_pts, fill=255)
 
-            white_bg = Image.new("RGB", original_image.size, (255, 255, 255))
-            masked_image = Image.composite(original_image, white_bg, mask)
-
-            padding = 5
-            min_x = max(0, int(min(x_coords)) - padding)
-            min_y = max(0, int(min(y_coords)) - padding)
-            max_x = min(original_image.width, int(max(x_coords)) + padding)
-            max_y = min(original_image.height, int(max(y_coords)) + padding)
-
-            return masked_image.crop((min_x, min_y, max_x, max_y))
-
-        bbox_data = bubble.get("bbox")
-        if bbox_data:
-            x1 = bbox_data["x1"]
-            x2 = bbox_data["x2"]
-            y1 = bbox_data["y1"]
-            y2 = bbox_data["y2"]
-            return original_image.crop((x1, y1, x2, y2))
-
-        raise ValueError("Bubble payload does not contain 'points' or 'bbox' keys.")
+def _cut_out(page: Image.Image, points: list[tuple]) -> tuple[Image.Image, int, int]:
+    """The shape on white, and where the picture's corner is on the page."""
+    across, down = zip(*points)
+    left, top = (max(0, int(min(side)) - PADDING) for side in (across, down))
+    right = min(page.width, int(max(across)) + PADDING)
+    bottom = min(page.height, int(max(down)) + PADDING)
+    mask = Image.new("L", page.size, 0)
+    ImageDraw.Draw(mask).polygon(points, fill=255)
+    picture = Image.composite(page, Image.new("RGB", page.size, "white"), mask)
+    return picture.crop((left, top, right, bottom)), left, top

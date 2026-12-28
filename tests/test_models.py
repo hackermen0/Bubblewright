@@ -1,5 +1,6 @@
 """The code around the ONNX models, with stand-ins for the models themselves."""
 
+import json
 import types
 
 import numpy as np
@@ -54,42 +55,47 @@ def test_a_page_with_nothing_on_it(monkeypatch):
     assert len(found.boxes) == len(found.scores) == len(found.masks) == 0
 
 
-class FakeWriter:
-    """Always wants to write the letters of `text` next, then stop."""
+class FakeCharSpot:
+    """Finds these letters, one below the other in the picture it gets."""
 
-    def __init__(self, text, letters=12):
-        self.text, self.letters = text, letters
+    def __init__(self, ids, order):
+        self.ids, self.order = ids, order
 
     def run(self, names, inputs):
-        step, texts = int(inputs["position"][0, 0]), len(inputs["letters"])
-        logits = np.zeros((texts, self.letters), np.float32)
-        logits[:, self.text[step] if step < len(self.text) else reader.END] = 9
-        assert inputs["past_key0"].shape == (texts, 12, step, 64)
-        grown = np.zeros((texts, 12, step + 1, 64), np.float32)
-        return [logits, *[grown] * 4]
+        assert names == ["ids", "order", "boxes"]
+        *_, height, width = self.shape = inputs["img"].shape
+        step = height / len(self.ids)
+        boxes = [[0, step * i, width, step * (i + 1)] for i in range(len(self.ids))]
+        return [np.array(self.ids), np.array(self.order), np.array(boxes, np.float32)]
 
 
-def fake_reader(monkeypatch, tmp_path, text):
-    vocabulary = ["[PAD]", "[UNK]", "[CLS]", "[SEP]", "[MASK]", *"あいうA…", "##え", ""]
-    file = tmp_path / "vocab.txt"
-    file.write_text("\n".join(vocabulary), encoding="utf-8")
-    looker = types.SimpleNamespace(run=lambda names, inputs: [], get_outputs=lambda: [])
-    models = {"looker": looker, "writer": FakeWriter(text)}
-    monkeypatch.setattr(reader, "open_model", models.get)
-    return reader.JapaneseReader("looker", "writer", file)
+def fake_reader(monkeypatch, tmp_path, ids, order):
+    file = tmp_path / "letters.json"
+    file.write_text(json.dumps({"characters": list("あいう")}), encoding="utf-8")
+    model = FakeCharSpot(ids, order)
+    monkeypatch.setattr(reader, "open_model", lambda path: model)
+    return reader.JapaneseReader("model", file), model
 
 
-def test_letters_are_written_until_the_end_mark(monkeypatch, tmp_path):
-    read = fake_reader(monkeypatch, tmp_path, [5, 6, 10, 8, 9])
-    assert read(Image.new("RGB", (30, 60), "white")) == "あいえＡ．．．"
+def test_letters_are_put_in_the_order_the_model_gives(monkeypatch, tmp_path):
+    read, _ = fake_reader(monkeypatch, tmp_path, ids=[2, 0, 5, 1], order=[1, 3, 0, 2])
+    assert read(Image.new("RGB", (30, 60), "white")) == "あいう!?"
+    read, _ = fake_reader(monkeypatch, tmp_path, ids=[0], order=[])
+    assert read(Image.new("L", (30, 60))) == ""
 
 
-def test_the_same_three_letters_are_not_written_twice():
-    assert reader.after_repeat([2, 5, 6, 7, 5, 6]) == [7]
-    assert reader.after_repeat([2, 5]) == []
+def test_letters_can_be_left_out_by_their_place(monkeypatch, tmp_path):
+    read, _ = fake_reader(monkeypatch, tmp_path, ids=[0, 1], order=[0, 1])
+    places = []
+    keep = lambda letter, x, y: places.append((letter, round(x), round(y))) or letter == "い"
+    assert read(Image.new("RGB", (64, 64), "white"), keep) == "い"
+    assert places == [("あ", 32, 16), ("い", 32, 48)]
 
 
-def test_reading_stops_even_if_the_model_never_does(monkeypatch, tmp_path):
-    monkeypatch.setattr(reader, "MOST_LETTERS", 20)
-    read = fake_reader(monkeypatch, tmp_path, [5, 6, 7, 8] * 10)
-    assert 0 < len(read(Image.new("L", (10, 10)))) <= 60
+@pytest.mark.parametrize("size", [(200, 200), (30, 900), (1500, 40), (1, 1), (3000, 2000)])
+def test_pictures_are_made_as_large_as_the_model_takes_them(size):
+    page = reader.fitted(Image.new("RGB", size, (10, 20, 30)))
+    height, width, _ = page.shape
+    assert height % 16 == width % 16 == 0
+    assert 128 <= height * width / 16**2 <= 256
+    assert (page == (10, 20, 30)).all()

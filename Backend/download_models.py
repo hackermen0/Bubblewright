@@ -33,8 +33,8 @@ LETTERS_URL = (
     "c1290413bc22c4d934c05f04410e9d73a1b2841b"
 )
 READER_URL = (
-    "https://huggingface.co/bubblewright/manga-ocr-onnx/resolve/"
-    "5f4c82c8cca9abed01f415c0f7638371c93e29d2"
+    "https://huggingface.co/muscgab/manga-ocr-charspot-v2-base/resolve/"
+    "3f3bbaed5d98be333f4b61d39cc83edde42ad571"
 )
 
 MODELS = {
@@ -64,21 +64,16 @@ MODELS = {
         "sha256": "de31ffa5ba26916b8ea35319f6c12151ff9654d4261bccf0583a69bb095315f9",
         "size": 206291843,
     },
-    # MangaOCR by kha-white (Apache-2.0); converted with huggingface/build_reader.py.
-    "manga_ocr_encoder.onnx": {
-        "url": f"{READER_URL}/manga_ocr_encoder.onnx",
-        "sha256": "509104d3c94580421c9f314edc5b3cfac6cf5d12be702ec29d70450927d21d61",
-        "size": 176453075,
+    # CharSpot v2-base by muscgab (Apache-2.0).
+    "japanese_reader.onnx": {
+        "url": f"{READER_URL}/model_fast.onnx",
+        "sha256": "c61c913a4ee3161552feb298c9ffa59b713de17c12c481d6fc9b01ca95240107",
+        "size": 193062173,
     },
-    "manga_ocr_decoder.onnx": {
-        "url": f"{READER_URL}/manga_ocr_decoder.onnx",
-        "sha256": "3bfd226a3d1fc1ac01d6f7ce9ea230b38c3dad7c198982f4118b64fb373fcbf3",
-        "size": 53982535,
-    },
-    "manga_ocr_vocab.txt": {
-        "url": f"{READER_URL}/manga_ocr_vocab.txt",
-        "sha256": "344fbb6b8bf18c57839e924e2c9365434697e0227fac00b88bb4899b78aa594d",
-        "size": 24072,
+    "japanese_reader_letters.json": {
+        "url": f"{READER_URL}/vocab.json",
+        "sha256": "9f72fc7852b1432bcb61b3b94b2e4cd8abef52b01e9051550a6a3070e2b314d5",
+        "size": 62244,
     },
 }
 

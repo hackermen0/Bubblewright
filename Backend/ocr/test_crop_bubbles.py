@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Runs MangaOCR over the bubbles listed in a *_bubble_metadata.json file.
+Reads the text of the bubbles listed in a *_bubble_metadata.json file.
 
     python Backend/ocr/test_crop_bubbles.py --image page.jpg --metadata page_bubble_metadata.json
 """

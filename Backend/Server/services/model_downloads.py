@@ -10,7 +10,7 @@ import download_models
 # What each group of files does, in the order they are needed for a page.
 PARTS = {
     "Speech bubble finder": ["speech_bubble_detector.onnx"],
-    "Japanese reader": ["manga_ocr_encoder.onnx", "manga_ocr_decoder.onnx", "manga_ocr_vocab.txt"],
+    "Japanese reader": ["japanese_reader.onnx", "japanese_reader_letters.json"],
     "Sound effect finder": ["text_detector.onnx"],
     "Artwork cleaner": ["letter_segmentation.onnx", "lama_manga_dynamic.onnx"],
 }

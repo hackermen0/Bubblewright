@@ -69,14 +69,14 @@ flowchart LR
     UI --- TYPE
     DET --> YOLO[YOLOv8m-seg: bubbles]
     DET --> TEXT[YOLO12m: text in artwork]
-    TXT --> OCR[MangaOCR]
+    TXT --> OCR[CharSpot]
     TXT --> GEM[Gemini]
     INP --> FILL[Colour fill: plain backgrounds]
     INP --> LAMA[LaMa: artwork and screentone]
 ```
 
 1. **Detect.** The segmentation model returns a mask for each bubble, which becomes an editable polygon. For sound effects, bubbles are painted white first so the text detector only sees the artwork. Running it again only adds what is missing: your shapes and texts stay, and what you deleted stays deleted. **Reset to AI Detection** starts the page over.
-2. **Read and translate.** Each bubble is masked, cropped and read with MangaOCR, then the texts still without a translation are sent in one Gemini request, in reading order.
+2. **Read and translate.** Each bubble is masked, cropped and read with CharSpot, then the texts still without a translation are sent in one Gemini request, in reading order.
 3. **Erase.** The letters inside each region are found first, by a small model or, without its file, by rules. What surrounds them decides how they are filled: with one colour, a smooth blend, or LaMa at full resolution. Pages are always redrawn from the original, so steps can be repeated in any order.
 4. **Retouch and typeset.** Brush strokes are stored as data rather than pixels, so they can be undone and are replayed at full resolution on export.
 
@@ -114,7 +114,7 @@ See the [original chapter review and remaining issues](TODO.md) for details.
 If you have `Bubblewright-Setup.exe`, that's the only file you need. It has everything inside, Python included, and needs no administrator password. Allow 1.5 GB of free space.
 
 1. Run the installer. Windows may warn about an unknown publisher, because this test build isn't signed.
-2. Bubblewright opens a small window, and the editor in your default browser. Leave the window open while you work. The first time, the editor downloads about 647 MB of models.
+2. Bubblewright opens a small window, and the editor in your default browser. Leave the window open while you work. The first time, the editor downloads about 609 MB of models.
 3. To use Gemini, add your own key in Settings. When you are done, close the editor tab and choose **Quit** in the window.
 
 Open **Bubblewright** from the Start menu next time. To update, run a newer installer. To remove it, use **Installed apps** in Windows Settings, or **Programs and Features** in Control Panel. Your projects and settings stay in `%LOCALAPPDATA%\Bubblewright`, and it asks whether to delete the models too. If the editor doesn't start, choose **Show the log**. Remove any personal information before sharing it.
@@ -131,7 +131,7 @@ cd Bubblewright
 python -m venv .venv
 source .venv/bin/activate            # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-python Backend/download_models.py    # fetches any missing models (647 MB in all)
+python Backend/download_models.py    # fetches any missing models (609 MB in all)
 
 # Frontend
 cd Frontend
@@ -224,7 +224,7 @@ python pipeline.py --image page.jpg --inpaint-model none --output-dir output
 | `text_detector.onnx` | Text in artwork | [deepghs/AnimeText_yolo](https://huggingface.co/deepghs/AnimeText_yolo) (YOLO12m) |
 | `letter_segmentation.onnx` | Finding the letters to erase | [Trained for this project](https://huggingface.co/bubblewright/manga-letter-segmentation) |
 | `lama_manga_dynamic.onnx` | Redrawing artwork behind lettering | [ogkalu/lama-manga-onnx-dynamic](https://huggingface.co/ogkalu/lama-manga-onnx-dynamic) |
-| `manga_ocr_*` (3 files) | Reading Japanese text | [kha-white/manga-ocr-base](https://huggingface.co/kha-white/manga-ocr-base), converted with `huggingface/build_reader.py` |
+| `japanese_reader*` (2 files) | Reading Japanese text | [muscgab/manga-ocr-charspot-v2-base](https://huggingface.co/muscgab/manga-ocr-charspot-v2-base) |
 
 One more model is optional and not in the table: [Magi v2](https://huggingface.co/ragavsachdeva/magiv2), which finds characters and speakers. **Characters > Find on the pages** shows its licence and downloads it from its author's page (522 MB, kept as 263 MB). It is for personal, research, non-commercial and not-for-profit use, so don't use it for paid work. On 39 test pages, 89% of the speakers it named were right. Bubbles without a tail are left for you.
 
@@ -278,4 +278,4 @@ Photoshop may ask to update editable text. Check line breaks and placement after
 
 The code is released under the [GNU AGPL v3.0](LICENSE). Models, data, fonts and artwork have their own terms, listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
-Built with [Ultralytics YOLO](https://github.com/ultralytics/ultralytics), [MangaOCR](https://github.com/kha-white/manga-ocr), [LaMa](https://github.com/advimman/lama) and [Bits UI](https://www.bits-ui.com/). The bubble and letter models were trained using [Manga109-s](http://www.manga109.org/), with bubble masks from [MangaSegmentation](https://huggingface.co/datasets/MS92/MangaSegmentation) and letter masks from [Manga Layout](https://huggingface.co/datasets/mayocream/manga-layout).
+Built with [Ultralytics YOLO](https://github.com/ultralytics/ultralytics), [CharSpot](https://github.com/muscgab/manga-ocr-charspot), [LaMa](https://github.com/advimman/lama) and [Bits UI](https://www.bits-ui.com/). The bubble and letter models were trained using [Manga109-s](http://www.manga109.org/), with bubble masks from [MangaSegmentation](https://huggingface.co/datasets/MS92/MangaSegmentation) and letter masks from [Manga Layout](https://huggingface.co/datasets/mayocream/manga-layout).

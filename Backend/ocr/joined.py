@@ -1,7 +1,6 @@
 """Take joined speech bubbles apart, so that each can be read on its own.
 
-The reader squeezes every picture into a small square. Two or three bubbles in one
-picture become too small to read, and whole lines go missing.
+The reader mixes up their lines when it sees two or three bubbles in one picture.
 """
 
 from __future__ import annotations

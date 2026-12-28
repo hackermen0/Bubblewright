@@ -47,10 +47,14 @@ Most wrong meanings start as misread Japanese. The translator only gets the text
 
   Decided: the page image stays off by default, because cost comes first. Users can turn it on in Settings.
 
+- [x] **Read the Japanese with a better model.** Suggested on Hugging Face. [CharSpot v2-base](https://huggingface.co/muscgab/manga-ocr-charspot-v2-base) replaces MangaOCR. On the 861 texts of the test chapters the two read other letters in 372. Of 48 of those in bubbles CharSpot was better in about 43 and worse in 3, and of 24 sound effects it was better in all, judged by an AI assistant (Claude) against the art
+  - [x] Leave out pieces of a bubble's outline that look like dashes, dots or brackets
+  - [ ] Show which letters the reader is unsure of. It gives a score for each
+  - [ ] Compare the cost and quality of translations again, now that fewer lines are misread
 - [ ] Check the sound effect wording: the translator should give short sound words, and full sentences for thoughts and captions
 - [x] Send bubbles in reading order, so sentences split over several bubbles keep their meaning (page 5: き / きれーだから)
 - [x] **Read joined bubbles one by one.** They were read as one small picture, and lines went missing: 先輩と同じ所で降ります on page 31 of the test chapter was never translated
-- [ ] Clean up reading noise before translating: stray quotes and brackets, and wavy lines read as `...!!...???`
+- [x] Clean up reading noise before translating: stray quotes and brackets, and wavy lines read as `...!!...???`. Solved by the new reader
 
 ## 3. Finding text
 
@@ -95,6 +99,18 @@ Most wrong meanings start as misread Japanese. The translator only gets the text
 - [ ] Open these new layers in desktop Photoshop, and compare the same pages with an export from Koharu
 - [ ] Revisit editable vertical text later. The first sample failed visually after Update. Test upright letters and centring after editing and reopening before enabling it.
 - [ ] Open a PSD or import a page cleaned in another program
+- [ ] **Export larger pages without AI**, so nothing in the art is invented. A trial on 6 pages of 800 × 1137 showed that enlarged art looks smoother but gains no detail, while lettering drawn at twice the size is clearly sharper
+  - [ ] Choose Original size or 2× in the export window, for PNG and Photoshop files. Original size stays the default, and the choice is remembered
+  - [ ] Draw dialogue, sound effects and bubble edges at the larger size instead of enlarging them. Line breaks and places must stay the same as in the editor
+  - [ ] Clean and redraw at the original size, then enlarge the art with an ordinary resize (Lanczos), corrected so that shrinking it again gives almost the same page. No added sharpening
+  - [ ] Suggest 2× only for small pages, and show the new size in pixels. Files get about 3 to 4 times larger
+  - [ ] Check on real pages: screentone without new patterns, no bright edges around lines, layers that match the PNG, and time and memory for a whole chapter
+- [ ] **AI upscaling of the art**, as an extra choice for larger exports, after the plain 2× works. A trial with waifu2x (`swin_unet/art`, light noise removal, MIT, 17 MB, ONNX) rebuilt shrunken pages much closer to the real ones than a resize did (29.1 against 24.2 dB on 3 pages). Lines and screentone dots came back clean, and no changed faces or invented lines were seen
+  - [ ] Off by default. Run it on this computer, only on the art and never on our lettering, and keep the enlarged page so that exporting again is quick
+  - [ ] Compare each result, shrunk again, with the page it was made from. Use the plain resize for that page and say so when they differ too much
+  - [ ] Try more art before offering it: fine grain (it got softer or slightly wormy in the trial), thin dark lines (a little jagged very close up), coloured pages, noisy scans, very small and already large pages
+  - [ ] Make it faster than the 15 seconds a page measured on the processor, for example with the graphics card. Show progress and allow stopping
+  - [ ] Try waifu2x's newer model from August 2026. MangaJaNai is made for manga, but its licence forbids commercial use, so don't include it
 - [ ] Find panels better on pages without clear borders, for example with a model of our own from Manga109-s
 - [ ] Use the panels elsewhere too: a better reading order, captions that stop at a panel's edge, and working out who is speaking (section 8)
 
@@ -205,7 +221,7 @@ From comparing Bubblewright with other tools on 25 December 2026. Feature lists 
   - [ ] Consider signing before wider distribution, so that Windows doesn't warn about an unknown publisher
   - [ ] Revisit a dedicated WebView2 window after feedback on the browser launcher. Keep Electron for source users for now.
 - [ ] Compare finished pages with Koharu and one other tool: 5 *Pepper&Carrot* pages, no fixes by hand, judged without knowing which tool made which
-- [ ] Read Korean and Chinese comics (MangaOCR only reads Japanese). Each series already stores the language of its raw pages; the reader and the prompt have to use it
+- [ ] Read Korean and Chinese comics (the reader only knows Japanese; Hayai v2.7, Apache-2.0, also reads Chinese, Korean and English). Each series already stores the language of its raw pages; the reader and the prompt have to use it
 
 ## Done
 
