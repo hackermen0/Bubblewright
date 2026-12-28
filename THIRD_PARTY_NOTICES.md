@@ -40,6 +40,17 @@ The fonts in `Frontend/static/fonts/` keep their own licences, which allow passi
 | Comic Neue | [SIL Open Font License 1.1](Frontend/static/fonts/ComicNeue-OFL.txt) |
 | Covered By Your Grace, by Kimberly Geswein | [SIL Open Font License 1.1](Frontend/static/fonts/CoveredByYourGrace-OFL.txt) |
 | Patrick Hand, by Patrick Wagesreiter | [SIL Open Font License 1.1](Frontend/static/fonts/PatrickHand-OFL.txt) |
-| Luckiest Guy and Permanent Marker | [Apache License 2.0](Frontend/static/fonts/PermanentMarker-LuckiestGuy-LICENSE.txt) |
+| Caveat Brush | [SIL Open Font License 1.1](Frontend/static/fonts/CaveatBrush-OFL.txt) |
+| Creepster, by Font Diner | [SIL Open Font License 1.1](Frontend/static/fonts/Creepster-OFL.txt) |
+| Gochi Hand, by Juan Pablo del Peral | [SIL Open Font License 1.1](Frontend/static/fonts/GochiHand-OFL.txt) |
+| Knewave, by Tyler Finck | [SIL Open Font License 1.1](Frontend/static/fonts/Knewave-OFL.txt) |
+| Londrina Solid | [SIL Open Font License 1.1](Frontend/static/fonts/LondrinaSolid-OFL.txt) |
+| Protest Revolution | [SIL Open Font License 1.1](Frontend/static/fonts/ProtestRevolution-OFL.txt) |
+| Reenie Beanie, by James Grieshaber | [SIL Open Font License 1.1](Frontend/static/fonts/ReenieBeanie-OFL.txt) |
+| Sedgwick Ave Display | [SIL Open Font License 1.1](Frontend/static/fonts/SedgwickAveDisplay-OFL.txt) |
+| Shojumaru, by Astigmatic | [SIL Open Font License 1.1](Frontend/static/fonts/Shojumaru-OFL.txt) |
+| Sniglet, by Haley Fiege, Brenda Gallo and Pablo Impallari | [SIL Open Font License 1.1](Frontend/static/fonts/Sniglet-OFL.txt) |
+| Titan One, by Rodrigo Fuenzalida | [SIL Open Font License 1.1](Frontend/static/fonts/TitanOne-OFL.txt) |
+| Chewy, Luckiest Guy and Permanent Marker | [Apache License 2.0](Frontend/static/fonts/PermanentMarker-LuckiestGuy-LICENSE.txt) |
 
 Please don't add fonts here that may not be passed on. Users add those themselves, and they are kept outside the project.

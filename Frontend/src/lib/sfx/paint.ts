@@ -94,9 +94,10 @@ export function paintSfx(
 	const outlined = style.fill !== 'solid';
 	// The fill has to show, however small the letters are: thin the outline first,
 	// then thicken the letters.
-	const outline = outlined
-		? Math.max(Math.min(style.outline * scale, 0.4 * deepest), 0.8 * scale)
-		: 0;
+	const outline =
+		outlined && style.outline > 0
+			? Math.max(Math.min(style.outline * scale, 0.4 * deepest), 0.8 * scale)
+			: 0;
 	const grow = outlined ? Math.max(0, 2.2 * outline - deepest) : 0;
 	const edge = style.edge * scale;
 
@@ -110,7 +111,8 @@ export function paintSfx(
 	const inner = 2 * (deepest + grow - outline);
 	const pitch = inner >= 2.5 * style.dotPitch * scale ? style.dotPitch * scale : 0;
 	const darkness = 1 - style.tone / 255;
-	const dot = pitch * Math.sqrt(darkness / Math.PI);
+	const tint = style.fill === 'clear' ? (style.tint ?? 0) : 0;
+	const dot = pitch * Math.sqrt((style.fill === 'clear' ? Math.max(tint, 0) : darkness) / Math.PI);
 	const step = (d: number) => Math.min(Math.max(0.5 - d, 0), 1); // soft edge, 1 px wide
 
 	for (let y = 0; y < height; y++) {
@@ -123,20 +125,29 @@ export function paintSfx(
 			const alpha = Math.max(inEdge, inLetter);
 			if (alpha <= 0) continue;
 
+			/** How much of this pixel a screentone's dots cover. */
+			const dots = () => {
+				// On a grid turned by 45 degrees.
+				const [px, py] = [x + left * scale, y + top * scale];
+				const u = (px + py) / Math.SQRT2 / pitch;
+				const v = (px - py) / Math.SQRT2 / pitch;
+				return step(Math.hypot(u - Math.round(u), v - Math.round(v)) * pitch - dot);
+			};
+			if (style.fill === 'clear') {
+				const open = inLetter * step(d + outline);
+				const veil = open * (tint > 0 && pitch > 0 ? dots() : Math.abs(tint));
+				const white = Math.max(inEdge - inLetter, 0) + (tint < 0 ? veil : 0);
+				const total = inLetter - open + (tint > 0 ? veil : 0) + white;
+				if (total <= 0) continue;
+				pixels[i * 4] = pixels[i * 4 + 1] = pixels[i * 4 + 2] = (255 * white) / total;
+				pixels[i * 4 + 3] = total * 255;
+				continue;
+			}
+
 			let grey = style.fill === 'solid' ? style.tone : 0;
 			if (outlined) {
 				let fill = 255;
-				if (style.fill === 'tone') {
-					fill = style.tone;
-					if (pitch > 0) {
-						// Dots on a grid turned by 45 degrees.
-						const [px, py] = [x + left * scale, y + top * scale];
-						const u = (px + py) / Math.SQRT2 / pitch;
-						const v = (px - py) / Math.SQRT2 / pitch;
-						const off = Math.hypot(u - Math.round(u), v - Math.round(v)) * pitch;
-						fill = 255 * (1 - step(off - dot));
-					}
-				}
+				if (style.fill === 'tone') fill = pitch > 0 ? 255 * (1 - dots()) : style.tone;
 				grey = fill * step(d + outline);
 			}
 			const value = grey * inLetter + 255 * (1 - inLetter);

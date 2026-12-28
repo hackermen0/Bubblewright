@@ -25,7 +25,7 @@ Bubblewright turns a raw manga page into a typeset English one. It finds the spe
 - **Context-aware translation.** Gemini receives the whole page at once, with what it needs to know from the series: who the characters are, how they are related and speak, your terms and notes, and what was said just before.
 - **Finds the characters by itself (optional).** You say once who is who, and Bubblewright recognises them on every page and in later chapters, with their faces, and works out who says the bubbles that have a tail. It runs on your computer and uses a model with [its own licence](#model-weights).
 - **Series manager.** A map of the characters with faces from the manga and how they are related, plus terms, running jokes, notes and chapter summaries. It also shows exactly what is sent to Gemini for a page, and can change a name on every translated page for free. **Fill in from a chapter** lets Gemini suggest all of it except the faces from the text of a chapter, and you choose what to keep.
-- **Typesetting.** Text is sized to fit each bubble, with six free fonts or your own, vertical text, outlines, and dragging to reposition. Sound effects can be lettered in the style of the original: its fill, outline, tilt and shape are measured from the page.
+- **Typesetting.** Text is sized to fit each bubble, with 18 free fonts or your own, vertical text, outlines, and dragging to reposition. Sound effects can be lettered in the style of the original: its fill, outline, tilt and shape are measured from the page, and a font is chosen to match. Letters can also be see-through, so that the art shows inside them.
 - **Layers.** Every page is a tree of its panels, the bubbles and sound effects in them, the redrawing, the cleaned page and the original. Panels are found by themselves and can be redrawn. Any layer can be hidden, locked, renamed and moved.
 - **Checking and export.** Compare with the original by split screen or onion skin. Export a page or the whole chapter as finished pages, cleaned pages, lettering on its own, or layered Photoshop files.
 
@@ -153,7 +153,7 @@ Open <http://localhost:5173> and choose **New series** to name your manga, then 
 
 ### Your own fonts
 
-Bubblewright comes with six free fonts. The usual manga lettering fonts, such as Wild Words, Anime Ace and Komika, may not be passed on with the app, so get those from their makers and add them yourself: in the Typesetting panel, choose **Add Fonts** and pick your `.ttf` or `.otf` files. They are copied to your user settings folder, outside the project, and stay on your computer. **Load System Fonts** lists the ones already installed (Chrome and Edge only).
+Bubblewright comes with 18 free fonts, 16 of them suited to sound effects. The usual manga lettering fonts, such as Wild Words, Anime Ace and Komika, may not be passed on with the app, so get those from their makers and add them yourself: in the Typesetting panel, choose **Add Fonts** and pick your `.ttf` or `.otf` files. They are copied to your user settings folder, outside the project, and stay on your computer. **Load System Fonts** lists the ones already installed (Chrome and Edge only).
 
 If a chapter uses a font that isn't there, the panel says so and the text is shown in another font until you add it.
 

@@ -55,6 +55,8 @@ export interface PlainSfx {
 	letters: SfxText;
 	fontFamily: string;
 	color: string;
+	/** Of the letters without their border: see-through ones have little or none. */
+	opacity: number;
 	border: Pick<TypesetStyle, 'outline' | 'outlineColor' | 'outlineWidth'>;
 }
 
@@ -285,14 +287,18 @@ function drawText(
 }
 
 /** The closest that letters of one colour with one border come to this style. */
-function coloursOf({ fill, tone, outline, edge }: SfxStyle): Pick<PlainSfx, 'color' | 'border'> {
-	const grey = Math.round(fill === 'hollow' ? 255 : tone);
+function coloursOf(style: SfxStyle): Pick<PlainSfx, 'color' | 'opacity' | 'border'> {
+	const { fill, tone, outline, edge } = style;
+	const tint = style.tint ?? 0;
+	const isClear = fill === 'clear';
+	const grey = isClear ? (tint > 0 ? 0 : 255) : Math.round(fill === 'hollow' ? 255 : tone);
 	// Half of a border is behind the letters.
 	const border =
-		fill === 'solid'
+		fill === 'solid' || !outline
 			? { outline: edge >= 1, outlineColor: '#ffffff', outlineWidth: 2 * edge }
 			: { outline: true, outlineColor: '#000000', outlineWidth: 2 * outline };
-	return { color: `#${grey.toString(16).padStart(2, '0').repeat(3)}`, border };
+	const color = `#${grey.toString(16).padStart(2, '0').repeat(3)}`;
+	return { color, opacity: isClear ? Math.abs(tint) : 1, border };
 }
 
 /** Draws a sound effect in plain letters, without its border. */

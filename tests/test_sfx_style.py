@@ -46,6 +46,43 @@ def test_fill_edge_and_line_are_recognised(fill):
     assert abs(first["x"] - 150) < 15 and abs(last["x"] - 150) < 15
 
 
+def see_through(page, shape):
+    """The letters of draw("hollow") with artwork behind the whole page, seen through them."""
+    art = np.full_like(page, 255)
+    for x in range(-400, 300, 36):
+        cv2.line(art, (x, 0), (x + 400, 400), (150, 150, 150), 14)
+    inner = cv2.distanceTransform(shape, cv2.DIST_L2, 5) > 3
+    is_art = (page[..., 0] == 170) | inner
+    return np.where(is_art[..., None], art, page)
+
+
+def test_letters_the_art_shows_through_are_clear():
+    page, region = draw("hollow", width=26)
+    ink = (page[..., 0] == 0).astype(np.uint8)
+    outline, _ = cv2.findContours(ink, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
+    shape = cv2.drawContours(np.zeros_like(ink), outline, -1, 255, cv2.FILLED)
+    assert measure(page, region)["fill"] == "hollow"
+    style = measure(see_through(page, shape), region)
+    assert (style["fill"], style["tint"]) == ("clear", 0)
+
+
+def test_letters_made_of_dots_are_whole_letters_without_an_outline():
+    page, region = draw("solid", width=26)
+    ys, xs = np.mgrid[: page.shape[0], : page.shape[1]]
+    page[(page[..., 0] == 0) & ~((xs % 5 < 3) & (ys % 5 < 3))] = 255
+    style = measure(page, region)
+    assert (style["fill"], style["outline"]) == ("tone", 0)
+    assert abs(style["stroke"] - 26) <= 5 and abs(style["dotPitch"] - 5) <= 0.5
+
+
+def test_black_letters_on_black_get_a_white_edge():
+    page = np.full((400, 300, 3), 40, np.uint8)
+    cv2.line(page, (150, 80), (150, 280), (0, 0, 0), 14)
+    cv2.line(page, (100, 90), (200, 90), (0, 0, 0), 14)
+    region = polygon_region([(85, 60), (215, 60), (215, 300), (85, 300)], page.shape, True).mask
+    assert measure(page, region)["edge"] > 0
+
+
 def test_lean_follows_the_letters_and_its_direction():
     leans = [measure(*draw("solid", turn))["tilt"] for turn in (-12, 0, 12)]
     assert leans[0] < -4 and leans[1] == 0 and leans[2] > 4
@@ -108,10 +145,14 @@ def test_styles_are_read_without_saving_and_survive_a_save(client, workspace, re
     assert found["id"] == 3 and found["style"]["fill"] == "hollow"
     assert 45 < found["style"]["spine"][0]["x"] < 85  # relative to the region
 
-    bubble["typeset"] = {"sfx": {**found["style"], "arrange": "stacked", "turn": 15, "curve": -0.5}}
+    bubble["typeset"] = {"sfx": {
+        **found["style"], "arrange": "stacked", "turn": 15, "curve": -0.5,
+        "fill": "clear", "tint": -0.4, "capitals": "first",
+    }}
     client.put(f"{URL}/page/1/typesetting", json={"bubbles": [bubble]})
     saved = read_state()["pages"][0]["bubbles"][0]
     assert saved["en_text"] == "GULP"
     sfx = saved["typeset"]["sfx"]
     assert (sfx["arrange"], sfx["turn"], sfx["curve"]) == ("stacked", 15, -0.5)
+    assert (sfx["fill"], sfx["tint"], sfx["capitals"]) == ("clear", -0.4, "first")
     assert saved["typeset"]["sfx"]["spine"] == found["style"]["spine"]

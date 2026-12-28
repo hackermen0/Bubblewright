@@ -21,14 +21,16 @@ CONTEXT = 24  # px kept around the letters
 CAPTION_LENGTH = 4.6  # times as long as wide: a line of text, not a sound
 CAPTION_PIECES = 14  # separate strokes, more than a few letters have
 MOST_TILT = 12  # degrees
+ART = 235  # darker marks inside a white letter are artwork seen through it
 
 
 @dataclass
 class SfxStyle:
     kind: str = "sfx"  # or "caption": ordinary text set over the artwork
-    fill: str = "solid"  # "solid", "tone" (screentone) or "hollow"
+    fill: str = "solid"  # "solid", "tone" (screentone), "hollow" or "clear" (see-through)
     tone: int = 0  # grey of the fill, 0 black to 255 white
     dotPitch: float = 0.0  # px between screentone dots, 0 for an even grey
+    tint: float = 0.0  # what a clear fill does to the art behind it: -1 white, 0 nothing, 1 black
     outline: float = 0.0  # px, the dark line around a tone or hollow fill
     edge: float = 2.0  # px, the white band outside it all
     stroke: float = 6.0  # px, how thick the letters' strokes are
@@ -72,12 +74,22 @@ def measure(image: np.ndarray, region: np.ndarray, find: Finder | None = None) -
             _read_fill(style, big, body, holes)
             break
     else:
-        tone = int(np.percentile(big[ink], 25))
-        style.tone = tone if tone >= 70 else 0
-    shape = body if style.fill != "solid" else ink
+        dotted = _joined_dots(big, ink, inside)
+        if dotted is not None:
+            ink, body = dotted, _filled(dotted)[0]
+            deep = _erode(ink, UP)
+            style.fill, style.tone = "tone", int(big[deep if deep.any() else ink].mean())
+            style.dotPitch = _dot_pitch(big, ink, style.tone)
+        else:
+            tone = int(np.percentile(big[ink], 25))
+            style.tone = tone if tone >= 70 else 0
+    shape = body if style.outline else ink
     style.stroke = round(_stroke_width(shape) / UP, 2)
     style.edge = _white_edge(big, body)
-    style.roughness = _roughness(shape, style.stroke * UP)
+    if not style.edge and style.fill == "solid" and _on_black(big, body):
+        style.edge = 2.0  # black letters can't be read there without one
+    if style.fill != "tone" or style.outline:  # dots make any edge look ragged
+        style.roughness = _roughness(shape, style.stroke * UP)
     _read_line(style, body, origin)
     style.tilt = _tilt(shape)
     return asdict(style)
@@ -117,6 +129,29 @@ def _main_group(ink: np.ndarray, inside: np.ndarray) -> np.ndarray:
     return ink & large[groups]
 
 
+def _joined_dots(big, ink, inside) -> np.ndarray | None:
+    """Letters made of nothing but screentone dots, as whole shapes. None for other ink."""
+    count, _, stats, _ = cv2.connectedComponentsWithStats(ink.astype(np.uint8))
+    sizes = stats[1:, cv2.CC_STAT_AREA]
+    if count < 40:
+        return None
+    dot = np.median(sizes)
+    # A few dots run together, but real strokes among them are the lettering.
+    if dot > 40 * UP * UP or sizes[sizes > 8 * dot].sum() > 0.3 * sizes.sum():
+        return None
+    soft = cv2.GaussianBlur(big, (0, 0), 2 * UP)
+    # Tone behind the letters lies further from their dots.
+    close = cv2.distanceTransform((~ink).astype(np.uint8), cv2.DIST_L2, 5) <= 2 * UP
+    joined = _main_group((soft < 200) & close, inside)
+    return joined if joined.sum() > 1.3 * ink.sum() else None
+
+
+def _on_black(big: np.ndarray, body: np.ndarray) -> bool:
+    distance = cv2.distanceTransform((~body).astype(np.uint8), cv2.DIST_L2, 5)
+    around = cv2.GaussianBlur(big, (0, 0), 2 * UP)[(distance > 4 * UP) & (distance <= 10 * UP)]
+    return len(around) > 0 and (around < INK).mean() > 0.3
+
+
 def _filled(ink: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     """The letters with everything they enclose, and just what they enclose."""
     # Closes the gaps of a brushed outline.
@@ -132,7 +167,10 @@ def _is_outlined(ink, body, holes) -> bool:
     inked = np.bincount(pieces[ink & body], minlength=pieces.max() + 1)
     hollow = np.bincount(pieces[holes], minlength=pieces.max() + 1)
     enclosing = inked[hollow > 0.45 * inked].sum()
-    return holes.sum() >= 0.5 * ink.sum() and enclosing >= 0.6 * ink.sum()
+    if holes.sum() >= 0.5 * ink.sum() and enclosing >= 0.6 * ink.sum():
+        return True
+    # Less ink has to, where the page's edge cuts a large letter open.
+    return holes.sum() >= 1.2 * ink.sum() and enclosing >= 0.4 * ink.sum()
 
 
 def _read_fill(style: SfxStyle, big, body, holes) -> None:
@@ -152,11 +190,46 @@ def _read_fill(style: SfxStyle, big, body, holes) -> None:
             break
         width += 1
     style.outline = round(max(1.0, width / UP), 2)
-    if tone > 225:
+    if _shows_art(big, holes):
+        style.fill, style.tone = "clear", 255
+        style.tint = _tint(big, body, tone)
+    elif tone > 225:
         style.fill, style.tone = "hollow", 255
     else:
         style.fill, style.tone = "tone", int(tone)
         style.dotPitch = _dot_pitch(big, inside, tone)
+
+
+def _shows_art(big: np.ndarray, holes: np.ndarray) -> bool:
+    """Whether the page goes on inside outlined letters.
+
+    White letters are clean inside and screentone is the same all over, but
+    artwork has bare spots, or else light and dark parts.
+    """
+    inside = _erode(holes, 2 * UP)  # clear of the outline's soft edge
+    if inside.sum() < 100 * UP * UP:
+        return False
+
+    def blurred(values):
+        within = np.where(inside, values, 0).astype(np.float32)
+        return cv2.GaussianBlur(within, (0, 0), 4 * UP)[inside]
+
+    weight = blurred(1)
+    marks, tones = blurred(big < ART) / weight, blurred(big) / weight
+    if (marks > 0.15).mean() < 0.15:
+        return False
+    is_bare_in_places = (marks < 0.02).mean() > 0.1
+    return bool(tones.std() > (3 if is_bare_in_places else 20))
+
+
+def _tint(big: np.ndarray, body: np.ndarray, tone: float) -> float:
+    """How much lighter the art is inside the letters than around them."""
+    if tone > 225:
+        return 0.0  # hardly any art to compare
+    distance = cv2.distanceTransform((~body).astype(np.uint8), cv2.DIST_L2, 5)
+    around = float(big[(distance > 8 * UP) & (distance <= 16 * UP)].mean())
+    lighter = 1 - (255 - tone) / max(255 - around, 1)
+    return -round(float(min(lighter, 0.9)), 2) if lighter >= 0.1 else 0.0
 
 
 def _dot_pitch(big: np.ndarray, inside: np.ndarray, tone: float) -> float:

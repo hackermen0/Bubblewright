@@ -79,6 +79,7 @@ export function sfxCopy({ sfx }: DrawnLayer, layer: Layer): Layer[] {
 			hidden: true,
 			protected: layer.protected,
 			...pixels(picture),
+			fillOpacity: sfx.opacity,
 			text: sfxTextOf(sfx),
 			effects: borderOf(sfx.border)
 		}

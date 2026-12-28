@@ -8,6 +8,7 @@ import { getBBox, sfxFontOf, toFontText } from '$lib/export/textLayout';
 import { sfxText, type SfxText } from './asText';
 import { layoutSfx, type Letter } from './layout';
 import { paintSfx } from './paint';
+import { withCapitals } from './style';
 
 const SCALE = 3; // drawn larger than the page, to stay crisp when zoomed
 
@@ -39,11 +40,10 @@ export function renderSfx(bubble: MangaBubble): SfxImage | null {
 	const typed = bubble.en_text
 		?.trim()
 		.replace(/[^\S\n]+/g, ' ')
-		.replace(/ ?\n ?/g, '\n')
-		.toUpperCase();
+		.replace(/ ?\n ?/g, '\n');
 	if (!style || !typed) return null;
 	const font = bubble.typeset!.fontFamily;
-	const text = toFontText(typed, font);
+	const text = toFontText(withCapitals(typed, style.capitals), font);
 
 	const canvas = document.createElement('canvas');
 	const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
@@ -57,7 +57,9 @@ export function renderSfx(bubble: MangaBubble): SfxImage | null {
 	if (placed.length === 0) return null;
 
 	const margin = style.edge + 2 * style.outline + 4;
-	const reach = placed.map((p) => Math.hypot(p.width, p.height) * 0.6 + margin);
+	// Small letters such as g reach below the line.
+	const share = style.capitals === 'first' ? 1 : 0.6;
+	const reach = placed.map((p) => Math.hypot(p.width, p.height) * share + margin);
 	const x = Math.floor(Math.min(...placed.map((p, i) => p.x - reach[i])));
 	const y = Math.floor(Math.min(...placed.map((p, i) => p.y - reach[i])));
 	const width = Math.ceil(Math.max(...placed.map((p, i) => p.x + reach[i]))) - x;

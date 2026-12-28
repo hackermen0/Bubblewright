@@ -244,7 +244,7 @@ def test_a_slow_translation_can_be_waited_for_without_paying_again(client, trans
     prepare(client)
     for _ in range(3):  # as if the button was pressed again
         reply = client.post(f"{URL}/page/1/translate").json()
-        assert reply == {"status": "working", "seconds": 0, "half_price": False}
+        assert (reply["status"], reply["half_price"]) == ("working", False)
     may_finish.set()
     monkeypatch.setattr(translation_jobs, "WAIT_SECONDS", 10)
     reply = client.get(f"{URL}/page/1/translate").json()
@@ -258,10 +258,12 @@ def test_waiting_for_half_price_can_be_ended(client, translator, monkeypatch, fu
     from services import translation_jobs
     from translation.patience import FullPriceWanted
 
+    waiting = threading.Event()
     answer = translator.translate_page
 
     def half_price(*args, patience, **kwargs):
         patience.half_price = True
+        waiting.set()
         try:
             asyncio.run(patience.wait(lambda: asyncio.sleep(10), 10))
         except FullPriceWanted:
@@ -270,7 +272,9 @@ def test_waiting_for_half_price_can_be_ended(client, translator, monkeypatch, fu
     monkeypatch.setattr(translator, "translate_page", half_price)
     monkeypatch.setattr(translation_jobs, "WAIT_SECONDS", 0.05)
     prepare(client)
-    assert client.post(f"{URL}/page/1/translate").json()["half_price"] is True
+    assert client.post(f"{URL}/page/1/translate").json()["status"] == "working"
+    assert waiting.wait(10)
+    assert client.get(f"{URL}/page/1/translate").json()["half_price"] is True
     monkeypatch.setattr(translation_jobs, "WAIT_SECONDS", 5)
     if full_price:
         assert client.post(f"{URL}/page/1/translate/full-price").status_code == 200

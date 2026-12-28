@@ -66,8 +66,13 @@ def workspace(tmp_path, monkeypatch):
 def client(workspace):
     from fastapi.testclient import TestClient
     from main import app
+    from services import translation_jobs
 
-    return TestClient(app, base_url="http://127.0.0.1:8000")
+    yield TestClient(app, base_url="http://127.0.0.1:8000")
+    # Every test uses the same page, so a job left behind would answer for the next one.
+    for page in list(translation_jobs._jobs):
+        translation_jobs.stop(page)
+    translation_jobs._jobs.clear()
 
 
 @pytest.fixture

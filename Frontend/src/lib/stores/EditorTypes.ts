@@ -15,11 +15,13 @@ export interface SfxSpinePoint {
 
 /** How a sound effect is drawn, as measured from the Japanese one. Lengths in page pixels. */
 export interface SfxStyle {
-    fill: 'solid' | 'tone' | 'hollow';
+    fill: 'solid' | 'tone' | 'hollow' | 'clear';
     /** Grey of the fill, 0 black to 255 white. */
     tone: number;
     /** Distance between screentone dots, 0 for an even grey. */
     dotPitch: number;
+    /** What a clear fill does to the art seen through it: -1 white, 0 nothing, 1 black. */
+    tint?: number;
     outline: number;
     /** Width of the white band around the letters. */
     edge: number;
@@ -39,6 +41,8 @@ export interface SfxStyle {
     turn?: number;
     /** Bend of the word, from -1 to 1; above 0 the ends of a level word drop. */
     curve?: number;
+    /** Whether all letters are capitals, or only the first of each word. */
+    capitals?: 'all' | 'first';
 }
 
 export interface TypesetStyle {

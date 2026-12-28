@@ -111,6 +111,7 @@ const bang: drawing.PlainSfx = {
 	},
 	fontFamily: 'Bangers',
 	color: '#101010',
+	opacity: 1,
 	border: { outline: true, outlineColor: '#ffffff', outlineWidth: 6 }
 };
 

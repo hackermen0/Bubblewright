@@ -23,6 +23,7 @@ class SfxStyleModel(BaseModel):
     fill: str = "solid"
     tone: float = 0
     dotPitch: float = 0
+    tint: float | None = 0
     outline: float = 0
     edge: float = 2
     stroke: float = 6
@@ -35,6 +36,7 @@ class SfxStyleModel(BaseModel):
     spacing: float | None = 0
     turn: float | None = 0
     curve: float | None = 0
+    capitals: str | None = "all"
 
 
 class TypesetStyleModel(BaseModel):

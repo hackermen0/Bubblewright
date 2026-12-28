@@ -56,6 +56,7 @@ Most wrong meanings start as misread Japanese. The translator only gets the text
 
 - [ ] Tell background signs from sound effects. 中央口 (page 4) and 東口 (page 5) were erased, which also damaged the ear next to the sign on page 4. Gemini recognised 中央口 as a sign when it saw the page
 - [ ] Find faint, outlined and split sound effects (missed: にぱっ on page 3, the ズ of ズイ on page 6)
+- [ ] Match the look of letters with a double outline (ガッ in chapter 5 of the see-through examples, page 2), which are read as thin black lines, and of letters with a grey outline
 - [ ] Find small text outside bubbles (missed: し…… and the line at the bottom of page 7)
 - [ ] Split joined bubbles automatically (currently a manual tool)
 
@@ -219,6 +220,8 @@ From comparing Bubblewright with other tools on 25 December 2026. Feature lists 
 - [x] Auto Clear SFX finds sound effects by itself
 - [x] Zooming keeps the page and its annotations together
 - [x] English sound effects in the style of the original, with controls
+- [x] See-through sound effects, recognised by Match original, with a tint that makes the art inside lighter or darker
+- [x] 12 more free fonts for sound effects, chosen by the thickness and roughness of the original, with a sample of each in the panel
 - [x] Separate pens for bubbles and for sound effects or other text
 - [x] Only free fonts in the project. Users add their own from the Typesetting panel, and those stay on their computer
 - [x] Gemini key found when the server runs with `--reload`

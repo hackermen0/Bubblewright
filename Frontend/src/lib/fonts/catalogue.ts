@@ -46,7 +46,105 @@ export const INCLUDED: FontInfo[] = [
 		styleType: 'Rough Marker',
 		purpose: 'Angry Shouting / SFX',
 		tone: 'Raw / Aggressive'
+	},
+	{
+		name: 'Reenie Beanie',
+		styleType: 'Thin Pen Scrawl',
+		purpose: 'Faint Sound Effects / Asides',
+		tone: 'Quiet / Hasty'
+	},
+	{
+		name: 'Gochi Hand',
+		styleType: 'Rounded Pen',
+		purpose: 'Soft Sound Effects',
+		tone: 'Light / Playful'
+	},
+	{
+		name: 'Caveat Brush',
+		styleType: 'Soft Brush',
+		purpose: 'Everyday Sound Effects',
+		tone: 'Relaxed / Hand-drawn'
+	},
+	{
+		name: 'Protest Revolution',
+		styleType: 'Dry Brush',
+		purpose: 'Scratchy Sound Effects',
+		tone: 'Tense / Raw'
+	},
+	{
+		name: 'Sedgwick Ave Display',
+		styleType: 'Angular Marker',
+		purpose: 'Rough Sound Effects',
+		tone: 'Restless / Street'
+	},
+	{
+		name: 'Knewave',
+		styleType: 'Slanted Brush',
+		purpose: 'Fast Movement / Impacts',
+		tone: 'Fast / Forceful'
+	},
+	{
+		name: 'Chewy',
+		styleType: 'Soft Bouncy Display',
+		purpose: 'Cute or Hand-drawn Outlined Sound Effects',
+		tone: 'Cheerful / Springy'
+	},
+	{
+		name: 'Londrina Solid',
+		styleType: 'Narrow Block Letters',
+		purpose: 'Long Words in Little Room',
+		tone: 'Solid / Plain'
+	},
+	{
+		name: 'Titan One',
+		styleType: 'Very Heavy Display',
+		purpose: 'Loud Outlined Sound Effects',
+		tone: 'Massive / Booming'
+	},
+	{
+		name: 'Sniglet',
+		styleType: 'Round Bubble Letters',
+		purpose: 'See-through and Bubbly Sound Effects',
+		tone: 'Soft / Rounded'
+	},
+	{
+		name: 'Shojumaru',
+		styleType: 'Spiky Brush Display',
+		purpose: 'Blades / Sharp Shocks',
+		tone: 'Sharp / Dramatic'
+	},
+	{
+		name: 'Creepster',
+		styleType: 'Dripping Horror Display',
+		purpose: 'Horror Sound Effects',
+		tone: 'Creepy / Menacing'
 	}
+];
+
+/** Offered first for sound effects, if they are there: from thin to heavy, then special ones. */
+export const FOR_SFX = [
+	'Reenie Beanie',
+	'Kid Kosmic',
+	'Patrick Hand',
+	'Gochi Hand',
+	'Caveat Brush',
+	'Bangers',
+	'Badaboom BB',
+	'Komika Axis',
+	'Chewy',
+	'Luckiest Guy',
+	'Titan One',
+	'Sniglet',
+	'Londrina Solid',
+	'Knewave',
+	'Permanent Marker',
+	'Damn Noisy Kids',
+	'Sedgwick Ave Display',
+	'Protest Revolution',
+	'Whiz Bang',
+	'Shojumaru',
+	'Creepster',
+	'Feast of Flesh BB'
 ];
 
 /**
@@ -164,7 +262,19 @@ export const INCLUDED_FILES: Record<string, FontFile[]> = {
 	'Covered By Your Grace': only('CoveredByYourGrace'),
 	Bangers: only('Bangers-Regular'),
 	'Luckiest Guy': only('LuckiestGuy-Regular'),
-	'Permanent Marker': only('PermanentMarker-Regular')
+	'Permanent Marker': only('PermanentMarker-Regular'),
+	'Reenie Beanie': only('ReenieBeanie'),
+	'Gochi Hand': only('GochiHand-Regular'),
+	'Caveat Brush': only('CaveatBrush-Regular'),
+	'Protest Revolution': only('ProtestRevolution-Regular'),
+	'Sedgwick Ave Display': only('SedgwickAveDisplay-Regular'),
+	Knewave: only('Knewave-Regular'),
+	Chewy: only('Chewy-Regular'),
+	'Londrina Solid': only('LondrinaSolid-Black'),
+	'Titan One': only('TitanOne'),
+	Sniglet: only('Sniglet-ExtraBold'),
+	Shojumaru: only('Shojumaru-Regular'),
+	Creepster: only('Creepster-Regular')
 };
 
 const plain = (name: string) => name.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');

@@ -1,8 +1,16 @@
 import { describe, expect, it } from 'vitest';
+import { FOR_SFX, INCLUDED, INCLUDED_FILES, infoOf } from '$lib/fonts/catalogue';
 import { DEFAULT_TYPESET_STYLE, type MangaBubble, type SfxStyle } from '$lib/stores/EditorTypes';
 import { layoutSfx, type Letter } from './layout';
 import { paintSfx, type Shape } from './paint';
-import { currentFill, matchedTypeset, withFill, withLookOf } from './style';
+import {
+	currentFill,
+	matchedTypeset,
+	pickSfxFont,
+	withCapitals,
+	withFill,
+	withLookOf
+} from './style';
 
 const STYLE: SfxStyle = {
 	fill: 'solid',
@@ -229,6 +237,42 @@ function bar(): Shape {
 	return { width: 60, height: 60, cover };
 }
 
+describe('fonts for sound effects', () => {
+	const fontOf = (thickness: number, style: Partial<SfxStyle> = {}) =>
+		pickSfxFont({ ...STYLE, stroke: thickness * 40, ...style });
+
+	it('follow the thickness, roughness and fill of the original', () => {
+		const smooth = [0.04, 0.08, 0.11, 0.14, 0.2, 0.4].map((thickness) => fontOf(thickness));
+		const rough = [0.08, 0.13, 0.2].map((thickness) => fontOf(thickness, { roughness: 0.25 }));
+		const outlined = [
+			fontOf(0.2, { fill: 'hollow', outline: 3 }),
+			fontOf(0.4, { fill: 'hollow', outline: 3 }),
+			fontOf(0.3, { fill: 'hollow', outline: 3, roughness: 0.5 }),
+			fontOf(0.2, { fill: 'clear', outline: 3 })
+		];
+		expect(new Set(smooth).size).toBe(6);
+		expect(new Set(rough).size).toBe(3);
+		expect(new Set(outlined).size).toBe(4);
+		for (const font of [...smooth, ...rough, ...outlined]) {
+			expect(INCLUDED.map((f) => f.name)).toContain(font);
+		}
+	});
+
+	it('are chosen like those of solid letters where dotted ones have no outline', () => {
+		expect(fontOf(0.14, { fill: 'tone', tone: 140 })).toBe(fontOf(0.14));
+	});
+
+	it('come with a file, or are known as fonts that users add', () => {
+		for (const name of FOR_SFX) expect(infoOf(name), name).toBeDefined();
+		for (const { name } of INCLUDED) expect(INCLUDED_FILES[name], name).toBeDefined();
+	});
+});
+
+it('writes words in capitals, or only their first letters', () => {
+	expect(withCapitals('Mur mur', undefined)).toBe('MUR MUR');
+	expect(withCapitals('MUR "MUR"\nÉCLAT...', 'first')).toBe('Mur "Mur"\nÉclat...');
+});
+
 describe('paintSfx', () => {
 	const at = (style: Partial<SfxStyle>) => {
 		const pixels = paintSfx(bar(), { ...STYLE, ...style }, 1, 1);
@@ -255,6 +299,33 @@ describe('paintSfx', () => {
 		const mean = inner.reduce((sum, v) => sum + v, 0) / inner.length;
 		expect(Math.abs(mean - 190)).toBeLessThan(20);
 		expect(Math.min(...inner)).toBeLessThan(100);
+	});
+
+	it('lets the art show through clear letters, inside a dark outline and a white edge', () => {
+		const pixel = at({ fill: 'clear', tone: 255, outline: 3, edge: 4 });
+		expect(pixel(30)[1]).toBe(0);
+		expect(pixel(21)).toEqual([0, 255]);
+		expect(pixel(42)).toEqual([255, 255]);
+	});
+
+	it('makes the art behind clear letters lighter or darker by the tint', () => {
+		const inside = (tint: number) => at({ fill: 'clear', tone: 255, outline: 3, tint })(30);
+		expect(inside(-0.5)).toEqual([255, 128]);
+		expect(inside(0.4)).toEqual([0, 102]);
+	});
+
+	it('can darken the art with dots, as much as an even tint would', () => {
+		const style = { ...STYLE, fill: 'clear', tint: 0.3, dotPitch: 4, outline: 2 } as const;
+		const pixels = paintSfx(bar(), style, 1, 1);
+		const cover: number[] = [];
+		for (let y = 14; y < 46; y++) for (let x = 24; x < 36; x++) cover.push(pixels[(y * 60 + x) * 4 + 3]);
+		const mean = cover.reduce((sum, v) => sum + v, 0) / cover.length / 255;
+		expect(Math.abs(mean - 0.3)).toBeLessThan(0.08);
+		expect(Math.min(...cover)).toBe(0);
+	});
+
+	it('leaves out the outline of dotted letters that have none', () => {
+		expect(at({ fill: 'tone', tone: 140, outline: 0 })(21)[0]).toBe(140);
 	});
 
 	it('still shows the fill when the outline is wider than the strokes', () => {

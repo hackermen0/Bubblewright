@@ -56,6 +56,66 @@
   src: url('/fonts/PermanentMarker-Regular.ttf') format('truetype');
   font-display: swap;
 }
+@font-face {
+  font-family: 'Reenie Beanie';
+  src: url('/fonts/ReenieBeanie.ttf') format('truetype');
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Gochi Hand';
+  src: url('/fonts/GochiHand-Regular.ttf') format('truetype');
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Caveat Brush';
+  src: url('/fonts/CaveatBrush-Regular.ttf') format('truetype');
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Protest Revolution';
+  src: url('/fonts/ProtestRevolution-Regular.ttf') format('truetype');
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Sedgwick Ave Display';
+  src: url('/fonts/SedgwickAveDisplay-Regular.ttf') format('truetype');
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Knewave';
+  src: url('/fonts/Knewave-Regular.ttf') format('truetype');
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Chewy';
+  src: url('/fonts/Chewy-Regular.ttf') format('truetype');
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Londrina Solid';
+  src: url('/fonts/LondrinaSolid-Black.ttf') format('truetype');
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Titan One';
+  src: url('/fonts/TitanOne-Regular.ttf') format('truetype');
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Sniglet';
+  src: url('/fonts/Sniglet-ExtraBold.ttf') format('truetype');
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Shojumaru';
+  src: url('/fonts/Shojumaru-Regular.ttf') format('truetype');
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Creepster';
+  src: url('/fonts/Creepster-Regular.ttf') format('truetype');
+  font-display: swap;
+}
 
 @plugin "daisyui" {
 	themes: false;

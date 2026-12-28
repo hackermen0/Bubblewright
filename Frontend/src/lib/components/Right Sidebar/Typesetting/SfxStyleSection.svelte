@@ -2,7 +2,9 @@
 	import Loader2 from '@lucide/svelte/icons/loader-2';
 	import Sparkles from '@lucide/svelte/icons/sparkles';
 	import { Button, editorState, historyManager } from '$lib';
-	import { currentFill, withFill, type SfxFill } from '$lib/sfx/style';
+	import { FOR_SFX } from '$lib/fonts/catalogue';
+	import { currentFill, withCapitals, withFill, type SfxFill } from '$lib/sfx/style';
+	import { fonts } from '$lib/stores/Fonts.svelte';
 	import SfxSwitch from '../SfxSwitch.svelte';
 	import type { SfxStyle } from '$lib/stores/EditorTypes';
 	import type { PageSnapshot } from '$lib/stores/History.svelte';
@@ -11,7 +13,12 @@
 		{ value: 'black', label: 'Black' },
 		{ value: 'dots', label: 'Dots' },
 		{ value: 'grey', label: 'Grey' },
-		{ value: 'white', label: 'White' }
+		{ value: 'white', label: 'White' },
+		{ value: 'clear', label: 'Clear' }
+	];
+	const CAPITALS: { value: NonNullable<SfxStyle['capitals']>; label: string }[] = [
+		{ value: 'all', label: 'All' },
+		{ value: 'first', label: 'First letters' }
 	];
 	const ARRANGEMENTS: { value: NonNullable<SfxStyle['arrange']>; label: string }[] = [
 		{ value: 'auto', label: 'Auto' },
@@ -23,6 +30,9 @@
 	let page = $derived(editorState.activePage);
 	let bubble = $derived(page?.bubbles.find((b) => b.id === editorState.activeBubbleId));
 	let sfx = $derived(bubble?.typeset?.sfx);
+	let sample = $derived(
+		withCapitals(bubble?.en_text?.trim().split(/\s+/)[0] || 'Crash', sfx?.capitals)
+	);
 	let marked = $derived(page?.bubbles.filter((b) => b.is_sfx) ?? []);
 
 	// Taken at the first movement of a slider, so that a whole drag is one undo step.
@@ -45,6 +55,18 @@
 		finish();
 	}
 
+	function useFont(family: string) {
+		if (!page || !bubble?.typeset) return;
+		historyManager.recordState(page.pageId);
+		bubble.typeset.fontFamily = family;
+		editorState.saveTypesetting();
+	}
+
+	function tintName(tint: number): string {
+		const percent = Math.round(100 * Math.abs(tint));
+		return percent ? `${percent}% ${tint > 0 ? 'darker' : 'lighter'}` : 'None';
+	}
+
 	function usePlainText() {
 		if (!page || !bubble?.typeset) return;
 		historyManager.recordState(page.pageId);
@@ -61,16 +83,16 @@
 	apply: (value: number) => Partial<SfxStyle>
 )}
 	<label class="flex flex-col gap-1.5">
-		<span class="flex items-center justify-between text-xs font-semibold text-muted">
+		<span class="text-muted flex items-center justify-between text-xs font-semibold">
 			{label}
 			<span class="text-accent-ink font-bold">{shown}</span>
 		</span>
 		<input
 			type="range"
-			{min}
-			{max}
-			{step}
-			{value}
+			min={min}
+			max={max}
+			step={step}
+			value={value}
 			oninput={(e) => change(apply(Number(e.currentTarget.value)))}
 			onchange={finish}
 			class="accent-accent w-full"
@@ -85,8 +107,8 @@
 	pick: (value: any) => void
 )}
 	<div class="flex flex-col gap-1.5" role="group" aria-label={label}>
-		<span class="text-xs font-semibold text-muted">{label}</span>
-		<div class="border-primary-border flex flex-row rounded-lg border-2 bg-sunken p-0.5">
+		<span class="text-muted text-xs font-semibold">{label}</span>
+		<div class="border-primary-border bg-sunken flex flex-row rounded-lg border-2 p-0.5">
 			{#each options as option (option.value)}
 				<button
 					onclick={() => pick(option.value)}
@@ -106,7 +128,7 @@
 {#if bubble}
 	<div class="flex flex-col gap-3 px-1">
 		<div class="flex items-center justify-between">
-			<p class="text-sm font-semibold text-ink">Sound effect</p>
+			<p class="text-ink text-sm font-semibold">Sound effect</p>
 			<SfxSwitch />
 		</div>
 
@@ -138,9 +160,9 @@
 
 		{#if sfx}
 			{#if !bubble.en_text?.trim()}
-				<p class="text-xs text-warn">Type the English sound above to see it on the page.</p>
+				<p class="text-warn text-xs">Type the English sound above to see it on the page.</p>
 			{:else}
-				<p class="text-xs text-muted">Press Enter in the text above to start a new line.</p>
+				<p class="text-muted text-xs">Press Enter in the text above to start a new line.</p>
 			{/if}
 			{@render choices('Fill', FILLS, currentFill(sfx), (fill) => choose(withFill(sfx, fill)))}
 			{#if sfx.fill === 'tone'}
@@ -154,8 +176,21 @@
 					}))}
 				{/if}
 			{/if}
+			{#if sfx.fill === 'clear'}
+				{@const tint = sfx.tint ?? 0}
+				{@render slider('Tint', tint, [-0.9, 0.9, 0.05], tintName(tint), (v) => ({ tint: v }))}
+				{#if tint > 0}
+					{@render slider(
+						'Dot spacing',
+						sfx.dotPitch,
+						[0, 16, 0.5],
+						sfx.dotPitch ? `${sfx.dotPitch}px` : 'No dots',
+						(v) => ({ dotPitch: v && Math.max(v, 2) })
+					)}
+				{/if}
+			{/if}
 			{#if sfx.fill !== 'solid'}
-				{@render slider('Outline', sfx.outline, [0.5, 12, 0.1], `${sfx.outline}px`, (v) => ({
+				{@render slider('Outline', sfx.outline, [0, 12, 0.1], `${sfx.outline}px`, (v) => ({
 					outline: v
 				}))}
 			{/if}
@@ -166,6 +201,29 @@
 				[0, 1, 0.01],
 				`${Math.round(100 * sfx.roughness)}%`,
 				(v) => ({ roughness: v })
+			)}
+			<div class="flex flex-col gap-1.5" role="group" aria-label="Lettering">
+				<span class="text-muted text-xs font-semibold">Lettering</span>
+				<div class="grid max-h-52 grid-cols-2 gap-1.5 overflow-y-auto pr-1">
+					{#each FOR_SFX.filter((f) => fonts.has(f)) as family (family)}
+						{@const isUsed = bubble.typeset?.fontFamily === family}
+						<button
+							onclick={() => useFont(family)}
+							aria-pressed={isUsed}
+							title={family}
+							aria-label={family}
+							style="font-family: '{family}'"
+							class="h-10 truncate rounded-md border-2 px-2 text-xl leading-none transition-colors {isUsed
+								? 'border-accent bg-accent text-on-accent'
+								: 'border-primary-border bg-surface text-ink hover:bg-well'}"
+						>
+							{sample}
+						</button>
+					{/each}
+				</div>
+			</div>
+			{@render choices('Capitals', CAPITALS, sfx.capitals ?? 'all', (capitals) =>
+				choose({ capitals })
 			)}
 			{@render choices('Direction', ARRANGEMENTS, sfx.arrange ?? 'auto', (arrange) =>
 				choose({ arrange })
@@ -194,7 +252,11 @@
 				`${Math.round(100 * (sfx.curve ?? 0))}%`,
 				(v) => ({ curve: v })
 			)}
-			<Button variant="outline" class="border-primary-border w-full border-2" onclick={usePlainText}>
+			<Button
+				variant="outline"
+				class="border-primary-border w-full border-2"
+				onclick={usePlainText}
+			>
 				Use plain text instead
 			</Button>
 		{/if}
