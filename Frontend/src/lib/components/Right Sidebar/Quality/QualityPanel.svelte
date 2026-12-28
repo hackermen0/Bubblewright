@@ -4,6 +4,7 @@
 	import Download from '@lucide/svelte/icons/download';
 	import { editorState, Button } from '$lib';
 	import { Separator } from 'bits-ui';
+	import { toasts } from '$lib/stores/Toasts.svelte';
 
 	let bubbles = $derived(editorState.activePage?.bubbles || []);
 
@@ -11,7 +12,7 @@
 
 	async function handleExport() {
 		if (!editorState.exportHandler) {
-			alert('Export functionality is not ready yet. Please ensure the canvas has loaded the page.');
+			toasts.info('The page is still loading. Try again in a moment.');
 			return;
 		}
 		isExporting = true;
@@ -19,7 +20,7 @@
 			await editorState.exportHandler();
 		} catch (error) {
 			console.error('Export failed:', error);
-			alert('Failed to export: ' + (error instanceof Error ? error.message : String(error)));
+			toasts.error('The page could not be exported. Check that the server is running, then try again.');
 		} finally {
 			isExporting = false;
 		}

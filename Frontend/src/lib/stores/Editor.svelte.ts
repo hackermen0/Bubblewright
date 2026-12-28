@@ -29,6 +29,8 @@ import {
 } from './EditorApi';
 import { addPoint, removePoint } from '$lib/export/outline';
 import { matchedTypeset } from '$lib/sfx/style';
+import { save } from './saving';
+import { toasts } from './Toasts.svelte';
 
 class EditorState {
     activeSession = $state('detection');
@@ -209,12 +211,9 @@ class EditorState {
         this.pages = newPages;
 
         if (this.workspaceId) {
-            try {
-                const newOrderIds = this.pages.map(p => p.pageId);
-                await apiReorderPages(this.workspaceId, newOrderIds);
-            } catch (err) {
-                console.error("Failed to save new page order to server:", err);
-            }
+            const workspaceId = this.workspaceId;
+            const newOrderIds = this.pages.map(p => p.pageId);
+            await save(`the page order of ${workspaceId}`, () => apiReorderPages(workspaceId, newOrderIds));
         }
     }
 
@@ -241,7 +240,7 @@ class EditorState {
             }
         } catch (error) {
             console.error("Delete page failed:", error);
-            alert("Failed to delete page. Is your FastAPI server running?");
+            toasts.error("The page was not deleted. Check that the server is running, then try again.");
         }
     }
 
@@ -291,7 +290,7 @@ class EditorState {
             return added.length;
         } catch (error) {
             console.error("Detection failed:", error);
-            alert(error instanceof ModelsNotReady ? error.message : "Failed to run AI detection. Is your FastAPI server running?");
+            this.sayFailed(error, "The detection did not work.");
             return null;
         } finally {
             this.isProcessing = false;
@@ -337,7 +336,7 @@ class EditorState {
             return true;
         } catch (error) {
             console.error("Manga OCR failed:", error);
-            alert(error instanceof ModelsNotReady ? error.message : "Failed to run Manga OCR. Is your FastAPI server running?");
+            this.sayFailed(error, "The Japanese could not be read.");
             return false;
         } finally {
             this.isOcrProcessing = false;
@@ -372,16 +371,31 @@ class EditorState {
             );
             if (data.status === 'success') {
                 page.bubbles = data.bubbles;
-                return (data.translated ?? 0) + (data.free ?? 0);
+                const count = (data.translated ?? 0) + (data.free ?? 0);
+                if (count > 0 && page !== this.activePage) this.sayTranslated(page);
+                return count;
             }
         } catch (error) {
             console.error("Translation failed:", error);
-            alert(`Translation failed: ${error instanceof Error ? error.message : 'Unknown error'}`);
+            toasts.error(`The translation failed: ${error instanceof Error ? error.message : 'Unknown error'}`);
         } finally {
             this.isTranslating = false;
             this.translationWait = null;
         }
         return null;
+    }
+
+    private sayFailed(error: unknown, what: string) {
+        if (error instanceof ModelsNotReady && error.message) toasts.info(error.message);
+        else toasts.error(`${what} Check that the server is running, then try again.`);
+    }
+
+    /** For a page that the user has left in the meantime. */
+    private sayTranslated(page: MangaPage) {
+        const isHere = this.pages.includes(page);
+        toasts.success(`${page.originalFilename} is translated.`, {
+            action: isHere ? { label: 'Show page', run: () => this.setActivePage(page.pageId) } : undefined
+        });
     }
 
     /** Gives up on the running translation, or gets it at full price instead of waiting. */
@@ -393,27 +407,25 @@ class EditorState {
             if (how === 'full-price' && this.translationWait) this.translationWait.halfPrice = false;
         } catch (error) {
             console.error('Could not end the wait for a translation:', error);
-            alert('That did not reach the server. Is it still running?');
+            toasts.error('That did not reach the server. Check that the server is running, then try again.');
         }
     }
 
     async saveBubbles(deleted?: Point[]) {
-        if (!this.workspaceId || !this.activePageId || !this.activePage) return;
-        try {
-            this.activePage.detected = true;
-            await apiSaveBubbles(this.workspaceId, this.activePageId, this.activePage.bubbles, deleted);
-        } catch (e) {
-            console.error("Failed to save bubble layout to server", e);
-        }
+        const [workspaceId, page] = [this.workspaceId, this.activePage];
+        if (!workspaceId || !page) return;
+        page.detected = true;
+        // A deletion that could not be saved must not be forgotten when the page is saved later
+        const what = `the bubbles of ${workspaceId}/${page.pageId}` + (deleted ? JSON.stringify(deleted) : '');
+        await save(what, () => apiSaveBubbles(workspaceId, page.pageId, page.bubbles, deleted));
     }
 
     async saveRedrawingStrokes() {
-        if (!this.workspaceId || !this.activePageId || !this.activePage) return;
-        try {
-            await apiSaveRedrawingStrokes(this.workspaceId, this.activePageId, this.activePage.redrawingStrokes);
-        } catch (e) {
-            console.error("Failed to save redrawing strokes to server", e);
-        }
+        const [workspaceId, page] = [this.workspaceId, this.activePage];
+        if (!workspaceId || !page) return;
+        await save(`the strokes of ${workspaceId}/${page.pageId}`, () =>
+            apiSaveRedrawingStrokes(workspaceId, page.pageId, page.redrawingStrokes)
+        );
     }
 
     async runInpainting(borderErosion: number = 2) {
@@ -431,7 +443,7 @@ class EditorState {
             }
         } catch (error) {
             console.error("Inpainting failed:", error);
-            alert(error instanceof ModelsNotReady ? error.message : "Failed to run inpainting. Is your FastAPI server running?");
+            this.sayFailed(error, "The bubbles were not cleared.");
         } finally {
             this.isProcessing = false;
         }
@@ -452,12 +464,12 @@ class EditorState {
                 // Found by the server when the page had no sound effects marked yet.
                 page.bubbles.push(...(data.found_sfx ?? []));
                 if (!page.bubbles.some((b) => b.is_sfx)) {
-                    alert("No sound effects were found on this page. To clear some anyway, draw around it with the SFX / Text pen in the Detection tab, then use Auto Clear SFX again.");
+                    toasts.info("No sound effects were found on this page. To clear one anyway, draw around it with the SFX / Text pen in the Detection tab, then use Auto Clear SFX again.");
                 }
             }
         } catch (error) {
             console.error("SFX Inpainting failed:", error);
-            alert(error instanceof ModelsNotReady ? error.message : "Failed to run SFX inpainting. Is your FastAPI server running?");
+            this.sayFailed(error, "The sound effects were not cleared.");
         } finally {
             this.isProcessing = false;
         }
@@ -497,7 +509,7 @@ class EditorState {
             await apiSaveTypesetting(workspaceId, page.pageId, page.bubbles);
         } catch (error) {
             console.error("Matching sound effects failed:", error);
-            alert("Failed to match the sound effects. Is your FastAPI server running?");
+            toasts.error("The sound effects could not be matched. Check that the server is running, then try again.");
         } finally {
             this.isMatchingSfx = false;
         }
@@ -534,12 +546,11 @@ class EditorState {
     }
 
     async saveTypesetting() {
-        if (!this.workspaceId || !this.activePageId || !this.activePage) return;
-        try {
-            await apiSaveTypesetting(this.workspaceId, this.activePageId, this.activePage.bubbles);
-        } catch (e) {
-            console.error("Failed to save typesetting data to server", e);
-        }
+        const [workspaceId, page] = [this.workspaceId, this.activePage];
+        if (!workspaceId || !page) return;
+        await save(`the lettering of ${workspaceId}/${page.pageId}`, () =>
+            apiSaveTypesetting(workspaceId, page.pageId, page.bubbles)
+        );
     }
 }
 

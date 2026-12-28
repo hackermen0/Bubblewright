@@ -9,6 +9,7 @@
 		keepChanges,
 		type StrokeSources
 	} from '$lib/export/strokes';
+	import { toasts } from '$lib/stores/Toasts.svelte';
 
 	let { intrinsicWidth, intrinsicHeight } = $props<{
 		intrinsicWidth: number;
@@ -84,7 +85,10 @@
 					cleanCanvas: cleanCtx.canvas
 				};
 			})
-			.catch((err) => console.error('Failed to load the page for redrawing:', err));
+			.catch((err) => {
+				console.error('Failed to load the page for redrawing:', err);
+				if (current) toasts.error('The page could not be loaded for redrawing. Check that the server is running, then open the page again.');
+			});
 		return () => (current = false);
 	});
 

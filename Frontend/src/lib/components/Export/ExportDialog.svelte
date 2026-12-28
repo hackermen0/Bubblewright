@@ -6,6 +6,7 @@
 	import { editableFonts } from '$lib/export/pageFonts';
 	import type { PsdOptions } from '$lib/export/psdLayouts';
 	import type { MangaPage } from '$lib/stores/EditorTypes';
+	import { toasts } from '$lib/stores/Toasts.svelte';
 	import Modal from '../Library/Modal.svelte';
 	import ProgressBar from '$lib/components/ui/ProgressBar.svelte';
 
@@ -96,7 +97,12 @@
 				}
 			);
 			if (missed.length) failed = missed;
-			else if (!stop.signal.aborted) onclose();
+			else if (!stop.signal.aborted) {
+				toasts.success(
+					pages.length === 1 ? 'The page is exported.' : `All ${pages.length} pages are exported.`
+				);
+				onclose();
+			}
 		} finally {
 			working = null;
 		}

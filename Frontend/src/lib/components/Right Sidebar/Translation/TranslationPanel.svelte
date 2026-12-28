@@ -13,6 +13,7 @@
 	import ScanText from '@lucide/svelte/icons/scan-text';
 	import { Button, editorState, historyManager, layers } from '$lib';
 	import { Separator } from 'bits-ui';
+	import { ask } from '$lib/stores/Question.svelte';
 
 	let bubbles = $derived(editorState.activePage?.bubbles || []);
 	let totalBubbles = $derived(bubbles.length);
@@ -95,21 +96,27 @@
 	}
 
 	async function handleReadAgain() {
-		if (confirm('Read all Japanese on this page again? It is free, but replaces what you corrected.')) {
-			note = null;
-			await editorState.runOcr(editorState.activePage, { again: true });
-		}
+		const page = editorState.activePage;
+		const isSure = await ask({
+			title: 'Read all Japanese again?',
+			text: 'It is free, but replaces what you corrected on this page.',
+			action: 'Read all again'
+		});
+		if (!isSure) return;
+		note = null;
+		await editorState.runOcr(page, { again: true });
 	}
 
 	async function handleTranslateAgain() {
-		if (
-			confirm(
-				'Translate the whole page again? This uses tokens and replaces the English, including your own changes.'
-			)
-		) {
-			note = null;
-			await editorState.runTranslation(editorState.activePage, { again: true });
-		}
+		const page = editorState.activePage;
+		const isSure = await ask({
+			title: 'Translate the whole page again?',
+			text: 'This uses tokens and replaces the English, including your own changes.',
+			action: 'Translate all again'
+		});
+		if (!isSure) return;
+		note = null;
+		await editorState.runTranslation(page, { again: true });
 	}
 
 	async function handleDetectClick() {

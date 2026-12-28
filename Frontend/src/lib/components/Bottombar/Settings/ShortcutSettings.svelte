@@ -13,6 +13,7 @@
 		SHORTCUT_GROUPS,
 		type ShortcutId
 	} from '$lib/shortcuts/keys';
+	import { ask } from '$lib/stores/Question.svelte';
 	import { shortcuts } from '$lib/stores/Shortcuts.svelte';
 
 	let { open = $bindable(false) }: { open?: boolean } = $props();
@@ -75,8 +76,13 @@
 		}
 	}
 
-	function reset() {
-		if (!confirm('Set all shortcuts back to how they came with Bubblewright?')) return;
+	async function reset() {
+		const isSure = await ask({
+			title: 'Reset all shortcuts?',
+			text: 'This sets them back to how they came with Bubblewright. Export yours first if you want to keep them.',
+			action: 'Reset all'
+		});
+		if (!isSure) return;
 		shortcuts.reset();
 		note = null;
 	}

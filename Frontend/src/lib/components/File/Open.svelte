@@ -18,6 +18,7 @@
 		apiLoadWorkspace,
 		type SeriesMetadata
 	} from '$lib/stores/EditorApi';
+	import { toasts } from '$lib/stores/Toasts.svelte';
 	import { ACCEPTED_IMAGE_TYPES } from './images';
 	import { count } from '$lib/components/Library/editedAgo';
 	import NewChapterDialog from '$lib/components/Library/NewChapterDialog.svelte';
@@ -46,6 +47,8 @@
 			series = await apiListSeries();
 		} catch (err) {
 			console.error('Failed to fetch the series:', err);
+			dropdownOpen = false;
+			toasts.error('Your chapters could not be loaded. Check that the server is running, then try again.');
 		} finally {
 			isLoading = false;
 		}
@@ -73,7 +76,9 @@
 			editorState.initWorkspace(await apiLoadWorkspace(workspaceId));
 		} catch (error) {
 			console.error('Failed to load chapter:', error);
-			alert('That chapter could not be opened. Is the server running?');
+			toasts.error('That chapter could not be opened. Check that the server is running, then try again.', {
+				action: { label: 'Try again', run: () => openChapter(workspaceId) }
+			});
 		}
 	}
 

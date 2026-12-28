@@ -4,9 +4,11 @@
 	import { editorState } from '$lib';
 	import { shortcuts } from '$lib/stores/Shortcuts.svelte';
 	import { onMount } from 'svelte';
+	import { toasts } from '$lib/stores/Toasts.svelte';
 
+	onMount(openLastChapter);
 
-	onMount(async () => {
+	async function openLastChapter() {
 		if (editorState.workspaceId) return;
 
 		const savedWorkspaceId = localStorage.getItem('active_manga_workspace_id');
@@ -17,7 +19,11 @@
 		try {
 			const response = await fetch(`${BACKEND_URL}/api/workspace/${savedWorkspaceId}`);
 			if (!response.ok) {
-				if (response.status === 404) localStorage.removeItem('active_manga_workspace_id');
+				if (response.status === 404) {
+					localStorage.removeItem('active_manga_workspace_id');
+					toasts.info('The chapter you had open last is no longer there.');
+					return;
+				}
 				throw new Error("Could not find saved workspace on server.");
 			}
 
@@ -27,8 +33,11 @@
 			}
 		} catch (err) {
 			console.error("Failed to automatically rehydrate layout workspace state:", err);
+			toasts.error('Your last chapter could not be opened. Check that the server is running, then try again.', {
+				action: { label: 'Try again', run: openLastChapter }
+			});
 		}
-	});
+	}
 
 	function handleKeyDown(e: KeyboardEvent) {
 		const isUndo = shortcuts.matches(e, 'everywhere.undo');

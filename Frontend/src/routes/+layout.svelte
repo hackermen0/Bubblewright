@@ -5,6 +5,8 @@
 	import { modelSetup } from '$lib/stores/ModelSetup.svelte';
 	import SetupScreen from '$lib/components/Setup/SetupScreen.svelte';
 	import SetupNote from '$lib/components/Setup/SetupNote.svelte';
+	import QuestionDialog from '$lib/components/ui/QuestionDialog.svelte';
+	import Toaster from '$lib/components/ui/Toaster.svelte';
 
 	let { children } = $props();
 
@@ -22,3 +24,7 @@
 		<SetupNote />
 	{/if}
 {/if}
+
+<!-- Used from everywhere through `toasts` and `ask`. -->
+<QuestionDialog />
+<Toaster />

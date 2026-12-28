@@ -6,6 +6,7 @@
 	import { Button, editorState } from '$lib';
 	import type { Detection } from '$lib/stores/EditorApi';
 	import { Separator } from 'bits-ui';
+	import { ask } from '$lib/stores/Question.svelte';
 	import SfxSwitch from '../SfxSwitch.svelte';
 
 	let bubbles = $derived(editorState.activePage?.bubbles || []);
@@ -33,14 +34,13 @@
 		};
 	}
 
-	function reset() {
-		if (
-			confirm(
-				'Replace everything on this page with a fresh detection? This removes your own shapes and the text and lettering in them. You can undo it.'
-			)
-		) {
-			run('reset');
-		}
+	async function reset() {
+		const isSure = await ask({
+			title: 'Detect everything again?',
+			text: 'This replaces everything on this page, also your own shapes and the text and lettering in them. You can undo it.',
+			action: 'Replace everything'
+		});
+		if (isSure) run('reset');
 	}
 </script>
 

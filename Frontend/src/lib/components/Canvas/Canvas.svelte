@@ -150,19 +150,13 @@
 	async function exportCompositedPage() {
 		const activePage = editorState.activePage;
 		if (!activePage) return;
-
-		try {
-			await exportComparison(
-				editorState.workspaceId,
-				activePage,
-				editorState.qcMode === 'onion'
-					? { mode: 'onion', blendPercent: editorState.qcBlendValue }
-					: { mode: 'split', splitPercent: editorState.qcSplitPercentage }
-			);
-		} catch (error) {
-			console.error('Single page export failed:', error);
-			alert('Export failed: ' + error);
-		}
+		await exportComparison(
+			editorState.workspaceId,
+			activePage,
+			editorState.qcMode === 'onion'
+				? { mode: 'onion', blendPercent: editorState.qcBlendValue }
+				: { mode: 'split', splitPercent: editorState.qcSplitPercentage }
+		);
 	}
 
 	$effect(() => {

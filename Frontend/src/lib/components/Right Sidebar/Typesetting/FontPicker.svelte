@@ -5,6 +5,7 @@
 	import TriangleAlert from '@lucide/svelte/icons/triangle-alert';
 	import { INCLUDED, infoOf } from '$lib/fonts/catalogue';
 	import { fonts } from '$lib/stores/Fonts.svelte';
+	import { ask } from '$lib/stores/Question.svelte';
 	import Button from '$lib/components/ui/Button.svelte';
 
 	let { value, onchange }: { value: string; onchange: (family: string) => void } = $props();
@@ -37,13 +38,18 @@
 	}
 
 	async function remove() {
-		const question = `Remove ${value} from Bubblewright? Text set in it will be shown in another font until you add it again. Your own copy of the file is not touched.`;
-		if (!confirm(question)) return;
+		const family = value; // another bubble may be selected by the time of the answer
+		const isSure = await ask({
+			title: `Remove ${family}?`,
+			text: 'Text set in it will be shown in another font until you add it again. Your own copy of the file is not touched.',
+			action: 'Remove font'
+		});
+		if (!isSure) return;
 		added = problems = [];
 		try {
-			await fonts.remove(value);
+			await fonts.remove(family);
 		} catch {
-			problems = [`${value} could not be removed. Is the server running?`];
+			problems = [`${family} could not be removed. Is the server running?`];
 		}
 	}
 

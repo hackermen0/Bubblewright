@@ -3,6 +3,8 @@ import { apiFindPanels, apiSaveLayers } from './EditorApi';
 import { editorState } from './Editor.svelte';
 import { historyManager } from './History.svelte';
 import type { MangaBubble, MangaPage, Point } from './EditorTypes';
+import { save } from './saving';
+import { toasts } from './Toasts.svelte';
 import { crosses, cutPanel, insertPanel } from '$lib/layers/panels';
 import {
 	byKey,
@@ -148,7 +150,7 @@ class Layers {
 		} catch (error) {
 			console.error('Could not find the panels:', error);
 			this.failed.add(page);
-			if (again) alert('The panels could not be found. Is your FastAPI server running?');
+			if (again) toasts.error('The panels could not be found. Check that the server is running, then try again.');
 		} finally {
 			this.isFinding = false;
 			this.finding = null;
@@ -156,12 +158,9 @@ class Layers {
 	}
 
 	async save(page: MangaPage | undefined = editorState.activePage) {
-		if (!editorState.workspaceId || !page) return;
-		try {
-			await apiSaveLayers(editorState.workspaceId, page);
-		} catch (error) {
-			console.error('Failed to save the layers:', error);
-		}
+		const workspaceId = editorState.workspaceId;
+		if (!workspaceId || !page) return;
+		await save(`the layers of ${workspaceId}/${page.pageId}`, () => apiSaveLayers(workspaceId, page));
 	}
 }
 

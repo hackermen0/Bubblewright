@@ -5,6 +5,7 @@
     import type { UniqueIdentifier } from "@dnd-kit-svelte/core";
     import type { MangaPage } from '$lib/stores/Editor.svelte';
     import { editorState } from '$lib/stores/Editor.svelte';
+    import { ask } from '$lib/stores/Question.svelte';
 
     let { page, isActivePage, onclick } = $props<{ 
         page: MangaPage, 
@@ -24,6 +25,16 @@
             zIndex: isDragging.current ? 1 : undefined
         })
     );
+
+    async function deletePage() {
+        const isSure = await ask({
+            title: `Delete ${page.originalFilename}?`,
+            text: 'This deletes the page from this chapter, with its translation, lettering and redrawing.',
+            action: 'Delete page',
+            isDangerous: true
+        });
+        if (isSure) await editorState.deletePage(page.pageId);
+    }
 </script>
 
 <div 
@@ -58,9 +69,7 @@
         class="absolute top-1.5 right-1.5 z-20 p-1 rounded-full bg-red-600 hover:bg-red-700 text-white shadow-md opacity-0 group-hover:opacity-100 transition-opacity duration-150 hover:scale-110 cursor-pointer"
         onclick={(e) => {
             e.stopPropagation();
-            if (confirm("Are you sure you want to delete this page? This cannot be undone.")) {
-                editorState.deletePage(page.pageId);
-            }
+            deletePage();
         }}
         title="Delete page"
         aria-label="Delete page"
