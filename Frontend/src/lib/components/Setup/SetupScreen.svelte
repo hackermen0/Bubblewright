@@ -10,7 +10,9 @@
 	<header
 		class="border-primary-border bg-background-light flex h-[54px] flex-none items-center border-b-2 px-6"
 	>
-		<h1 class="text-primary text-base font-semibold">Bubblewright</h1>
+		<h1 class="text-primary flex items-center gap-2.5 text-base font-semibold">
+			<img src="/favicon.png" alt="" class="h-7 w-7" />Bubblewright
+		</h1>
 	</header>
 
 	<main class="flex flex-1 overflow-y-auto bg-well px-6 py-8 shadow-inner">

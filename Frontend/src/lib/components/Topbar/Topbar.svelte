@@ -92,7 +92,7 @@
 						: `${editorState.series?.name}: ${editorState.workspaceName}`}
 				</a>
 			{/if}
-			<a href="/" title="Back to the start screen" class="text-sm font-medium text-strong hover:underline">Bubblewright</a>
+			<a href="/" title="Back to the start screen" class="flex items-center gap-2 text-sm font-medium text-strong hover:underline"><img src="/favicon.png" alt="" class="h-6 w-6" />Bubblewright</a>
 		</div>
 	</div>
 </div>

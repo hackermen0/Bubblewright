@@ -19,6 +19,12 @@ ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0
 AppMutex={#Name}.Running
 SetupIconFile=icon.ico
+WizardSmallImageFile=icon.png
+WizardSmallImageFileDynamicDark=icon.png
+WizardImageFile=wizard.png
+WizardImageFileDynamicDark=wizard.png
+; It says how much is downloaded later.
+DisableWelcomePage=no
 UninstallDisplayName={#Name}
 UninstallDisplayIcon={app}\Bubblewright.exe
 WizardStyle=modern dynamic

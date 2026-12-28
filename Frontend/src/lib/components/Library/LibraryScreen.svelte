@@ -46,7 +46,9 @@
 	<header
 		class="border-primary-border bg-background-light flex h-[54px] flex-none items-center border-b-2 px-6"
 	>
-		<a href="/" class="text-primary text-base font-semibold">Bubblewright</a>
+		<a href="/" class="text-primary flex items-center gap-2.5 text-base font-semibold">
+			<img src="/favicon.png" alt="" class="h-7 w-7" />Bubblewright
+		</a>
 	</header>
 
 	<main class="bg-well flex-1 overflow-y-auto shadow-inner">

@@ -1,3 +1,5 @@
+<img src="desktop/icon.png" alt="" width="96">
+
 # Bubblewright
 
 [![CI](https://github.com/hackermen0/Bubblewright/actions/workflows/ci.yml/badge.svg)](https://github.com/hackermen0/Bubblewright/actions/workflows/ci.yml)
