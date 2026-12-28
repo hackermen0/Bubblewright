@@ -1,6 +1,7 @@
 <script lang="ts">
 	import Check from '@lucide/svelte/icons/check';
 	import { Button } from '$lib';
+	import ProgressBar from '$lib/components/ui/ProgressBar.svelte';
 	import { megabytes, modelSetup, timeLeft } from '$lib/stores/ModelSetup.svelte';
 
 	const failed = $derived(modelSetup.status?.state === 'failed');
@@ -23,20 +24,7 @@
 				this once.
 			</p>
 
-			<div
-				role="progressbar"
-				aria-label="Download"
-				aria-valuemin={0}
-				aria-valuemax={100}
-				aria-valuenow={modelSetup.percent}
-				class="mt-8 h-3 overflow-hidden rounded-full bg-control-strong"
-			>
-				<div
-					class="h-full rounded-full transition-[width] duration-700 ease-out motion-reduce:transition-none
-					{failed ? 'bg-line-heavy' : 'bg-primary'}"
-					style:width="{modelSetup.percent}%"
-				></div>
-			</div>
+			<ProgressBar class="mt-8 h-3" label="Download" value={modelSetup.percent} hasStopped={failed} />
 			<div class="mt-2 flex justify-between text-sm text-soft tabular-nums">
 				<span>
 					<span class="text-primary font-semibold">{modelSetup.percent}%</span>

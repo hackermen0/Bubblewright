@@ -8,7 +8,7 @@
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
 	import Users from '@lucide/svelte/icons/users';
-	import Loader2 from '@lucide/svelte/icons/loader-2';
+	import Loader from '$lib/components/ui/Loader.svelte';
 	import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
 	import ScanText from '@lucide/svelte/icons/scan-text';
 	import { Button, editorState, historyManager, layers } from '$lib';
@@ -170,7 +170,7 @@
 			disabled={editorState.isProcessing}
 		>
 			{#if editorState.isProcessing}
-				<Loader2 class="h-4 w-4 animate-spin" />
+				<Loader />
 				Detecting...
 			{:else}
 				<ScanText class="h-4 w-4" />
@@ -217,10 +217,10 @@
 					disabled={isBusy || totalBubbles === 0}
 				>
 					{#if editorState.isOcrProcessing}
-						<Loader2 class="text-accent-ink h-4 w-4 animate-spin" />
+						<Loader />
 						<p class="text-accent-ink">Reading...</p>
 					{:else if editorState.isTranslating}
-						<Loader2 class="text-accent-ink h-4 w-4 animate-spin" />
+						<Loader />
 						<p class="text-accent-ink">Translating...</p>
 					{:else}
 						<Languages class="h-4 w-4" />

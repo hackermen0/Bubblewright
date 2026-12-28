@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import Loader2 from '@lucide/svelte/icons/loader-2';
+	import Loader from '$lib/components/ui/Loader.svelte';
 	import { Button } from '$lib';
 
 	interface Props {
@@ -97,7 +97,7 @@
 					type="submit"
 					disabled={!isReady || isWorking}
 				>
-					{#if isWorking}<Loader2 class="animate-spin" />{/if}
+					{#if isWorking}<Loader />{/if}
 					{action}
 				</Button>
 			</div>

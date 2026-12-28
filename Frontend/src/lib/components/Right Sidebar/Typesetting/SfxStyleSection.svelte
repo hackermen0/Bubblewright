@@ -1,5 +1,5 @@
 <script lang="ts">
-	import Loader2 from '@lucide/svelte/icons/loader-2';
+	import Loader from '$lib/components/ui/Loader.svelte';
 	import Sparkles from '@lucide/svelte/icons/sparkles';
 	import { Button, editorState, historyManager } from '$lib';
 	import { FOR_SFX } from '$lib/fonts/catalogue';
@@ -139,7 +139,7 @@
 				disabled={editorState.isMatchingSfx}
 			>
 				{#if editorState.isMatchingSfx}
-					<Loader2 class="h-4 w-4 animate-spin" />
+					<Loader />
 					Matching...
 				{:else}
 					<Sparkles class="h-4 w-4" />

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import Button from './Button.svelte';
+	import Loader from './Loader.svelte';
 
 	interface Props {
 		/** When the wait began, in milliseconds. */
@@ -36,7 +37,8 @@
 
 <div class="border-line-soft bg-sunken text-ink flex flex-col gap-3 rounded-lg border p-3 text-sm">
 	<div class="flex justify-between gap-3">
-		<p role="status">
+		<Loader class="-my-0.5" />
+		<p role="status" class="flex-1">
 			{halfPrice ? "Waiting for Google's half-price queue" : 'Waiting for Gemini'}
 			{@render children?.()}
 		</p>

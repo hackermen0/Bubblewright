@@ -27,6 +27,7 @@ Bubblewright turns a raw manga page into a typeset English one. It finds the spe
 - **Series manager.** A map of the characters with faces from the manga and how they are related, plus terms, running jokes, notes and chapter summaries. It also shows exactly what is sent to Gemini for a page, and can change a name on every translated page for free. **Fill in from a chapter** lets Gemini suggest all of it except the faces from the text of a chapter, and you choose what to keep.
 - **Typesetting.** Text is sized to fit each bubble, with 18 free fonts or your own, vertical text, outlines, and dragging to reposition. Sound effects can be lettered in the style of the original: its fill, outline, tilt and shape are measured from the page, and a font is chosen to match. Letters can also be see-through, so that the art shows inside them.
 - **Layers.** Every page is a tree of its panels, the bubbles and sound effects in them, the redrawing, the cleaned page and the original. Panels are found by themselves and can be redrawn. Any layer can be hidden, locked, renamed and moved.
+- **Keyboard shortcuts.** Every tool has a key, shown when you point at its button. Change them under **Settings > Shortcuts**, and export them to use them on another computer.
 - **Checking and export.** Compare with the original by split screen or onion skin. Export a page or the whole chapter as finished pages, cleaned pages, lettering on its own, or layered Photoshop files.
 
 ## Photoshop export

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import ScanText from '@lucide/svelte/icons/scan-text';
-	import Loader2 from '@lucide/svelte/icons/loader-2';
+	import Loader from '$lib/components/ui/Loader.svelte';
 	import Sparkles from '@lucide/svelte/icons/sparkles';
 	import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
 	import { Button, editorState } from '$lib';
@@ -60,7 +60,7 @@
 				disabled={editorState.isProcessing}
 			>
 				{#if running === 'bubbles'}
-					<Loader2 class="h-4 w-4 animate-spin" />
+					<Loader />
 					Detecting Speech Bubbles...
 				{:else}
 					Run AI Bubble Detection
@@ -74,7 +74,7 @@
 				disabled={editorState.isProcessing}
 			>
 				{#if running === 'sfx'}
-					<Loader2 class="h-4 w-4 animate-spin" />
+					<Loader />
 					Detecting SFX...
 				{:else}
 					<Sparkles class="h-4 w-4" />
@@ -98,7 +98,7 @@
 					disabled={editorState.isProcessing}
 				>
 					{#if running === 'reset'}
-						<Loader2 class="animate-spin" />Resetting...
+						<Loader />Resetting...
 					{:else}
 						<RotateCcw />Reset to AI Detection
 					{/if}

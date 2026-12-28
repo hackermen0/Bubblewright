@@ -7,12 +7,14 @@
     import { capitalize } from "$lib/utils";
     import { Appearance, Theme } from "$lib/enums/Theme";
     import LetteringSettings from "./LetteringSettings.svelte";
+    import ShortcutSettings from "./ShortcutSettings.svelte";
     import TranslationSettings from "./TranslationSettings.svelte";
     import TranslationUsage from "./TranslationUsage.svelte";
 
     let menuOpen = $state(false);
     let translationOpen = $state(false);
     let usageOpen = $state(false);
+    let shortcutsOpen = $state(false);
 
     let themes = [
         {name: "purple", color: "bg-accent-purple"},
@@ -38,6 +40,7 @@
 <!-- Outside the menu, which goes away when a window opens. -->
 <TranslationSettings bind:open={translationOpen} />
 <TranslationUsage bind:open={usageOpen} />
+<ShortcutSettings bind:open={shortcutsOpen} />
 <div>
     <Popover.Root bind:open={menuOpen}>
 			<Popover.Trigger>
@@ -83,6 +86,21 @@
                         <div class="flex flex-col gap-2 w-full">
                             <span class="font-semibold">Lettering</span>
                             <LetteringSettings />
+                        </div>
+                        <Separator.Root orientation={"horizontal"} class="w-full h-[2px] shrink-0 bg-control"/>
+                        <div class="flex flex-col gap-2 w-full">
+                            <span class="font-semibold">Keyboard</span>
+                            <Button
+                                class="flex flex-row justify-between w-full m-0"
+                                variant={"ghost"}
+                                onclick={() => {
+                                    menuOpen = false;
+                                    shortcutsOpen = true;
+                                }}
+                            >
+                                <span>Shortcuts</span>
+                                <ChevronRight/>
+                            </Button>
                         </div>
                         <Separator.Root orientation={"horizontal"} class="w-full h-[2px] shrink-0 bg-control"/>
                         <div class="flex flex-col gap-2 w-full">

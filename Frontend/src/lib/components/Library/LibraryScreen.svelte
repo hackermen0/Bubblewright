@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { onMount } from 'svelte';
-	import Loader2 from '@lucide/svelte/icons/loader-2';
+	import Loader from '$lib/components/ui/Loader.svelte';
 	import { BACKEND_URL } from '$lib/config';
 	import { apiListSeries, type SeriesMetadata } from '$lib/stores/EditorApi';
 	import Settings from '$lib/components/Bottombar/Settings/Settings.svelte';
@@ -57,7 +57,7 @@
 				role="status"
 				class="text-soft flex h-full flex-col items-center justify-center gap-3 px-6 text-center text-sm"
 			>
-				<Loader2 class="text-primary h-6 w-6 animate-spin" />
+				<Loader class="size-16" />
 				{#if failedAttempts < ATTEMPTS_BEFORE_WARNING}
 					<p>
 						{failedAttempts === 0 ? 'Loading your series...' : 'Waiting for the server to start...'}

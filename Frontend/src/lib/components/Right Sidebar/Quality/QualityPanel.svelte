@@ -1,6 +1,6 @@
 <script lang="ts">
 	import CheckCircle from '@lucide/svelte/icons/check-circle';
-	import Loader2 from '@lucide/svelte/icons/loader-2';
+	import Loader from '$lib/components/ui/Loader.svelte';
 	import Download from '@lucide/svelte/icons/download';
 	import { editorState, Button } from '$lib';
 	import { Separator } from 'bits-ui';
@@ -181,7 +181,7 @@
 				disabled={isExporting}
 			>
 				{#if isExporting}
-					<Loader2 class="h-4 w-4 animate-spin shrink-0" />
+					<Loader />
 					Exporting...
 				{:else}
 					<Download class="h-4 w-4 shrink-0" />

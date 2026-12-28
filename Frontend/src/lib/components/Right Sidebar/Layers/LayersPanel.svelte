@@ -1,7 +1,7 @@
 <script lang="ts">
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
 	import LayersIcon from '@lucide/svelte/icons/layers';
-	import Loader2 from '@lucide/svelte/icons/loader-2';
+	import Loader from '$lib/components/ui/Loader.svelte';
 	import PanelsTopLeft from '@lucide/svelte/icons/panels-top-left';
 	import { onMount, untrack } from 'svelte';
 	import { Button, editorState, layers } from '$lib';
@@ -89,7 +89,7 @@
 			</ul>
 			{#if layers.isFinding}
 				<p role="status" class="text-muted flex items-center gap-2 px-1 text-xs">
-					<Loader2 class="h-3.5 w-3.5 animate-spin" />Finding the panels...
+					<Loader />Finding the panels...
 				</p>
 			{:else if !page.detected}
 				<p class="text-muted px-1 text-xs">

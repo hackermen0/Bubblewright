@@ -6,6 +6,7 @@ import { drawPageLayers, type DrawnPage } from './pageLayers';
 import type { PsdOptions } from './psdLayouts';
 import { pageToPsd } from './psd';
 import { pictureOf, renderComparison, type CompareView, type PictureKind } from './renderPage';
+import { saveFile } from './saveFile';
 import { Zip } from './zip';
 
 export type Product = PictureKind | 'psd';
@@ -17,17 +18,6 @@ const FILES: Record<Product, { folder: string; ending: string }> = {
 	text: { folder: 'Lettering only', ending: '_lettering.png' },
 	psd: { folder: 'Photoshop', ending: '.psd' }
 };
-
-function save(blob: Blob, filename: string) {
-	const link = document.createElement('a');
-	link.href = URL.createObjectURL(blob);
-	link.download = filename;
-	document.body.appendChild(link);
-	link.click();
-	document.body.removeChild(link);
-	// The browser may still be reading it.
-	setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
-}
 
 function toPng(canvas: HTMLCanvasElement): Promise<Blob> {
 	return new Promise((resolve, reject) =>
@@ -44,7 +34,7 @@ export async function exportComparison(
 	compare: CompareView
 ) {
 	const canvas = await renderComparison(workspaceId, page, compare);
-	save(await toPng(canvas), `manga_page_${page.pageId}_export.png`);
+	saveFile(await toPng(canvas), `manga_page_${page.pageId}_export.png`);
 }
 
 interface ExportOptions {
@@ -76,7 +66,7 @@ export async function exportPages(
 				const blob = await make(drawn, product, psd);
 				if (signal.aborted) return [];
 				const { folder, ending } = FILES[product];
-				if (pages.length * products.length === 1) save(blob, base + ending);
+				if (pages.length * products.length === 1) saveFile(blob, base + ending);
 				else {
 					const path = products.length > 1 ? `${folder}/` : '';
 					await zip.add(path + base + ending, blob, product !== 'psd');
@@ -88,6 +78,6 @@ export async function exportPages(
 			failed.push(page);
 		}
 	}
-	if (made && pages.length * products.length > 1) save(zip.finish(), `${name}.zip`);
+	if (made && pages.length * products.length > 1) saveFile(zip.finish(), `${name}.zip`);
 	return failed;
 }

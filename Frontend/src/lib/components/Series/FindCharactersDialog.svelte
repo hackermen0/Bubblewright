@@ -4,6 +4,8 @@
 	import { count } from '$lib/components/Library/editedAgo';
 	import { field } from '$lib/components/Library/field';
 	import Modal from '$lib/components/Library/Modal.svelte';
+	import Loader from '$lib/components/ui/Loader.svelte';
+	import ProgressBar from '$lib/components/ui/ProgressBar.svelte';
 	import { choices, NEW, newOnes, NOBODY, saveAnswers, type Answer } from '$lib/series/people';
 	import type { Story } from '$lib/series/story';
 	import {
@@ -214,9 +216,11 @@
 				Stop
 			</Button>
 		</div>
-		<progress class="accent-primary mt-2 w-full" value={looking.done} max={looking.of}></progress>
+		<ProgressBar class="mt-2" label="Pages" value={looking.done} max={looking.of} />
 	{:else if isRecognising}
-		<p role="status" class="text-ink text-sm">Comparing everyone who was found...</p>
+		<p role="status" class="text-ink flex items-center gap-2 text-sm">
+			<Loader />Comparing everyone who was found...
+		</p>
 	{:else if finder?.state === 'ready'}
 		<p class="text-soft text-sm">
 			Finds everyone on the pages and who says each bubble that has a tail. It is free and happens
@@ -238,7 +242,7 @@
 				? `${megabytes(finder.done)} of ${megabytes(finder.total)} MB`
 				: 'Preparing it for use...'}
 		</p>
-		<progress class="accent-primary mt-2 w-full" value={finder.done} max={finder.total}></progress>
+		<ProgressBar class="mt-2" label="Download" value={finder.done} max={finder.total} />
 		<p class="text-muted mt-2 text-xs">You can close this window. The download goes on.</p>
 	{:else if finder}
 		<div class="text-soft space-y-3 text-sm">

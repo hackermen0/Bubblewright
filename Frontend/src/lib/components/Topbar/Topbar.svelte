@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { Button, Open, historyManager } from '$lib';
 	import { editorState } from '$lib/stores/Editor.svelte';
+	import { shortcuts } from '$lib/stores/Shortcuts.svelte';
 	import { Separator } from 'bits-ui';
 	import Languages from '@lucide/svelte/icons/languages';
 	import Paintbrush from '@lucide/svelte/icons/paintbrush';
@@ -51,7 +52,7 @@
 					icon={Undo}
 					onclick={() => historyManager.undo()}
 					disabled={!historyManager.canUndo}
-					title="Undo (Ctrl+Z)"
+					title={shortcuts.label('Undo', 'everywhere.undo')}
 				/>
 				<Button
 					variant="ghost"
@@ -59,7 +60,7 @@
 					icon={Redo}
 					onclick={() => historyManager.redo()}
 					disabled={!historyManager.canRedo}
-					title="Redo (Ctrl+Y)"
+					title={shortcuts.label('Redo', 'everywhere.redo')}
 				/>
 			</div>
 

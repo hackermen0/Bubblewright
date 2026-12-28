@@ -24,7 +24,7 @@
 	import FolderOpen from '@lucide/svelte/icons/folder-open';
 	import LibraryBig from '@lucide/svelte/icons/library-big';
 	import Plus from '@lucide/svelte/icons/plus';
-	import Loader2 from '@lucide/svelte/icons/loader-2';
+	import Loader from '$lib/components/ui/Loader.svelte';
 
 	let fileInput = $state<HTMLInputElement | null>(null);
 	let { buttonName, variant, size, icon }: Props = $props();
@@ -122,14 +122,14 @@
 			>
 				<span>Open a chapter</span>
 				{#if isLoading}
-					<Loader2 class="h-3 w-3 animate-spin text-faint" />
+					<Loader />
 				{/if}
 			</div>
 
 			<div class="max-h-60 overflow-y-auto py-1">
 				{#if isLoading && series.length === 0}
 					<div class="flex items-center gap-2 px-4 py-3 text-sm text-faint">
-						<Loader2 class="text-primary h-4 w-4 animate-spin" />
+						<Loader />
 						<span>Loading...</span>
 					</div>
 				{:else if series.length === 0}

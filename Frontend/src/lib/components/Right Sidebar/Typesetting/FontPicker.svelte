@@ -1,5 +1,5 @@
 <script lang="ts">
-	import Loader2 from '@lucide/svelte/icons/loader-2';
+	import Loader from '$lib/components/ui/Loader.svelte';
 	import Plus from '@lucide/svelte/icons/plus';
 	import Trash2 from '@lucide/svelte/icons/trash-2';
 	import TriangleAlert from '@lucide/svelte/icons/triangle-alert';
@@ -114,7 +114,7 @@
 			disabled={busy !== null}
 			title="Add .ttf or .otf files"
 		>
-			{#if busy === 'adding'}<Loader2 class="animate-spin" />Adding...{:else}<Plus />Add Fonts{/if}
+			{#if busy === 'adding'}<Loader />Adding...{:else}<Plus />Add Fonts{/if}
 		</Button>
 		<Button
 			variant="outline"
@@ -124,6 +124,7 @@
 			disabled={busy !== null || fonts.system.length > 0}
 			title="List the fonts installed on this computer"
 		>
+			{#if busy === 'listing'}<Loader />{/if}
 			{busy === 'listing'
 				? 'Loading...'
 				: fonts.system.length > 0

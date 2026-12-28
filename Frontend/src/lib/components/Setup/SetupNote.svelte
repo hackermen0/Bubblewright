@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ProgressBar from '$lib/components/ui/ProgressBar.svelte';
 	import { modelSetup } from '$lib/stores/ModelSetup.svelte';
 
 	const failed = $derived(modelSetup.status?.state === 'failed');
@@ -22,12 +23,7 @@
 		</button>
 	{:else}
 		<span class="whitespace-nowrap">Downloading models</span>
-		<span class="h-2 w-28 overflow-hidden rounded-full bg-control-strong" aria-hidden="true">
-			<span
-				class="bg-primary block h-full rounded-full transition-[width] duration-700 ease-out motion-reduce:transition-none"
-				style:width="{modelSetup.percent}%"
-			></span>
-		</span>
+		<ProgressBar class="w-28" label="Download" value={modelSetup.percent} />
 		<span class="w-9 text-right tabular-nums">{modelSetup.percent}%</span>
 	{/if}
 </div>

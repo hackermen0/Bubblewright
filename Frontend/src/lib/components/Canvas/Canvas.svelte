@@ -61,6 +61,22 @@
 	let displayWidth = $derived(canvasDimensions.width * baseScale * (zoomState.zoomLevel / 100));
 	let displayHeight = $derived(canvasDimensions.height * baseScale * (zoomState.zoomLevel / 100));
 
+	let Toolbar = $derived.by(() => {
+		if (layers.isEditingPanels) return PanelToolbar;
+		if (editorState.activeSession === 'detection') return DetectionToolbar;
+		if (editorState.activeSession === 'redrawing') return RedrawingToolbar;
+		if (editorState.activeSession === 'typesetting') return TypesettingToolbar;
+		return null;
+	});
+
+	/** Room under a page that is zoomed in, so that its end can be scrolled out from behind the tools. */
+	const TOOLBAR_ROOM = 96;
+	let needsRoom = $derived(
+		Toolbar !== null &&
+			zoomState.zoomLevel > 100 &&
+			displayHeight > containerHeight - 2 * TOOLBAR_ROOM
+	);
+
 	// Caught before the overlays see it, so dragging the page never edits it.
 	function handlePointerDown(e: PointerEvent) {
 		if (e.button === 2 || e.button === 1) {
@@ -169,6 +185,7 @@
 			bind:clientWidth={containerWidth}
 			bind:clientHeight={containerHeight}
 			class="relative flex h-full w-full flex-1 cursor-grab overflow-auto active:cursor-grabbing"
+			style:padding-bottom="{needsRoom ? TOOLBAR_ROOM : 0}px"
 			onpointerdowncapture={handlePointerDown}
 			onmousedown={handleMouseDown}
 			oncontextmenucapture={handleContextMenu}
@@ -206,14 +223,14 @@
 			</div>
 		</div>
 
-		{#if layers.isEditingPanels}
-			<PanelToolbar />
-		{:else if editorState.activeSession === 'detection'}
-			<DetectionToolbar />
-		{:else if editorState.activeSession === 'redrawing'}
-			<RedrawingToolbar />
-		{:else if editorState.activeSession === 'typesetting'}
-			<TypesettingToolbar />
+		{#if Toolbar}
+			<div
+				role="toolbar"
+				aria-label="Tools"
+				class="border-line bg-surface absolute bottom-6 left-1/2 z-50 flex w-max -translate-x-1/2 items-center gap-1 rounded-xl border px-3 py-2 shadow-2xl"
+			>
+				<Toolbar />
+			</div>
 		{/if}
 	{:else}
 		<div class="text-ink flex h-full flex-col items-center justify-center gap-3">

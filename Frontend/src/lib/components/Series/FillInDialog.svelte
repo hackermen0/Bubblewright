@@ -5,6 +5,7 @@
 	import { field } from '$lib/components/Library/field';
 	import Modal from '$lib/components/Library/Modal.svelte';
 	import GeminiWait from '$lib/components/ui/GeminiWait.svelte';
+	import ProgressBar from '$lib/components/ui/ProgressBar.svelte';
 	import {
 		apiDetect,
 		apiEndFillIn,
@@ -166,8 +167,7 @@
 						Stop
 					</Button>
 				</div>
-				<progress class="accent-primary mt-2 w-full" value={reading.done} max={reading.of}
-				></progress>
+				<ProgressBar class="mt-2" label="Reading" value={reading.done} max={reading.of} />
 			</div>
 		{:else if preview}
 			{#if preview.unread.length}

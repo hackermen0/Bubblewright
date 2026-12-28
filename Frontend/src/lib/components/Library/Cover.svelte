@@ -1,6 +1,6 @@
 <script lang="ts">
 	import ImageOff from '@lucide/svelte/icons/image-off';
-	import Loader2 from '@lucide/svelte/icons/loader-2';
+	import Loader from '$lib/components/ui/Loader.svelte';
 	import { BACKEND_URL } from '$lib/config';
 
 	interface Props {
@@ -38,7 +38,7 @@
 		{/if}
 		{#if isOpening}
 			<span class="bg-surface/70 absolute inset-0 flex items-center justify-center">
-				<Loader2 class="text-primary h-6 w-6 animate-spin" />
+				<Loader class="size-12" label="Opening" />
 			</span>
 		{/if}
 	</span>

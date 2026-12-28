@@ -3,7 +3,7 @@
 	import CircleAlert from '@lucide/svelte/icons/circle-alert';
 	import CircleCheck from '@lucide/svelte/icons/circle-check';
 	import KeyRound from '@lucide/svelte/icons/key-round';
-	import Loader2 from '@lucide/svelte/icons/loader-2';
+	import Loader from '$lib/components/ui/Loader.svelte';
 	import Trash2 from '@lucide/svelte/icons/trash-2';
 	import TriangleAlert from '@lucide/svelte/icons/triangle-alert';
 	import { Button } from '$lib';
@@ -221,7 +221,7 @@
 							disabled={busy !== '' || !hasKey}
 							onclick={handleTest}
 						>
-							{#if busy === 'testing'}<Loader2 class="animate-spin" />{/if}
+							{#if busy === 'testing'}<Loader />{/if}
 							Test key
 						</Button>
 					</form>
@@ -379,7 +379,7 @@
 					{/if}
 				</section>
 			{:else if !result}
-				<Loader2 class="mx-auto h-6 w-6 animate-spin" />
+				<Loader class="mx-auto size-10" label="Loading" />
 			{/if}
 
 			{#if result}

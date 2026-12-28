@@ -219,6 +219,9 @@ From comparing Bubblewright with other tools on 25 December 2026. Feature lists 
 - [x] Cleaning that erases only the letters and keeps see-through bubbles and screentone
 - [x] Auto Clear SFX finds sound effects by itself
 - [x] Zooming keeps the page and its annotations together
+- [x] A page that is zoomed in can be scrolled out from behind the floating toolbar
+- [x] Keyboard shortcuts for all tools, which can be changed, exported and imported in Settings
+- [x] One loader and one progress bar for the whole app, in the colour of the theme
 - [x] English sound effects in the style of the original, with controls
 - [x] See-through sound effects, recognised by Match original, with a tint that makes the art inside lighter or darker
 - [x] 12 more free fonts for sound effects, chosen by the thickness and roughness of the original, with a sample of each in the panel

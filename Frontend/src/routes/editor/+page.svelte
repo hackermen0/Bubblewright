@@ -2,6 +2,7 @@
 	import { BACKEND_URL } from '$lib/config';
 	import { Filmstrip, Topbar, Bottombar, Canvas, RSidebar, historyManager } from '$lib';
 	import { editorState } from '$lib';
+	import { shortcuts } from '$lib/stores/Shortcuts.svelte';
 	import { onMount } from 'svelte';
 
 
@@ -30,40 +31,11 @@
 	});
 
 	function handleKeyDown(e: KeyboardEvent) {
-		const target = e.target as HTMLElement;
-		const isInput =
-			target.tagName === 'INPUT' ||
-			target.tagName === 'TEXTAREA' ||
-			target.isContentEditable;
-
-		if ((e.ctrlKey || e.metaKey) && !e.altKey) {
-			if (e.key.toLowerCase() === 'z') {
-				if (e.shiftKey) {
-					if (isInput) return;
-					e.preventDefault();
-					historyManager.redo();
-				} else {
-					if (isInput) return;
-					e.preventDefault();
-					historyManager.undo();
-				}
-			} else if (e.key.toLowerCase() === 'y') {
-				if (isInput) return;
-				e.preventDefault();
-				historyManager.redo();
-			}
-		}
-
-		// Brush size hotkeys: [ decreases, ] increases by 2px
-		if (!isInput && editorState.activeSession === 'redrawing') {
-			if (e.key === '[') {
-				e.preventDefault();
-				editorState.brushSize = Math.max(1, editorState.brushSize - 2);
-			} else if (e.key === ']') {
-				e.preventDefault();
-				editorState.brushSize = Math.min(200, editorState.brushSize + 2);
-			}
-		}
+		const isUndo = shortcuts.matches(e, 'everywhere.undo');
+		if (!isUndo && !shortcuts.matches(e, 'everywhere.redo')) return;
+		e.preventDefault();
+		if (isUndo) historyManager.undo();
+		else historyManager.redo();
 	}
 </script>
 

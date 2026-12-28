@@ -7,6 +7,7 @@
 	import type { PsdOptions } from '$lib/export/psdLayouts';
 	import type { MangaPage } from '$lib/stores/EditorTypes';
 	import Modal from '../Library/Modal.svelte';
+	import ProgressBar from '$lib/components/ui/ProgressBar.svelte';
 
 	let { onclose }: { onclose: () => void } = $props();
 
@@ -217,8 +218,7 @@
 		{#if working}
 			<div class="flex flex-col gap-1.5 px-2">
 				<p role="status" class="text-soft text-sm">Page {working.page + 1} of {pages.length}</p>
-				<progress value={working.page} max={pages.length} class="progress progress-accent w-full"
-				></progress>
+				<ProgressBar label="Export" value={working.page} max={pages.length} />
 			</div>
 		{:else if failed.length}
 			<p role="alert" class="text-danger px-2 text-sm">

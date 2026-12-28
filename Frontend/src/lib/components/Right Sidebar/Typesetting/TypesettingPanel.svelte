@@ -3,7 +3,7 @@
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
 	import ScanText from '@lucide/svelte/icons/scan-text';
-	import Loader2 from '@lucide/svelte/icons/loader-2';
+	import Loader from '$lib/components/ui/Loader.svelte';
 	import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
 	import AlignLeft from '@lucide/svelte/icons/align-left';
 	import AlignCenter from '@lucide/svelte/icons/align-center';
@@ -163,7 +163,7 @@
 			disabled={editorState.isProcessing}
 		>
 			{#if editorState.isProcessing}
-				<Loader2 class="h-4 w-4 animate-spin" />
+				<Loader />
 				Detecting...
 			{:else}
 				<ScanText class="h-4 w-4" />

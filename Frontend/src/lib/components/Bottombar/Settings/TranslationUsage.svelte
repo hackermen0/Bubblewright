@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { Dialog } from 'bits-ui';
-	import Loader2 from '@lucide/svelte/icons/loader-2';
+	import Loader from '$lib/components/ui/Loader.svelte';
 	import { loadUsage, money, type TranslationUsage } from '$lib/stores/TranslationSettings';
 
 	let { open = $bindable(false) }: { open?: boolean } = $props();
@@ -113,7 +113,7 @@
 					The usage could not be loaded. Is the Bubblewright server running?
 				</p>
 			{:else}
-				<Loader2 class="mx-auto h-6 w-6 animate-spin" />
+				<Loader class="mx-auto size-10" label="Loading" />
 			{/if}
 
 			<div class="flex justify-end">

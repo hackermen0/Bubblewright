@@ -24,6 +24,7 @@
 	import SuggestionsDialog from '$lib/components/Series/SuggestionsDialog.svelte';
 	import TermList from '$lib/components/Series/TermList.svelte';
 	import { toFileName } from '$lib/export/fileName';
+	import { saveFile } from '$lib/export/saveFile';
 	import { addStory, changeName } from '$lib/series/story';
 	import { acceptSuggestions } from '$lib/series/suggestions';
 	import {
@@ -40,6 +41,7 @@
 		type WaitingSuggestions
 	} from '$lib/stores/EditorApi';
 	import { seriesState } from '$lib/stores/Series.svelte';
+	import { shortcuts } from '$lib/stores/Shortcuts.svelte';
 
 	const TABS = [
 		['chapters', 'Chapters'],
@@ -175,12 +177,10 @@
 		try {
 			await seriesState.flush();
 			const contents = JSON.stringify(await apiExportStory(id), null, 1);
-			const url = URL.createObjectURL(new Blob([contents], { type: 'application/json' }));
-			const link = document.createElement('a');
-			link.href = url;
-			link.download = `${toFileName(series!.name)} - characters and terms.json`;
-			link.click();
-			setTimeout(() => URL.revokeObjectURL(url), 10_000);
+			saveFile(
+				new Blob([contents], { type: 'application/json' }),
+				`${toFileName(series!.name)} - characters and terms.json`
+			);
 		} catch (err) {
 			console.error('Failed to export the series:', err);
 			error = 'The file could not be made. Check that the server is running, then try again.';
@@ -208,13 +208,12 @@
 	}
 
 	function handleKeys(e: KeyboardEvent) {
-		if (tab === 'chapters' || !(e.ctrlKey || e.metaKey) || e.altKey) return;
-		if ((e.target as HTMLElement).closest('input, textarea, [role=dialog]')) return;
-		const key = e.key.toLowerCase();
-		if (key !== 'z' && key !== 'y') return;
+		if (tab === 'chapters') return;
+		const isUndo = shortcuts.matches(e, 'everywhere.undo');
+		if (!isUndo && !shortcuts.matches(e, 'everywhere.redo')) return;
 		e.preventDefault();
-		if (key === 'y' || e.shiftKey) seriesState.redo();
-		else seriesState.undo();
+		if (isUndo) seriesState.undo();
+		else seriesState.redo();
 	}
 </script>
 
@@ -304,7 +303,7 @@
 						variant="ghost"
 						size="icon"
 						class="h-8 w-8"
-						title="Undo (Ctrl+Z)"
+						title={shortcuts.label('Undo', 'everywhere.undo')}
 						icon={Undo}
 						disabled={!seriesState.canUndo}
 						onclick={() => seriesState.undo()}
@@ -313,7 +312,7 @@
 						variant="ghost"
 						size="icon"
 						class="h-8 w-8"
-						title="Redo (Ctrl+Y)"
+						title={shortcuts.label('Redo', 'everywhere.redo')}
 						icon={Redo}
 						disabled={!seriesState.canRedo}
 						onclick={() => seriesState.redo()}

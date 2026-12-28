@@ -1,6 +1,6 @@
 <script lang="ts">
 	import Eraser from '@lucide/svelte/icons/eraser';
-	import Loader2 from '@lucide/svelte/icons/loader-2';
+	import Loader from '$lib/components/ui/Loader.svelte';
 	import ScanText from '@lucide/svelte/icons/scan-text';
 	import Sparkles from '@lucide/svelte/icons/sparkles';
 	import { Button, editorState, layers } from '$lib';
@@ -52,7 +52,7 @@
 			disabled={editorState.isProcessing}
 		>
 			{#if editorState.isProcessing}
-				<Loader2 class="h-4 w-4 animate-spin" />
+				<Loader />
 				Detecting...
 			{:else}
 				<ScanText class="h-4 w-4" />
@@ -91,7 +91,7 @@
 					disabled={editorState.isProcessing || layers.isLocked('cleaned')}
 				>
 					{#if editorState.isProcessing && processingType === 'bubbles'}
-						<Loader2 class="h-4 w-4 animate-spin" />
+						<Loader />
 						Clearing Bubbles...
 					{:else}
 						Auto Clear Bubbles
@@ -105,7 +105,7 @@
 					disabled={editorState.isProcessing || layers.isLocked('cleaned')}
 				>
 					{#if editorState.isProcessing && processingType === 'sfx'}
-						<Loader2 class="h-4 w-4 animate-spin" />
+						<Loader />
 						Clearing SFX...
 					{:else}
 						<Sparkles class="h-4 w-4" />

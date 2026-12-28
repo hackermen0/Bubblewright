@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onMount, untrack } from 'svelte';
-	import Loader2 from '@lucide/svelte/icons/loader-2';
+	import Loader from '$lib/components/ui/Loader.svelte';
 	import ScanFace from '@lucide/svelte/icons/scan-face';
 	import { Button, editorState } from '$lib';
 	import { choices } from '$lib/series/people';
@@ -95,7 +95,7 @@
 					onclick={find}
 					disabled={isFinding}
 				>
-					{#if isFinding}<Loader2 class="animate-spin" />{:else}<ScanFace />{/if}Find speakers
+					{#if isFinding}<Loader class="size-5" />{:else}<ScanFace />{/if}Find speakers
 				</Button>
 			{/if}
 		</div>
