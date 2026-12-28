@@ -49,6 +49,7 @@ Most wrong meanings start as misread Japanese. The translator only gets the text
 
 - [ ] Check the sound effect wording: the translator should give short sound words, and full sentences for thoughts and captions
 - [x] Send bubbles in reading order, so sentences split over several bubbles keep their meaning (page 5: き / きれーだから)
+- [x] **Read joined bubbles one by one.** They were read as one small picture, and lines went missing: 先輩と同じ所で降ります on page 31 of the test chapter was never translated
 - [ ] Clean up reading noise before translating: stray quotes and brackets, and wavy lines read as `...!!...???`
 
 ## 3. Finding text

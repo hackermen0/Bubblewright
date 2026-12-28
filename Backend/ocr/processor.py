@@ -6,6 +6,7 @@ from PIL import Image
 
 from download_models import MODELS_DIR
 
+from .joined import pictures_of_parts
 from .reader import JapaneseReader
 
 READER_FILES = ("manga_ocr_encoder.onnx", "manga_ocr_decoder.onnx", "manga_ocr_vocab.txt")
@@ -15,20 +16,6 @@ class MangaOCRProcessor:
     def __init__(self, files: list[str] | None = None):
         """`files` are the model's encoder, decoder and vocabulary."""
         self.read = JapaneseReader(*(files or [MODELS_DIR / name for name in READER_FILES]))
-
-    def extract_page_text(self, image: Image.Image, bubble_id: int):
-        """
-        Args:
-            image: cropped speech bubble image
-            bubble_id: detected bubble identifier
-
-        Returns:
-            Dictionary containing the bubble id and OCR text.
-        """
-
-        original_text = self.read(image)
-
-        return {"bubble_id": bubble_id, "original_text": original_text}
 
     def extract_page_texts(self, image_path: str, bubbles: list[dict[str, Any]]):
         """
@@ -47,10 +34,11 @@ class MangaOCRProcessor:
 
         for bubble in bubbles:
             bubble_id = bubble.get("bubble_id") if bubble.get("bubble_id") is not None else bubble.get("id")
-            cropped_image = self._crop_bubble(original_image, bubble)
-            ocr_result = self.extract_page_text(cropped_image, bubble_id)
+            text = self._read_joined(original_image, bubble)
+            if not text:
+                text = self.read(self._crop_bubble(original_image, bubble))
 
-            result = {"bubble_id": bubble_id, "bbox": bubble.get("bbox"), **ocr_result}
+            result = {"bubble_id": bubble_id, "bbox": bubble.get("bbox"), "original_text": text}
             if "area_px" in bubble:
                 result["area_px"] = bubble["area_px"]
             if "mask_path" in bubble:
@@ -59,6 +47,14 @@ class MangaOCRProcessor:
             results.append(result)
 
         return results
+
+    def _read_joined(self, page: Image.Image, bubble: dict[str, Any]) -> str:
+        """The text of joined bubbles, one line for each. Empty if it is a single bubble."""
+        points = bubble.get("points") or []
+        if bubble.get("is_sfx") or len(points) < 3:
+            return ""
+        texts = [self.read(picture) for picture in pictures_of_parts(page, points)]
+        return "\n".join(text for text in texts if text)
 
     def _crop_bubble(self, original_image: Image.Image, bubble: dict[str, Any]):
         """
