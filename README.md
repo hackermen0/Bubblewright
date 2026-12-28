@@ -33,8 +33,14 @@ Select **Photoshop files** in Export. Bubblewright remembers your choices the ne
 
 - **Simple** is the default. Find lines by panel and dialogue, such as `P1 - Wait!`. Text and sound effects sit in separate folders above the cleaned page. If separating them would change which letters cover others, they share a folder in their original order.
 - **By panel** keeps the editor's folders and individual bubble layers. Hide a bubble group to reveal the original lettering, or hide just its text to leave an empty bubble.
-- **Photoshop or Photopea** keeps horizontal dialogue editable. Install the fonts listed in the export window first.
+- **Photoshop or Photopea** keeps horizontal dialogue editable. Install the fonts listed in the export window first. Choose **Fixed lines** to shape lines by hand, or **Text boxes** to let added words wrap at the edge of the bubble.
 - **Clip Studio, Krita or GIMP** draws the borders into the lettering. Each line of dialogue stays on its own image layer and needs no installed fonts.
+
+These extra layers start hidden, so they don't change the page:
+
+- **Japanese text** shows the original lettering of each bubble in its place. Its layers are named with the Japanese that was read.
+- **Sound effects** in files for Photoshop are smart objects that stay sharp when enlarged. Above each is a copy in plain letters that you can type over, with the same font, size, colour and tilt. It doesn't keep bends.
+- **Outline** is a white shape of each bubble, in By panel files for Photoshop.
 
 ![The typesetting tab, with the page strip on the left and lettering controls on the right](docs/images/editor.png)
 
@@ -84,7 +90,7 @@ Measured on a validation set containing 14,741 bubbles:
 
 ## Quality checks
 
-On 25 December 2026, one reviewer compared 57 translated lines against the artwork in a seven-page chapter. Each setting was tested once with Gemini Helium.
+On 25 December 2026, an AI assistant (Claude) compared 57 translated lines against the artwork in a seven-page chapter. No human translator has checked its judgement. Each setting was tested once with Gemini Helium.
 
 | Translation input | Right | Weak | Wrong |
 | --- | ---: | ---: | ---: |
@@ -102,13 +108,13 @@ See the [original chapter review and remaining issues](TODO.md) for details.
 
 ### Windows x64 preview
 
-If you have `Bubblewright-Setup.exe`, that's the only file you need. This is an unsigned test build. Allow 5 GB of free space and internet access for setup.
+If you have `Bubblewright-Setup.exe`, that's the only file you need. It has everything inside, Python included, and needs no administrator password. Allow 1.5 GB of free space.
 
-1. Run the installer and select **Install and open**. It installs Python and the required tools for your Windows account.
-2. The editor opens in your default browser. Leave the launcher running while you work. The first time, the editor downloads about 647 MB of models.
-3. To use Gemini, add your own key in Settings. Setup does not need a key. Close the editor tab and choose **Quit** in the launcher when finished.
+1. Run the installer. Windows may warn about an unknown publisher, because this test build isn't signed.
+2. Bubblewright opens a small window, and the editor in your default browser. Leave the window open while you work. The first time, the editor downloads about 647 MB of models.
+3. To use Gemini, add your own key in Settings. When you are done, close the editor tab and choose **Quit** in the window.
 
-Open **Bubblewright** from Start next time. The editor runs locally. Projects live in `%LOCALAPPDATA%\Bubblewright\workspaces`. Uninstalling from Windows Settings keeps projects, settings and downloaded models. If setup fails, check **View setup log** before retrying. Remove any personal information before sharing logs.
+Open **Bubblewright** from the Start menu next time. To update, run a newer installer. To remove it, use **Installed apps** in Windows Settings, or **Programs and Features** in Control Panel. Your projects and settings stay in `%LOCALAPPDATA%\Bubblewright`, and it asks whether to delete the models too. If the editor doesn't start, choose **Show the log**. Remove any personal information before sharing it.
 
 ### Run from source
 
@@ -172,9 +178,11 @@ The server only answers the editor on the same computer, so other websites canno
 <details>
 <summary><b>Build the Windows installer</b></summary>
 
-Run `npm run installer` from the repository root on Windows x64 with Git, Python, Node.js 20, npm and the .NET Framework 4.8 compiler installed. The build uses tracked frontend files, rebuilds the editor and embeds it with selected backend files and the dependency lock in `dist/Bubblewright-Setup.exe`. It does not package workspaces, API keys or model weights.
+Run `npm run installer` from the repository root on Windows x64 with Git, Python, Node.js 20 and npm. The build makes `dist/Bubblewright-Setup.exe` in a few minutes. It downloads [uv](https://github.com/astral-sh/uv) and [Inno Setup](https://jrsoftware.org/isinfo.php) into `dist/build-tools`, checks their hashes, and installs neither. Only files that Git has are packaged, so commit new ones first. Workspaces, API keys and model weights are never included.
 
-Before sharing a new build, test on a Windows account without developer tools. Check first launch, interrupted downloads, reopening a saved project after quitting, and uninstalling without losing that project.
+The version comes from `package.json`. To try the installer beside an installed Bubblewright, build it under another name: `python desktop/build_windows.py --name "Bubblewright Test"`.
+
+Before sharing a new build, test on a Windows account without developer tools.
 </details>
 
 <details>

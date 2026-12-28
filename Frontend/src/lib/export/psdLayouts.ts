@@ -1,17 +1,27 @@
 import type { Layer } from 'ag-psd';
+import type { MangaBubble } from '$lib/stores/EditorTypes';
 import { drawLettering, type DrawnLayer, type DrawnPage, type Picture } from './pageLayers';
-import { borderOf, textOf } from './psdText';
+import { embed, japaneseFolder, outlineOf, pixels, sfxCopy, type Embedded } from './psdExtras';
+import { borderOf, boxedTextOf, textOf } from './psdText';
 
 export interface PsdOptions {
 	layout: 'simple' | 'panels';
 	lettering: 'editable' | 'pictures';
+	/** Lines that stay as they are, or a box that wraps the text. Only where it is editable. */
+	dialogue: 'lines' | 'boxes';
 }
 
-function pixels({ canvas, x, y }: Picture) {
-	return { canvas, left: x, top: y };
+interface Target {
+	page: DrawnPage;
+	options: PsdOptions;
+	embedded: Embedded[];
 }
 
-function layerOf({ node, text, picture }: DrawnLayer, options: PsdOptions): Layer {
+const pointsOf = ({ page }: Target, id: number) => page.bubbles.find((b) => b.id === id)!.points;
+
+function layerOf(drawn: DrawnLayer, file: Target): Layer {
+	const { node, text, picture } = drawn;
+	const { options } = file;
 	const simple = options.layout === 'simple';
 	const layer: Layer = {
 		name: node.name,
@@ -31,10 +41,18 @@ function layerOf({ node, text, picture }: DrawnLayer, options: PsdOptions): Laye
 		const plain = text.style.outline
 			? drawLettering(text.lettering, { ...text.style, outline: false })
 			: picture;
-		if (plain)
-			return { ...layer, ...pixels(plain), text: textOf(text), effects: borderOf(text.style) };
+		if (plain) {
+			const isBox = options.dialogue === 'boxes';
+			return {
+				...layer,
+				...pixels(plain),
+				text: isBox ? boxedTextOf(text, pointsOf(file, node.id)) : textOf(text),
+				effects: borderOf(text.style)
+			};
+		}
 	}
 	if (picture) Object.assign(layer, pixels(picture));
+	if (options.lettering === 'editable' && drawn.sharp) embed(layer, drawn.sharp, file.embedded);
 	return layer;
 }
 
@@ -55,10 +73,20 @@ function maskOf({ width, height }: DrawnPage, insides: Picture[]): Layer['mask']
 	return { top: 0, left: 0, defaultColor: 255, imageData: { width, height, data } };
 }
 
-function byPanel(drawn: DrawnLayer, options: PsdOptions): Layer {
-	const layer = layerOf(drawn, options);
+/** What goes on top of this layer in a file for Photoshop. */
+function extrasOf(drawn: DrawnLayer, layer: Layer, file: Target): Layer[] {
+	if (file.options.lettering !== 'editable') return [];
+	if (drawn.node.kind !== 'inside') return sfxCopy(drawn, layer);
+	return outlineOf(file.page, pointsOf(file, drawn.node.id));
+}
+
+function byPanel(drawn: DrawnLayer, file: Target): Layer {
+	const layer = layerOf(drawn, file);
 	if (drawn.children.length || drawn.node.kind === 'panel' || drawn.node.kind === 'outside') {
-		layer.children = drawn.children.toReversed().map((child) => byPanel(child, options));
+		layer.children = drawn.children.toReversed().flatMap((child) => {
+			const inside = byPanel(child, file);
+			return [inside, ...extrasOf(child, inside, file)];
+		});
 		layer.opened = drawn.node.kind !== 'bubble';
 	}
 	return layer;
@@ -78,24 +106,29 @@ function overlaps(a: Picture, b: Picture) {
 	return false;
 }
 
-function simpleFolders(groups: DrawnLayer[], options: PsdOptions): Layer[] {
+/** "P1" for a panel that wasn't renamed. */
+const shortName = ({ node }: DrawnLayer, index: number) =>
+	node.name === `Panel ${index + 1}` ? `P${index + 1}` : node.name;
+
+function simpleFolders(groups: DrawnLayer[], file: Target): Layer[] {
 	const dialogue: Layer[] = [],
 		effects: Layer[] = [];
 	const ordered: Layer[] = [];
 	const above: Picture[] = [];
 	let interleaved = false;
 	for (const [index, group] of groups.entries()) {
-		const panel = group.node.name === `Panel ${index + 1}` ? `P${index + 1}` : group.node.name;
+		const panel = shortName(group, index);
 		for (const item of group.children) {
 			const sfx = item.node.kind === 'sfx';
 			const drawn = sfx ? item : item.children.find((c) => c.node.kind === 'text')!;
-			const layer = layerOf(drawn, options);
+			const layer = layerOf(drawn, file);
 			const name = sfx ? item.node.name.replace(/^SFX: /, '') : item.node.name;
 			const extra = !sfx && drawn.node.name !== 'Text' ? ' - ' + drawn.node.name : '';
 			layer.name = `${panel} - ${name}${extra}`;
-			ordered.push(layer);
+			const extras = extrasOf(drawn, layer, file);
+			ordered.push(...extras, layer);
 			if (sfx) {
-				effects.push(layer);
+				effects.push(...extras, layer);
 				if (drawn.picture) above.push(drawn.picture);
 			} else {
 				dialogue.push(layer);
@@ -113,8 +146,16 @@ function simpleFolders(groups: DrawnLayer[], options: PsdOptions): Layer[] {
 	return folders;
 }
 
-/** The editor lists layers top first, ag-psd starts at the bottom. */
-export function psdLayers(page: DrawnPage, options: PsdOptions): Layer[] {
+/**
+ * The editor lists layers top first, ag-psd starts at the bottom. Pictures that belong into the
+ * file itself are added to `embedded`.
+ */
+export function psdLayers(
+	page: DrawnPage,
+	options: PsdOptions,
+	embedded: Embedded[] = []
+): Layer[] {
+	const file = { page, options, embedded };
 	const simple = options.layout === 'simple';
 	const groups = page.layers.filter((l) => l.node.kind === 'panel' || l.node.kind === 'outside');
 	const insides = groups.flatMap((g) =>
@@ -129,10 +170,10 @@ export function psdLayers(page: DrawnPage, options: PsdOptions): Layer[] {
 	for (const drawn of page.layers.toReversed()) {
 		const kind = drawn.node.kind;
 		if (kind === 'panel' || kind === 'outside') {
-			if (!simple) result.push(byPanel(drawn, options));
+			if (!simple) result.push(byPanel(drawn, file));
 			continue;
 		}
-		const layer = layerOf(drawn, options);
+		const layer = layerOf(drawn, file);
 		if (kind === 'original') {
 			if (simple && cleaned && !cleaned.node.isHidden && !mask) layer.hidden = true;
 		} else if (mask) layer.mask = mask;
@@ -148,9 +189,15 @@ export function psdLayers(page: DrawnPage, options: PsdOptions): Layer[] {
 		if (separate.length)
 			result.push({
 				name: 'Bubble interiors',
-				children: separate.reverse().map((l) => layerOf(l, options))
+				children: separate.reverse().map((l) => layerOf(l, file))
 			});
-		result.push(...simpleFolders(groups, options));
+		result.push(...simpleFolders(groups, file));
 	}
-	return result;
+	const japanese = groups.flatMap((group, i) =>
+		group.children.map(({ node }): [MangaBubble, string] => [
+			page.bubbles.find((b) => b.id === node.id)!,
+			shortName(group, i)
+		])
+	);
+	return [...result, ...japaneseFolder(page, japanese)];
 }

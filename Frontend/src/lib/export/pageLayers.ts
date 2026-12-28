@@ -4,12 +4,14 @@
  */
 import { BACKEND_URL } from '$lib/config';
 import { layerTree, type LayerKind, type LayerNode } from '$lib/layers/tree';
+import type { SfxText } from '$lib/sfx/asText';
 import { renderSfx } from '$lib/sfx/renderSfx';
 import {
 	DEFAULT_TYPESET_STYLE,
 	type MangaBubble,
 	type MangaPage,
 	type Point,
+	type SfxStyle,
 	type TypesetStyle
 } from '$lib/stores/EditorTypes';
 import { fonts } from '$lib/stores/Fonts.svelte';
@@ -17,7 +19,14 @@ import { letteringSize } from '$lib/stores/LetteringSize.svelte';
 import { layoutBubble } from './bubbleLayout';
 import { fontsOf } from './pageFonts';
 import { createStrokeCanvas, drawStrokes, keepChanges } from './strokes';
-import { fontOf, getBBox, KERNING, type Lettering, type LetteringPiece } from './textLayout';
+import {
+	fontOf,
+	getBBox,
+	KERNING,
+	sfxFontOf,
+	type Lettering,
+	type LetteringPiece
+} from './textLayout';
 
 export interface DrawnLayer {
 	node: LayerNode;
@@ -28,7 +37,25 @@ export interface DrawnLayer {
 	/** Opaque where something else is in charge of the page, so where this doesn't show. */
 	without?: HTMLCanvasElement;
 	/** For dialogue: what is needed to write it as text. */
-	text?: { style: TypesetStyle; lettering: Lettering };
+	text?: Dialogue;
+	/** For styled sound effects: the picture before it was made to fit the page's pixels. */
+	sharp?: Picture & { width: number; height: number };
+	/** And the same in plain letters. */
+	sfx?: PlainSfx;
+}
+
+export interface Dialogue {
+	style: TypesetStyle;
+	lettering: Lettering;
+	/** Height of a "d", which is how far below the top of a text box its first line stands. */
+	ascent: number;
+}
+
+export interface PlainSfx {
+	letters: SfxText;
+	fontFamily: string;
+	color: string;
+	border: Pick<TypesetStyle, 'outline' | 'outlineColor' | 'outlineWidth'>;
 }
 
 export interface Picture {
@@ -43,6 +70,7 @@ export interface DrawnPage {
 	/** From top to bottom. */
 	layers: DrawnLayer[];
 	original: HTMLCanvasElement;
+	bubbles: MangaBubble[];
 }
 
 export async function drawPageLayers(
@@ -104,7 +132,7 @@ export async function drawPageLayers(
 		children: node.children.map(draw),
 		...parts[node.kind](node)
 	});
-	return { width, height, layers: tree.map(draw), original };
+	return { width, height, layers: tree.map(draw), original, bubbles: page.bubbles };
 }
 
 /** Puts the layers that show on top of each other. `wanted` leaves out other kinds. */
@@ -204,11 +232,30 @@ function shapeOf(points: Point[], page: { width: number; height: number }): Pict
 	return { canvas: ctx.canvas, x, y };
 }
 
+/** This part of a picture of the page, or the same shape in one colour. */
+export function cutOut(
+	points: Point[],
+	page: { width: number; height: number },
+	source: HTMLCanvasElement | string
+): Picture | undefined {
+	const shape = shapeOf(points, page);
+	if (!shape) return undefined;
+	const ctx = shape.canvas.getContext('2d')!;
+	ctx.globalCompositeOperation = 'source-in';
+	if (typeof source === 'string') {
+		ctx.fillStyle = source;
+		ctx.fillRect(0, 0, shape.canvas.width, shape.canvas.height);
+	} else {
+		ctx.drawImage(source, -shape.x, -shape.y);
+	}
+	return shape;
+}
+
 function drawText(
 	bubble: MangaBubble,
 	page: MangaPage,
 	size: { width: number; height: number }
-): Pick<DrawnLayer, 'picture' | 'text'> {
+): Partial<DrawnLayer> {
 	const box = getBBox(bubble.points);
 	if (!bubble.en_text?.trim() || box.width <= 0 || box.height <= 0) return {};
 	const style = bubble.typeset ?? DEFAULT_TYPESET_STYLE;
@@ -221,11 +268,56 @@ function drawText(
 		const ctx = createStrokeCanvas(sfx.width + 1, sfx.height + 1);
 		ctx.imageSmoothingQuality = 'high';
 		ctx.drawImage(sfx.canvas, left - x, top - y, sfx.width, sfx.height);
-		return { picture: { canvas: ctx.canvas, x, y } };
+		const { letters, canvas, width, height } = sfx;
+		const moved = { ...letters, x: letters.x - sfx.x + left, y: letters.y - sfx.y + top };
+		return {
+			picture: { canvas: ctx.canvas, x, y },
+			sharp: { canvas, x: left, y: top, width, height },
+			sfx: { letters: moved, fontFamily: style.fontFamily, ...coloursOf(style.sfx) }
+		};
 	}
 
 	const lettering = layoutBubble(bubble, page.bubbles, size, letteringSize.scale);
-	return { picture: drawLettering(lettering, style), text: { style, lettering } };
+	const ctx = document.createElement('canvas').getContext('2d')!;
+	ctx.font = fontOf(style, 100);
+	const ascent = (ctx.measureText('d').actualBoundingBoxAscent * lettering.fontSize) / 100;
+	return { picture: drawLettering(lettering, style), text: { style, lettering, ascent } };
+}
+
+/** The closest that letters of one colour with one border come to this style. */
+function coloursOf({ fill, tone, outline, edge }: SfxStyle): Pick<PlainSfx, 'color' | 'border'> {
+	const grey = Math.round(fill === 'hollow' ? 255 : tone);
+	// Half of a border is behind the letters.
+	const border =
+		fill === 'solid'
+			? { outline: edge >= 1, outlineColor: '#ffffff', outlineWidth: 2 * edge }
+			: { outline: true, outlineColor: '#000000', outlineWidth: 2 * outline };
+	return { color: `#${grey.toString(16).padStart(2, '0').repeat(3)}`, border };
+}
+
+/** Draws a sound effect in plain letters, without its border. */
+export function drawSfxText({ letters, fontFamily, color }: PlainSfx): Picture {
+	const { text, fontSize, stretch, spacing, leading, angle } = letters;
+	const lines = text.split('\n');
+	const measure = document.createElement('canvas').getContext('2d')!;
+	const setUp = (ctx: CanvasRenderingContext2D) => {
+		ctx.font = sfxFontOf(fontFamily, fontSize);
+		ctx.fontKerning = KERNING;
+		ctx.letterSpacing = `${spacing / stretch}px`;
+	};
+	setUp(measure);
+	const width = Math.max(...lines.map((line) => measure.measureText(line).width)) * stretch;
+	const reach = Math.hypot(width / 2, lines.length * leading) + fontSize;
+	const [x, y] = [Math.floor(letters.x - reach), Math.floor(letters.y - reach)];
+	const ctx = createStrokeCanvas(Math.ceil(2 * reach) + 1, Math.ceil(2 * reach) + 1);
+	setUp(ctx);
+	ctx.textAlign = 'center';
+	ctx.fillStyle = color;
+	ctx.translate(letters.x - x, letters.y - y);
+	ctx.rotate(angle);
+	ctx.scale(stretch, 1);
+	lines.forEach((line, i) => ctx.fillText(line, 0, i * leading));
+	return { canvas: ctx.canvas, x, y };
 }
 
 /** Draws dialogue on a canvas just large enough for it. */

@@ -1,6 +1,7 @@
 """Reading and writing the chapter_data.json file that backs each workspace."""
 
 import json
+import os
 import threading
 from contextlib import contextmanager
 from pathlib import Path
@@ -30,8 +31,10 @@ def load_state(workspace_id: str) -> dict:
 
 def save_state(workspace_id: str, state: dict) -> None:
     path = session_dir(workspace_id) / STATE_FILENAME
-    with _lock, open(path, "w", encoding="utf-8") as f:
-        json.dump(state, f, ensure_ascii=False, indent=2)
+    draft = path.with_suffix(".tmp")
+    with _lock:
+        draft.write_text(json.dumps(state, ensure_ascii=False, indent=2), encoding="utf-8")
+        os.replace(draft, path)  # so a crash never leaves half a chapter
 
 
 def find_page(state: dict, page_id: str) -> dict:

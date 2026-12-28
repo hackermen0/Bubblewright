@@ -1,10 +1,11 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_TYPESET_STYLE, type MangaPage, type TypesetStyle } from '$lib/stores/EditorTypes';
-import { textOf } from './psdText';
+import { boxedTextOf, sfxTextOf, textOf } from './psdText';
 
 import { initializeCanvas, readPsd, writePsd, type Layer } from 'ag-psd';
 import { layerTree, noLayerSettings, type LayerNode, type LayerSettings } from '$lib/layers/tree';
 import * as drawing from './pageLayers';
+import type { Embedded } from './psdExtras';
 import { psdLayers, type PsdOptions } from './psdLayouts';
 
 const lettering = {
@@ -55,6 +56,77 @@ describe('textOf', () => {
 	});
 });
 
+describe('boxedTextOf', () => {
+	const square = (x: number, y: number, width: number, height: number) => [
+		{ x, y },
+		{ x: x + width, y },
+		{ x: x + width, y: y + height },
+		{ x, y: y + height }
+	];
+	const boxed = (
+		points = square(80, 180, 140, 90),
+		textAlign: TypesetStyle['textAlign'] = 'center'
+	) =>
+		boxedTextOf(
+			{ style: { ...style, textAlign, letterSpacing: 0 }, lettering, ascent: 18 },
+			points
+		);
+
+	it('keeps the line breaks in a box around the bubble, centred on the text', () => {
+		expect(boxed()).toMatchObject({
+			text: "LET'S\nGO!",
+			shapeType: 'box',
+			// The text is 60 from the left of the bubble and 80 from the right.
+			boxBounds: [0, 0, 120, 70],
+			transform: [1, 0, 0, 1, 80, 200]
+		});
+	});
+
+	it('is never too narrow or low for its lines', () => {
+		const { boxBounds, transform } = boxed(square(120, 205, 40, 20));
+		expect(boxBounds).toEqual([0, 0, 90, 52]);
+		expect(transform![4]).toBe(95);
+	});
+
+	it('starts aligned text at its edge', () => {
+		const edges = (textAlign: TypesetStyle['textAlign']) => {
+			const { boxBounds, transform } = boxed(undefined, textAlign);
+			return [transform![4], transform![4] + boxBounds![2]];
+		};
+		expect(edges('left')).toEqual([110, 220]);
+		expect(edges('right')).toEqual([80, 180]);
+	});
+});
+
+const bang: drawing.PlainSfx = {
+	letters: {
+		text: 'BANG',
+		fontSize: 40,
+		stretch: 1.25,
+		spacing: 5,
+		leading: 44,
+		angle: Math.PI / 2,
+		x: 7,
+		y: 9
+	},
+	fontFamily: 'Bangers',
+	color: '#101010',
+	border: { outline: true, outlineColor: '#ffffff', outlineWidth: 6 }
+};
+
+it('writes a sound effect as text with its size, width and tilt', () => {
+	const text = sfxTextOf(bang);
+	expect(text.style).toMatchObject({
+		font: { name: 'Bangers-Regular' },
+		fontSize: 40,
+		horizontalScale: 1.25,
+		leading: 44,
+		tracking: 100,
+		fillColor: { r: 16, g: 16, b: 16 }
+	});
+	[0, 1, -1, 0, 7, 9].forEach((n, i) => expect(text.transform![i]).toBeCloseTo(n));
+});
+
 // ag-psd needs only pixel buffers when reading in Node.
 initializeCanvas(
 	() => {
@@ -93,7 +165,7 @@ function sample(settings: Partial<LayerSettings> = {}, clean = true): drawing.Dr
 	};
 	const draw = (node: LayerNode): drawing.DrawnLayer => {
 		const result: drawing.DrawnLayer = { node, children: node.children.map(draw) };
-		if (node.kind === 'text') result.text = { style, lettering };
+		if (node.kind === 'text') result.text = { style, lettering, ascent: 18 };
 		if (node.kind === 'inside' && clean) result.picture = pixel(1, 255);
 		if (node.kind === 'text') result.picture = pixel(1, 35);
 		if (node.kind === 'sfx') result.picture = pixel(2, 80);
@@ -101,15 +173,22 @@ function sample(settings: Partial<LayerSettings> = {}, clean = true): drawing.Dr
 			result.picture = pixel(0, 100);
 		return result;
 	};
-	return { width: 3, height: 1, layers: layerTree(page).map(draw), original: pixel(0, 100).canvas };
+	return {
+		width: 3,
+		height: 1,
+		layers: layerTree(page).map(draw),
+		original: pixel(0, 100).canvas,
+		bubbles: page.bubbles
+	};
 }
 
 function roundTrip(
 	page: drawing.DrawnPage,
 	layout: PsdOptions['layout'] = 'simple',
-	mode: PsdOptions['lettering'] = 'editable'
+	mode: PsdOptions['lettering'] = 'editable',
+	dialogue: PsdOptions['dialogue'] = 'lines'
 ) {
-	const children = psdLayers(page, { layout, lettering: mode });
+	const children = psdLayers(page, { layout, lettering: mode, dialogue });
 	const bytes = writePsd(
 		{ width: page.width, height: page.height, children },
 		{ noBackground: true }
@@ -118,6 +197,14 @@ function roundTrip(
 }
 
 const names = (layers: Layer[]) => layers.map((l) => l.name);
+
+beforeEach(() => {
+	vi.spyOn(drawing, 'cutOut').mockImplementation((_, __, source) =>
+		pixel(1, typeof source === 'string' ? 255 : 60)
+	);
+	vi.spyOn(drawing, 'drawSfxText').mockReturnValue(pixel(2, 90));
+});
+afterEach(() => void vi.restoreAllMocks());
 
 describe('PSD layouts in file order', () => {
 	for (const mode of ['editable', 'pictures'] as const) {
@@ -154,8 +241,11 @@ describe('PSD layouts in file order', () => {
 			const items = layers[3].children!;
 			expect(names(items)).toEqual(['SFX: BANG', 'Go!']);
 			expect(items[1].hidden).toBe(true);
-			expect(names(items[1].children!)).toEqual(['Bubble', 'Call']);
-			const text = items[1].children![1];
+			const isEditable = mode === 'editable';
+			expect(names(items[1].children!)).toEqual(
+				isEditable ? ['Bubble', 'Outline', 'Call'] : ['Bubble', 'Call']
+			);
+			const text = items[1].children!.at(-1)!;
 			expect(text.hidden).toBe(false);
 			expect(!!text.text).toBe(mode === 'editable');
 			expect(layers[1].mask!.imageData!.data[4]).toBe(0);
@@ -235,5 +325,89 @@ describe('PSD layouts in file order', () => {
 		page.layers[0].children[0].picture = pixel(1, 80);
 		const group = roundTrip(page)[3];
 		expect(names(group.children!)).toEqual(['P1 - Go!', 'P1 - BANG']);
+	});
+});
+
+describe('what a PSD has besides the page', () => {
+	/** The sample with Japanese, a real shape for its bubble and a styled sound effect. */
+	function full(settings: Partial<LayerSettings> = {}) {
+		const page = sample(settings);
+		const [bubble, sfx] = page.bubbles;
+		bubble.ja_text = '行こう！';
+		bubble.points = [
+			{ x: 0, y: 0 },
+			{ x: 2, y: 0 },
+			{ x: 2, y: 1 }
+		];
+		sfx.ja_text = 'バン\nバン';
+		const layer = page.layers[0].children[1];
+		layer.sfx = bang;
+		layer.sharp = { ...pixel(2, 80), x: 1.5, y: 0.25, width: 1, height: 0.5 };
+		return page;
+	}
+
+	for (const layout of ['simple', 'panels'] as const) {
+		it('has the Japanese in one hidden folder on top: ' + layout, () => {
+			for (const mode of ['editable', 'pictures'] as const) {
+				const folder = roundTrip(full(), layout, mode).at(-1)!;
+				expect(folder).toMatchObject({ name: 'Japanese text', hidden: true });
+				expect(names(folder.children!)).toEqual(['P1 - バン バン', 'P1 - 行こう！']);
+				expect(folder.children![0].hidden).toBe(false);
+				expect(folder.children![0].imageData!.data[0]).toBe(60);
+			}
+		});
+
+		it('has sound effects as smart objects with a hidden copy in letters: ' + layout, () => {
+			const page = full({ locked: ['bubble-2'] });
+			const files: Embedded[] = [];
+			psdLayers(page, { layout, lettering: 'editable', dialogue: 'lines' }, files);
+			expect(files).toHaveLength(1);
+			expect(files[0].canvas).toBe(page.layers[0].children[1].sharp!.canvas);
+
+			const layers = roundTrip(page, layout).find((l) =>
+				['Sound effects', 'Panel 1'].includes(l.name!)
+			)!.children!;
+			const [picture, copy] = layers;
+			expect(picture.placedLayer!.transform).toEqual([1.5, 0.25, 2.5, 0.25, 2.5, 0.75, 1.5, 0.75]);
+			expect(picture.hidden).toBe(false);
+			expect(copy.name).toBe(picture.name + ' (text)');
+			expect(copy).toMatchObject({ hidden: true, protected: { all: true } });
+			expect(copy.text!.text).toBe('BANG');
+			expect(copy.effects?.stroke?.[0].size?.value).toBe(3);
+		});
+
+		it('keeps only pictures for other programs: ' + layout, () => {
+			const files: Embedded[] = [];
+			const options = { layout, lettering: 'pictures', dialogue: 'boxes' } as const;
+			const all = (layers: Layer[]): Layer[] =>
+				layers.flatMap((l) => [l, ...all(l.children ?? [])]);
+			const layers = all(psdLayers(full(), options, files));
+			expect(files).toEqual([]);
+			expect(layers.filter((l) => l.text || l.placedLayer || l.vectorMask)).toEqual([]);
+		});
+	}
+
+	it('has a hidden shape for every bubble, by panel', () => {
+		const bubble = roundTrip(full(), 'panels')
+			.find((l) => l.name === 'Panel 1')!
+			.children!.at(-1)!;
+		const outline = bubble.children![1];
+		expect(outline).toMatchObject({ name: 'Outline', hidden: true, vectorFill: { type: 'color' } });
+		const corners = outline.vectorMask!.paths[0].knots.map(({ points }) => points.slice(2, 4));
+		[
+			[0, 0],
+			[2, 0],
+			[2, 1]
+		].forEach(([x, y], i) => {
+			expect(corners[i][0]).toBeCloseTo(x, 3);
+			expect(corners[i][1]).toBeCloseTo(y, 3);
+		});
+	});
+
+	it('writes dialogue in boxes when asked to', () => {
+		const text = roundTrip(full(), 'simple', 'editable', 'boxes').find((l) => l.name === 'Text')!
+			.children![0].text!;
+		expect(text.shapeType).toBe('box');
+		expect(text.text).toBe("LET'S\nGO!");
 	});
 });

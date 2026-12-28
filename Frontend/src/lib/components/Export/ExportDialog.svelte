@@ -3,7 +3,7 @@
 	import { editorState } from '$lib';
 	import { exportPages, type Product } from '$lib/export/exportPages';
 	import { chapterFileName } from '$lib/export/fileName';
-	import { dialogueFonts } from '$lib/export/pageFonts';
+	import { editableFonts } from '$lib/export/pageFonts';
 	import type { PsdOptions } from '$lib/export/psdLayouts';
 	import type { MangaPage } from '$lib/stores/EditorTypes';
 	import Modal from '../Library/Modal.svelte';
@@ -36,16 +36,19 @@
 	const REMEMBERED = 'export_products';
 	const LAYOUT = 'export_psd_layout';
 	const LETTERING = 'export_psd_lettering';
+	const DIALOGUE = 'export_psd_dialogue';
 
 	let isWhole = $state(true);
 	let chosen = $state<Product[]>(['finished']);
 	let layout = $state<PsdOptions['layout']>('simple');
 	let lettering = $state<PsdOptions['lettering']>('editable');
+	let dialogue = $state<PsdOptions['dialogue']>('lines');
 	onMount(() => {
 		const remembered = (localStorage.getItem(REMEMBERED) ?? 'finished').split(',');
 		chosen = PRODUCTS.map((p) => p.product).filter((product) => remembered.includes(product));
 		if (localStorage.getItem(LAYOUT) === 'panels') layout = 'panels';
 		if (localStorage.getItem(LETTERING) === 'pictures') lettering = 'pictures';
+		if (localStorage.getItem(DIALOGUE) === 'boxes') dialogue = 'boxes';
 	});
 	let working = $state<{ page: number; stop: AbortController } | null>(null);
 	let failed = $state<MangaPage[]>([]);
@@ -64,7 +67,7 @@
 		].filter(Boolean);
 	});
 	let fontNames = $derived(
-		chosen.includes('psd') && lettering === 'editable' ? dialogueFonts(pages) : []
+		chosen.includes('psd') && lettering === 'editable' ? editableFonts(pages) : []
 	);
 
 	const nameOf = (page: MangaPage) => editorState.pages.indexOf(page) + 1;
@@ -76,6 +79,7 @@
 		if (chosen.includes('psd')) {
 			localStorage.setItem(LAYOUT, layout);
 			localStorage.setItem(LETTERING, lettering);
+			localStorage.setItem(DIALOGUE, dialogue);
 		}
 		working = { page: 0, stop };
 		try {
@@ -85,7 +89,7 @@
 				PRODUCTS.map((p) => p.product).filter((product) => chosen.includes(product)),
 				{
 					name: chapterFileName(editorState.series?.name, editorState.workspaceName),
-					psd: { layout, lettering },
+					psd: { layout, lettering, dialogue },
 					onpage: (page) => working && (working.page = page),
 					signal: stop.signal
 				}
@@ -176,6 +180,23 @@
 							: 'Keep lettering and borders together as pictures on separate layers.'}</span
 					>
 				</label>
+				{#if lettering === 'editable'}
+					<label class="grid gap-1">
+						<span class="text-ink font-semibold">Dialogue</span>
+						<select
+							bind:value={dialogue}
+							class="bg-surface text-ink border-primary-border focus-visible:ring-accent-ink rounded-lg border p-2 focus-visible:ring-2"
+						>
+							<option value="lines">Fixed lines</option>
+							<option value="boxes">Text boxes</option>
+						</select>
+						<span class="text-muted"
+							>{dialogue === 'lines'
+								? 'Shape the lines by hand. They only break where you break them.'
+								: 'Words you add wrap at the edge of the bubble. The line breaks stay too.'}</span
+						>
+					</label>
+				{/if}
 			</div>
 		{/if}
 

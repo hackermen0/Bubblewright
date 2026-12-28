@@ -5,6 +5,7 @@
  */
 import type { MangaBubble } from '$lib/stores/EditorTypes';
 import { getBBox, sfxFontOf, toFontText } from '$lib/export/textLayout';
+import { sfxText, type SfxText } from './asText';
 import { layoutSfx, type Letter } from './layout';
 import { paintSfx } from './paint';
 
@@ -17,6 +18,8 @@ export interface SfxImage {
 	y: number;
 	width: number;
 	height: number;
+	/** The same letters as plain text. */
+	letters: SfxText;
 }
 
 function measureLetters(ctx: CanvasRenderingContext2D, text: string, font: string) {
@@ -78,5 +81,6 @@ export function renderSfx(bubble: MangaBubble): SfxImage | null {
 	const shape = { width: canvas.width, height: canvas.height, cover };
 	drawn.data.set(paintSfx(shape, style, SCALE, bubble.id, x, y));
 	ctx.putImageData(drawn, 0, 0);
-	return { canvas, x, y, width, height };
+	const lengths = lines.map((line) => line.length).filter(Boolean);
+	return { canvas, x, y, width, height, letters: sfxText(placed, lengths, capital / 200) };
 }

@@ -6,17 +6,24 @@ the input ends and the server goes with it, so none is ever left running.
 
 import argparse
 import asyncio
+import os
 import socket
 import sys
 import threading
+import time
 from pathlib import Path
 
 import uvicorn
+
+# For work that is still going on when the app closes, such as saving a page.
+SECONDS_TO_FINISH = 5
 
 
 def stop_with_the_app(server: uvicorn.Server) -> None:
     sys.stdin.buffer.read()
     server.should_exit = True
+    time.sleep(SECONDS_TO_FINISH)
+    os._exit(0)  # a request or a model that takes longer would keep the server running
 
 
 def serve_editor(folder: Path, port: int):

@@ -5,7 +5,7 @@ Tick items with `[x]` when they are done **and checked on a real page**.
 
 ### Original chapter review (24 December 2026)
 
-One reviewer gave these scores before the changes below. See the [follow-up quality checks](README.md#quality-checks) for newer results. The full six-area review hasn't been repeated.
+An AI assistant (Claude) gave these scores before the changes below. See the [follow-up quality checks](README.md#quality-checks) for newer results. The full six-area review hasn't been repeated.
 
 | Area | Score |
 | --- | --- |
@@ -37,7 +37,7 @@ Most wrong meanings start as misread Japanese. The translator only gets the text
   - [x] Try it on the 7 pages
   - [x] Add it to the app, off until turned on in Settings
   - [ ] Keep names spelled the same on every page (the test gave both "Akkun" and "Ak-kun"). Part of section 8
-- [x] **Check the cheaper requests on a whole chapter.** Compared on 25 December 2026, one run each, 57 lines judged by one reviewer against the art:
+- [x] **Check the cheaper requests on a whole chapter.** Compared on 25 December 2026, one run each, 57 lines judged by an AI assistant (Claude) against the art:
 
   | Version | Right | Weak | Wrong | Cost of 7 pages |
   | --- | --- | --- | --- | --- |
@@ -89,6 +89,8 @@ Most wrong meanings start as misread Japanese. The translator only gets the text
 - [x] Prepare five Photoshop samples, reference images and a checklist for comparing editable text with text added by a Photoshop script
 - [x] Test all five samples in desktop Photoshop. Horizontal text survived Update. Photoshop rotated the vertical sample sideways and moved it up, so keep vertical dialogue as a picture.
 - [x] Remember Simple or By panel and the target program. Keep editable horizontal text for Photoshop and Photopea, or draw borders into picture layers for Clip Studio, Krita and GIMP.
+- [x] Add a hidden folder with the Japanese of every bubble, sound effects as smart objects with an editable copy, bubble outlines, and a choice of text boxes. Checked in Photopea by typing into every text: it stays within 2 pixels
+- [ ] Open these new layers in desktop Photoshop, and compare the same pages with an export from Koharu
 - [ ] Revisit editable vertical text later. The first sample failed visually after Update. Test upright letters and centring after editing and reopening before enabling it.
 - [ ] Open a PSD or import a page cleaned in another program
 - [ ] Find panels better on pages without clear borders, for example with a model of our own from Manga109-s
@@ -194,9 +196,11 @@ From comparing Bubblewright with other tools on 25 December 2026. Feature lists 
   - [ ] Replace "English" in the app's labels
 - [ ] **Windows installer** for testers without Python, Node or a terminal
   - [x] Run without PyTorch: packages went from 1,672 to 282 MB, and all models from 786 to 626 MB
-  - [x] Build a single per-user Windows x64 setup file with `npm run installer`. Use a private Python environment, the existing model download screen and the default browser for the local editor.
-  - [ ] Test on a clean Windows PC, including interrupted setup, restart, update and uninstall. Check that projects survive.
-  - [ ] Add an app icon and consider signing before wider distribution.
+  - [x] Build a single per-user Windows x64 setup file with `npm run installer`. It holds Python and all packages, and uses the existing model download screen and the default browser for the local editor.
+  - [x] A normal setup wizard (Inno Setup) with an entry in Windows' list of apps, updates over an older version, and an uninstaller that keeps projects
+  - [ ] Test on a clean Windows PC
+  - [ ] Choose the app icon, and use it for the browser tab too, which still shows Svelte's
+  - [ ] Consider signing before wider distribution, so that Windows doesn't warn about an unknown publisher
   - [ ] Revisit a dedicated WebView2 window after feedback on the browser launcher. Keep Electron for source users for now.
 - [ ] Compare finished pages with Koharu and one other tool: 5 *Pepper&Carrot* pages, no fixes by hand, judged without knowing which tool made which
 - [ ] Read Korean and Chinese comics (MangaOCR only reads Japanese). Each series already stores the language of its raw pages; the reader and the prompt have to use it
