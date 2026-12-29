@@ -233,8 +233,10 @@ From comparing Bubblewright with other tools on 25 December 2026. Feature lists 
   - [ ] Consider signing before wider distribution, so that Windows doesn't warn about an unknown publisher
   - [ ] Revisit a dedicated WebView2 window after feedback on the browser launcher. Keep Electron for source users for now.
 - [ ] **macOS and Linux apps**, coming soon. Until then, both can run Bubblewright from source
-  - [ ] A package for each with its own Python, like the Windows installer. The build script and the app's window (`desktop/Launcher.cs`) only work on Windows
-  - [ ] Macs with Apple and Intel chips
+  - [x] A Linux package (AppImage) with its own Python and window, for 64-bit Intel/AMD and ARM computers
+  - [ ] Mac packages (DMG) for Apple and Intel chips. They are written, but have to pass on GitHub's Macs first (`.github/workflows/packages.yml`)
+  - [x] The editor in Firefox and in Safari's engine: same pages, zoom, brushes and undo as in Chrome
+  - [ ] Put all four files on the release, and add how to install them to the README
   - [ ] Test on real computers. Apple warns about apps that aren't signed, and signing needs a paid developer account
 - [ ] Compare finished pages with Koharu and one other tool: 5 *Pepper&Carrot* pages, no fixes by hand, judged without knowing which tool made which
 - [ ] Read Korean and Chinese comics (the reader only knows Japanese; Hayai v2.7, Apache-2.0, also reads Chinese, Korean and English). Each series already stores the language of its raw pages; the reader and the prompt have to use it

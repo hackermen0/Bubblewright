@@ -7,6 +7,7 @@
 	import { saveFile } from '$lib/export/saveFile';
 	import {
 		groupNameOf,
+		keyNames,
 		keysOf,
 		nameOf,
 		refusalOf,
@@ -49,7 +50,7 @@
 		const owner = shortcuts.set(changing, keys);
 		note = owner
 			? {
-					text: `${keys} was used for “${nameOf(owner)}” (${groupNameOf(owner)}), which has no shortcut now.`
+					text: `${keyNames(keys!)} was used for “${nameOf(owner)}” (${groupNameOf(owner)}), which has no shortcut now.`
 				}
 			: null;
 		changing = null;
@@ -110,7 +111,7 @@
 						<h3 class="mb-1 font-semibold">{group.name}</h3>
 						<ul class="divide-line-soft divide-y">
 							{#each group.shortcuts as { id, name } (id)}
-								{@const keys = shortcuts.keys[id]}
+								{@const keys = shortcuts.keys[id] && keyNames(shortcuts.keys[id])}
 								<li class="flex items-center justify-between gap-3 py-1">
 									<span class="text-strong">{name}</span>
 									<button

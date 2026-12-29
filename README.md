@@ -173,6 +173,14 @@ Before sharing a new build, test on a Windows account without developer tools.
 </details>
 
 <details>
+<summary><b>Build the Mac and Linux apps</b></summary>
+
+`python desktop/build_unix.py` makes a DMG on a Mac, or an AppImage on Linux, for the kind of processor it runs on. It needs Git, Python, Node.js 20 and npm, and Xcode's command line tools on a Mac.
+
+GitHub can build all four: open **Actions > Mac and Linux apps** and choose **Run workflow**. It also opens each app, downloads the models and cleans a page with it. The files are at the bottom of the run's page.
+</details>
+
+<details>
 <summary><b>Run the Electron app from source</b></summary>
 
 From the repository root, with the virtual environment active:

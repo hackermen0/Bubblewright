@@ -3,6 +3,7 @@ import {
 	changesIn,
 	fromFile,
 	isPressed,
+	keyNames,
 	keysOf,
 	ownerOf,
 	toFile,
@@ -49,7 +50,8 @@ class Shortcuts {
 
 	/** A name with its keys, for the note at a button. */
 	label(name: string, id: ShortcutId): string {
-		return this.keys[id] ? `${name} (${this.keys[id]})` : name;
+		const keys = this.keys[id];
+		return keys ? `${name} (${keyNames(keys)})` : name;
 	}
 
 	/** Gives a shortcut other keys, or none. Returns the shortcut that had them until now. */

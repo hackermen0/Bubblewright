@@ -117,6 +117,14 @@ export function keysOf(e: KeyPress): string | null {
 		.join('+');
 }
 
+/** The keys as the user's keyboard names them: Cmd does on a Mac what Ctrl does elsewhere. */
+export function keyNames(
+	keys: string,
+	isMac = /^Mac/.test(globalThis.navigator?.platform ?? '')
+): string {
+	return isMac ? keys.replace(/^Ctrl\b/, 'Cmd').replace(/\bAlt\b/, 'Option') : keys;
+}
+
 const SHAPE = /^(Ctrl\+)?(Alt\+)?(Shift\+)?([^\sa-z]|[A-Z][A-Za-z0-9]+)$/;
 const OF_THE_APP = /(^|\+)(Escape|Tab|Enter|Space|Backspace|Delete)$/;
 const OF_THE_BROWSER =
@@ -125,8 +133,8 @@ const OF_THE_BROWSER =
 /** Why these keys can't be used for a shortcut, or null if they can. */
 export function refusalOf(keys: string): string | null {
 	if (!SHAPE.test(keys)) return 'These keys can’t be used.';
-	if (OF_THE_APP.test(keys)) return `${keys} is needed for buttons, windows and text.`;
-	if (OF_THE_BROWSER.test(keys)) return `${keys} already does something in the browser.`;
+	if (OF_THE_APP.test(keys)) return `${keyNames(keys)} is needed for buttons, windows and text.`;
+	if (OF_THE_BROWSER.test(keys)) return `${keyNames(keys)} already does something in the browser.`;
 	return null;
 }
 

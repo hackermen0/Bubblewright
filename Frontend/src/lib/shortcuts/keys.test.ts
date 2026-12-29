@@ -3,6 +3,7 @@ import {
 	changesIn,
 	fromFile,
 	isPressed,
+	keyNames,
 	keysOf,
 	ownerOf,
 	refusalOf,
@@ -44,6 +45,14 @@ describe('keysOf', () => {
 	it('works with keyboards for other scripts', () => {
 		expect(press('м', [], 'KeyV')).toBe('V');
 		expect(press('я', ['Ctrl'], 'KeyZ')).toBe('Ctrl+Z');
+	});
+});
+
+describe('keyNames', () => {
+	it('names the keys of a Mac', () => {
+		expect(keyNames('Ctrl+Alt+Z', true)).toBe('Cmd+Option+Z');
+		expect(keyNames('Shift+E', true)).toBe('Shift+E');
+		expect(keyNames('Ctrl+Z', false)).toBe('Ctrl+Z');
 	});
 });
 

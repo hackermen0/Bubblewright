@@ -17,7 +17,7 @@ The [LICENSE](LICENSE) covers this project's own source code. The items below be
 
 [Magi v2](https://huggingface.co/ragavsachdeva/magiv2) by Ragav Sachdeva, Gyungin Shin and Andrew Zisserman finds characters and speakers. It is **not included**: users who agree to its licence download it from its authors. That licence allows personal, research, non-commercial and not-for-profit use; ask its authors about anything else. `Backend/characters/page.onnx`, `looks.onnx` and `weights.json` describe the layout of its networks, without any of its weights.
 
-The installed Windows app also has the licences of the packages it uses: `EDITOR_LICENCES.txt` for the editor, and `python\Lib\site-packages` for Python.
+The installed app also has the licences of the packages it uses: `EDITOR_LICENCES.txt` for the editor, and the `site-packages` folder in `python` for Python. On macOS and Linux, its window uses [Tcl/Tk](https://www.tcl-lang.org/software/tcltk/license.html). The Linux file starts with the [AppImage runtime](https://github.com/AppImage/type2-runtime) (MIT).
 
 If you offer a modified version of this app over a network, AGPL-3.0 requires you to make its source available to the users.
 

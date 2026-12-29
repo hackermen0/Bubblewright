@@ -1,11 +1,11 @@
-"""Check what the Windows installer would include, without building or installing anything."""
+"""Check what the installed app would include, without building or installing anything."""
 import runpy
 import tempfile
 import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-copy_app = runpy.run_path(str(ROOT / "desktop/build_windows.py"))["copy_app"]
+copy_app = runpy.run_path(str(ROOT / "desktop/build_app.py"))["copy_app"]
 
 
 class InstallerTests(unittest.TestCase):

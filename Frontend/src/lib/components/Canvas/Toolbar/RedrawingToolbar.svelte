@@ -5,6 +5,7 @@
 	import History from '@lucide/svelte/icons/history';
 	import Bandage from '@lucide/svelte/icons/bandage';
 	import Stamp from '@lucide/svelte/icons/stamp';
+	import { keyNames } from '$lib/shortcuts/keys';
 	import { editorState } from '$lib/stores/Editor.svelte';
 	import { layers } from '$lib/stores/Layers.svelte';
 	import { shortcuts } from '$lib/stores/Shortcuts.svelte';
@@ -86,7 +87,7 @@
 	id="redrawing.heal"
 	icon={Bandage}
 	tone="ok"
-	hint="Ctrl+click to choose what it copies from"
+	hint="{keyNames('Ctrl')}+click to choose what it copies from"
 	isActive={tool === 'heal'}
 	onclick={() => editorState.setRedrawingTool('heal')}
 />
@@ -94,7 +95,7 @@
 	id="redrawing.clone"
 	icon={Stamp}
 	tone="heal"
-	hint="Alt+click to choose what it copies from"
+	hint="{keyNames('Alt')}+click to choose what it copies from"
 	isActive={tool === 'clone'}
 	onclick={() => editorState.setRedrawingTool('clone')}
 />

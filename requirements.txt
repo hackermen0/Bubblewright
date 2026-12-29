@@ -10,13 +10,17 @@ python-dotenv==1.1.0
 
 # Detection, inpainting and image processing
 # For an NVIDIA graphics card, install onnxruntime-gpu instead of onnxruntime.
-onnxruntime==1.27.0
-opencv-python==4.13.0.92
+# Newer ones no longer run on Macs with an Intel chip.
+onnxruntime==1.27.0; sys_platform != "darwin" or platform_machine != "x86_64"
+onnxruntime==1.23.2; sys_platform == "darwin" and platform_machine == "x86_64"
+opencv-python-headless==4.13.0.92
 numpy==2.2.6
 pillow==11.2.1
 
 # Translation
 google-genai==2.8.0
+# The last one for Macs with an Intel chip. Others get the newest.
+cryptography==48.0.1; sys_platform == "darwin" and platform_machine == "x86_64"
 
 # Optional: Stable Diffusion fallback in the CLI pipeline (--inpaint-model)
 # diffusers torch transformers

@@ -383,7 +383,7 @@
 			isDrawing = true;
 			magicStroke = { type: magicTool, points: [coords], brushSize: editorState.brushSize };
 		} else if (tool === 'heal') {
-			if (e.ctrlKey) {
+			if (e.ctrlKey || e.metaKey) {
 				editorState.healSourceMode = 'manual';
 				editorState.healSourceAnchor = { x: coords.x, y: coords.y };
 				sourceIndicatorX = coords.x;
