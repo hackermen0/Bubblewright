@@ -84,7 +84,10 @@ Most wrong meanings start as misread Japanese. The translator only gets the text
 - [x] Keep text inside the bubble's real shape, not its bounding box ("BECAUSE" touches both sides on page 4)
 - [x] Break long words between syllables, and only when that makes the text much larger ("BECAU-SE" and "PRETT-Y" on page 5)
 - [ ] Warn when text is too small to read (some was 6 px) and suggest larger scans
-- [ ] Warn about text overflow and missing translations before exporting ([ideas](docs/qc-tab-ideas.md))
+- [ ] **Quality check** — Find problems on the pages before exporting ([ideas](docs/qc-tab-ideas.md))
+  - [ ] Warn about text overflow and missing translations
+  - [ ] **Contrast detection** — Flag dark lettering against dark artwork.
+  - [ ] **Hyphenation detection** — Flag unnecessarily split words when alternative layouts are possible.
 - [x] Match original recognises white letters on coloured and dark art, also with a heavy shadow, without turning black, grey or see-through ones white
 - [ ] "Match all on page" leaves sound effects it is unsure about as plain text without saying so (2 of 9 on a test page). Say how many were left, and let the user match those anyway
 - [ ] **Shape sound effects on the page itself.** Today they can only be dragged there, and everything else is a slider. In this order:
