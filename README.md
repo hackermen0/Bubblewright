@@ -4,9 +4,9 @@
 
 [![CI](https://github.com/hackermen0/Bubblewright/actions/workflows/ci.yml/badge.svg)](https://github.com/hackermen0/Bubblewright/actions/workflows/ci.yml)
 
-**A free, open source studio for translating manga by hand, with AI doing the tedious parts.**
+**Take manga from raw page to finished page in one simple app. Free, open source, and no Photoshop skills needed.**
 
-Bubblewright finds the speech bubbles and sound effects, reads and translates the Japanese, erases the lettering and typesets the English. You can correct every step yourself, then export finished pages or layered Photoshop files. Everything except the translation runs on your own computer.
+Open a Japanese page, and Bubblewright finds the speech bubbles and sound effects, reads and translates the text, erases the lettering and typesets the English. AI does the tedious parts, and you check and correct every step. Export finished pages, or layered Photoshop files if someone else does the final touches. Everything except the translation runs on your own computer.
 
 **[Download for Windows](https://github.com/hackermen0/Bubblewright/releases/latest)** | [What it does](#what-it-does) | [Coming soon](#coming-soon) | [Get started](#getting-started) | [How it works](#how-it-works) | [Models on Hugging Face](https://huggingface.co/bubblewright)
 
