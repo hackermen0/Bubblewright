@@ -22,6 +22,12 @@ CAPTION_LENGTH = 4.6  # times as long as wide: a line of text, not a sound
 CAPTION_PIECES = 14  # separate strokes, more than a few letters have
 MOST_TILT = 12  # degrees
 ART = 235  # darker marks inside a white letter are artwork seen through it
+MOST_TONE = 225  # a lighter fill is plain white
+LIGHT_TONE = 212  # the same for letters without a clear dark outline
+# How far from the darkest to the lightest tone white letters start, and how much dark
+# they may enclose, as a share of their area. The second is for letters on light art.
+WHITE_LEVELS = ((0.55, 0.4), (0.65, 0.25))
+FAINT_RIM = 0.35  # the same for a white rim, which can be faint on one side
 
 
 @dataclass
@@ -61,8 +67,11 @@ def measure(image: np.ndarray, region: np.ndarray, find: Finder | None = None) -
 
     inside = cv2.resize(region[window], big.shape[::-1], interpolation=cv2.INTER_NEAREST) > 0
 
+    # Orange and yellow are bright, but unlike white they lack one of the colours.
+    pale = cv2.resize(image[window].min(axis=2), big.shape[::-1], interpolation=cv2.INTER_CUBIC)
+    white = _white_letters(big, pale, near)
     ink = _main_group((big < INK) & near, inside)
-    if ink.sum() < 30 * UP * UP:
+    if white is None and ink.sum() < 30 * UP * UP:
         return asdict(_fallback(region))
     style = SfxStyle()
     body, holes = _filled(ink)
@@ -73,7 +82,11 @@ def measure(image: np.ndarray, region: np.ndarray, find: Finder | None = None) -
             ink, body, holes = fainter, outer, enclosed
             _read_fill(style, big, body, holes)
             break
-    else:
+    is_white = white is not None and _is_misread(style, big, body, holes, white)
+    if is_white:
+        _read_white(style, big, pale, near, white)
+        body = _grown(white, style.outline * UP)
+    elif not style.outline:
         dotted = _joined_dots(big, ink, inside)
         if dotted is not None:
             ink, body = dotted, _filled(dotted)[0]
@@ -90,7 +103,7 @@ def measure(image: np.ndarray, region: np.ndarray, find: Finder | None = None) -
         style.edge = 2.0  # black letters can't be read there without one
     if style.fill != "tone" or style.outline:  # dots make any edge look ragged
         style.roughness = _roughness(shape, style.stroke * UP)
-    _read_line(style, body, origin)
+    _read_line(style, body, origin, is_white)
     style.tilt = _tilt(shape)
     return asdict(style)
 
@@ -127,6 +140,104 @@ def _main_group(ink: np.ndarray, inside: np.ndarray) -> np.ndarray:
     for group in np.flatnonzero(~large & (sizes >= 0.1 * sizes.max()) & (within >= 0.97 * sizes)):
         large[group] = np.nonzero(ink & (groups == group))[0].min() >= bottom
     return ink & large[groups]
+
+
+def _white_letters(big: np.ndarray, pale: np.ndarray, near: np.ndarray) -> np.ndarray | None:
+    """Letters that are white themselves, whatever the colour of their edge or shadow.
+
+    `pale` is the page's weakest colour. None if the white is only paper, art or
+    a rim around dark letters.
+    """
+    if not near.any():
+        return None
+    low, high = np.percentile(pale[near], (5, 95))
+    if high < 150:
+        return None
+    for level, most_enclosed in WHITE_LEVELS:
+        white = _white_shapes(pale, near, low, high, level, most_enclosed)
+        if white is not None and not _is_shadow(big, near, white):
+            return white
+    return None
+
+
+def _white_shapes(pale, near, low, high, level, most_enclosed) -> np.ndarray | None:
+    light = pale > max(low + level * (high - low), 130)
+    _, shapes, stats, _ = cv2.connectedComponentsWithStats(light.astype(np.uint8))
+    sizes = stats[:, cv2.CC_STAT_AREA]
+    # Paper and light art run on past the lettering.
+    within = np.bincount(shapes[near], minlength=len(sizes)) >= 0.85 * sizes
+    within[0] = False
+    white = (within & (sizes >= 5 * UP * UP))[shapes]
+    if white.sum() < 0.1 * near.sum() or _reach(white) < 0.6 * _reach(near):
+        return None
+    stroke = _stroke_width(white)
+    if stroke < 1.5 * UP:
+        return None
+
+    # A rim goes round something dark. It is a thin line, and light art is not.
+    pale_at_all = pale > low + FAINT_RIM * (high - low)
+    thin = pale_at_all & near & ~_opened(pale_at_all, int(0.6 * stroke) + 1)
+    enclosed = _filled(white | thin)[0] & near & ~light & ~pale_at_all
+    return white if enclosed.sum() < most_enclosed * white.sum() else None
+
+
+def _is_shadow(big: np.ndarray, near: np.ndarray, white: np.ndarray) -> bool:
+    """Whether the white is only the shadow of black letters, beside thicker strokes."""
+    low, high = np.percentile(big[near], (5, 95))
+    black = big < low + 0.15 * (high - low)
+    stroke = _stroke_width(white)
+    distance = cv2.distanceTransform((~white).astype(np.uint8), cv2.DIST_L2, 5)
+    beside = black & near & (distance <= 2.5 * stroke + 2 * UP)
+    ring = (distance > UP) & (distance <= 1.75 * UP)
+    return stroke < 0.52 * _stroke_width(beside) and black[ring].mean() < 0.7
+
+
+def _is_misread(style: SfxStyle, big, body, holes, white) -> bool:
+    """Whether white letters were taken for something else."""
+    if not style.outline or _runs_into_dark(big, body):
+        return True
+    if style.fill == "tone":
+        return holes.sum() <= 0.42 * body.sum()  # the outline is a heavy shadow
+    if style.fill == "clear":
+        inside = _erode(holes, 2 * UP)
+        return (white & inside).sum() > 0.9 * inside.sum()
+    return False
+
+
+def _runs_into_dark(big: np.ndarray, body: np.ndarray) -> bool:
+    """Whether what looks like an outline is dark art, which goes on past the letters."""
+    distance = cv2.distanceTransform((~body).astype(np.uint8), cv2.DIST_L2, 5)
+    ring = big[(distance > UP) & (distance <= 3 * UP)]
+    return len(ring) > 0 and (ring < INK).mean() > 0.55
+
+
+def _read_white(style: SfxStyle, big, pale, near, white) -> None:
+    """The fill and outline of letters that are white, or light enough to pass for it."""
+    style.fill, style.tone, style.dotPitch, style.tint = "hollow", 255, 0.0, 0.0
+    deep = ~_grown(~white, UP)  # clear of the edges, which are never quite white
+    tone = float(np.median(big[deep])) if deep.sum() > 3 * UP * UP else 255.0
+    if tone < LIGHT_TONE:
+        style.fill, style.tone = "tone", int(tone)
+        style.dotPitch = _dot_pitch(big, deep, tone)
+    style.outline = _dark_edge(pale, near, white)
+
+
+def _dark_edge(pale: np.ndarray, near: np.ndarray, white: np.ndarray) -> float:
+    """Width of the outline around white letters, evened out if it is a shadow to one side."""
+    low, high = np.percentile(pale[near], (5, 95))
+    dark = pale < low + FAINT_RIM * (high - low)
+    distance = cv2.distanceTransform((~white).astype(np.uint8), cv2.DIST_L2, 5)
+    most = max(1.5, 0.4 * _stroke_width(white) / UP)  # on dark art it has no end
+    width = 0.0
+    for step in range(1, int(most * UP) + 1):
+        ring = dark[(distance > step) & (distance <= step + 1)]
+        width += float(ring.mean()) / UP if len(ring) else 0.0
+    return round(float(np.clip(width, 1.0, most)), 2)
+
+
+def _reach(mask: np.ndarray) -> int:
+    """The longer side of what the mask holds."""
+    return max(cv2.boundingRect(mask.astype(np.uint8))[2:])
 
 
 def _joined_dots(big, ink, inside) -> np.ndarray | None:
@@ -193,7 +304,7 @@ def _read_fill(style: SfxStyle, big, body, holes) -> None:
     if _shows_art(big, holes):
         style.fill, style.tone = "clear", 255
         style.tint = _tint(big, body, tone)
-    elif tone > 225:
+    elif tone > MOST_TONE:
         style.fill, style.tone = "hollow", 255
     else:
         style.fill, style.tone = "tone", int(tone)
@@ -224,7 +335,7 @@ def _shows_art(big: np.ndarray, holes: np.ndarray) -> bool:
 
 def _tint(big: np.ndarray, body: np.ndarray, tone: float) -> float:
     """How much lighter the art is inside the letters than around them."""
-    if tone > 225:
+    if tone > MOST_TONE:
         return 0.0  # hardly any art to compare
     distance = cv2.distanceTransform((~body).astype(np.uint8), cv2.DIST_L2, 5)
     around = float(big[(distance > 8 * UP) & (distance <= 16 * UP)].mean())
@@ -302,8 +413,11 @@ def _roughness(shape: np.ndarray, stroke: float) -> float:
     return round(float(np.clip((stray - 0.04) / 0.12, 0, 1)), 2)
 
 
-def _read_line(style: SfxStyle, body: np.ndarray, origin: np.ndarray) -> None:
-    """Fit the line the letters are set along, and how large they are on the way."""
+def _read_line(style: SfxStyle, body, origin, is_white: bool) -> None:
+    """Fit the line the letters are set along, and how large they are on the way.
+
+    `is_white` says that the outline may be nothing but the dark art behind them.
+    """
     ys, xs = np.nonzero(body)
     points = np.column_stack([xs, ys]).astype(np.float32)
     centre = points.mean(axis=0)
@@ -324,12 +438,10 @@ def _read_line(style: SfxStyle, body: np.ndarray, origin: np.ndarray) -> None:
     _, _, stats, _ = cv2.connectedComponentsWithStats(body.astype(np.uint8))
     pieces = (stats[1:, cv2.CC_STAT_AREA] >= 6 * UP * UP).sum()
     # Nobody outlines a spoken line, so outlined letters are always a sound.
-    if not style.outline and (
-        length / max(width, 1) > CAPTION_LENGTH
-        or pieces >= CAPTION_PIECES
-        or _columns(across_px, along_px) > 1
-    ):
-        style.kind = "caption"
+    if not style.outline or is_white:
+        is_long = length / max(width, 1) > CAPTION_LENGTH or pieces >= CAPTION_PIECES
+        if is_long and not is_white or _columns(across_px, along_px) > 1:
+            style.kind = "caption"
 
     # Middle and width of the letters in overlapping stretches of the line.
     middles, widths, places = [], [], []
@@ -389,6 +501,15 @@ def _tilt(shape: np.ndarray) -> float:
     # Slanted strokes belong to some letters, so only part of it is lean.
     lean = 0.6 * float((edges[peak] + edges[peak + 1]) / 2)
     return round(float(np.clip(lean, -MOST_TILT, MOST_TILT)), 1) if abs(lean) >= 3 else 0.0
+
+
+def _opened(mask: np.ndarray, by: int) -> np.ndarray:
+    """What is left of the mask without its thin parts."""
+    return _grown(~_grown(~mask, by), by)
+
+
+def _grown(mask: np.ndarray, by: float) -> np.ndarray:
+    return cv2.distanceTransform((~mask).astype(np.uint8), cv2.DIST_L2, 5) <= by
 
 
 def _erode(mask: np.ndarray, by: int) -> np.ndarray:

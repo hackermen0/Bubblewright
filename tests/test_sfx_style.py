@@ -66,6 +66,48 @@ def test_letters_the_art_shows_through_are_clear():
     assert (style["fill"], style["tint"]) == ("clear", 0)
 
 
+def on_art(letters, art, edge, shift=0, width=16):
+    """Letters on art of one colour, with an edge all round or a shadow to one side."""
+    page = np.full((400, 300, 3), art, np.uint8)
+    shape = np.zeros(page.shape[:2], np.uint8)
+    for middle in (130, 245):
+        for (x0, y0), (x1, y1) in BARS:
+            cv2.line(shape, (150 + x0, middle + y0), (150 + x1, middle + y1), 255, width)
+    behind = cv2.dilate(shape, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (7, 7)))
+    page[np.roll(behind, (shift, -shift), (0, 1)) > 0] = edge
+    page[shape > 0] = letters
+    corners = [(85, 60), (215, 60), (215, 300), (85, 300)]
+    return page, polygon_region(corners, page.shape, True).mask
+
+
+BLACK, WHITE, ORANGE, BLUE = (0, 0, 0), (255, 255, 255), (30, 130, 240), (90, 50, 20)
+
+
+@pytest.mark.parametrize("art, edge, shift", [
+    (ORANGE, BLACK, 5), (BLUE, BLACK, 5), ((200, 210, 150), BLACK, 5), (BLUE, ORANGE, 0), (BLACK, BLACK, 0),
+])
+def test_white_letters_are_white_whatever_is_behind_them(art, edge, shift):
+    style = measure(*on_art(WHITE, art, edge, shift))
+    assert (style["kind"], style["fill"], style["tone"]) == ("sfx", "hollow", 255)
+    assert 1 <= style["outline"] <= 7
+    assert 14 <= style["stroke"] <= 31
+
+
+@pytest.mark.parametrize("art", [ORANGE, BLUE, (200, 210, 150)])
+@pytest.mark.parametrize("shift", [0, 2])
+def test_black_letters_with_a_white_rim_stay_black(art, shift):
+    style = measure(*on_art(BLACK, art, WHITE, shift))
+    assert (style["fill"], style["tone"]) == ("solid", 0)
+
+
+def test_white_lines_of_text_are_captions_too():
+    page = np.full((400, 300, 3), 20, np.uint8)
+    for row in (120, 165, 210):
+        cv2.putText(page, "SPEECH", (60, row), cv2.FONT_HERSHEY_SIMPLEX, 1.3, WHITE, 4)
+    region = polygon_region([(45, 75), (255, 75), (255, 230), (45, 230)], page.shape, True)
+    assert measure(page, region.mask)["kind"] == "caption"
+
+
 def test_letters_made_of_dots_are_whole_letters_without_an_outline():
     page, region = draw("solid", width=26)
     ys, xs = np.mgrid[: page.shape[0], : page.shape[1]]

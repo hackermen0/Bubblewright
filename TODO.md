@@ -85,7 +85,7 @@ Most wrong meanings start as misread Japanese. The translator only gets the text
 - [x] Break long words between syllables, and only when that makes the text much larger ("BECAU-SE" and "PRETT-Y" on page 5)
 - [ ] Warn when text is too small to read (some was 6 px) and suggest larger scans
 - [ ] Warn about text overflow and missing translations before exporting ([ideas](docs/qc-tab-ideas.md))
-- [ ] Match original reads white letters with a dark shadow as black on coloured pages. Find the colour of the letters themselves, and check that black and see-through ones are still recognised
+- [x] Match original recognises white letters on coloured and dark art, also with a heavy shadow, without turning black, grey or see-through ones white
 - [ ] "Match all on page" leaves sound effects it is unsure about as plain text without saying so (2 of 9 on a test page). Say how many were left, and let the user match those anyway
 - [ ] **Shape sound effects on the page itself.** Today they can only be dragged there, and everything else is a slider. In this order:
   - [ ] **Handles:** drag an end to turn and stretch the word, the middle to bend it, and a corner to resize it. A separate handle makes one end larger, so that the word grows along its length. All handles are visible, with no keys to remember. Start from the place and style of the Japanese, and keep the sliders for exact values
