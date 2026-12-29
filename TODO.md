@@ -217,7 +217,7 @@ Under a Bubblewright organisation, so people who find the models find the app to
 
 ## 10. Reach more people
 
-From comparing Bubblewright with other tools on 25 December 2026. Feature lists only; nobody has judged finished pages side by side yet.
+From comparing Bubblewright with other tools on 25 December 2026. Feature lists only.
 
 - [ ] **Translate into more languages.** Gemini already knows them, so the prompt is the small part
   - [ ] A language for each project, passed to the prompt, with sound effect examples that fit it
@@ -232,14 +232,14 @@ From comparing Bubblewright with other tools on 25 December 2026. Feature lists 
   - [x] An app icon, also used for the browser tab
   - [ ] Consider signing before wider distribution, so that Windows doesn't warn about an unknown publisher
   - [ ] Revisit a dedicated WebView2 window after feedback on the browser launcher. Keep Electron for source users for now.
-- [ ] **macOS and Linux apps**, coming soon. Until then, both can run Bubblewright from source
+- [ ] **macOS and Linux apps**, built and tried on GitHub (`.github/workflows/packages.yml`)
   - [x] A Linux package (AppImage) with its own Python and window, for 64-bit Intel/AMD and ARM computers
-  - [ ] Mac packages (DMG) for Apple and Intel chips. They are written, but have to pass on GitHub's Macs first (`.github/workflows/packages.yml`)
+  - [x] Mac packages (DMG) for Apple and Intel chips. Both opened and cleaned a page on GitHub's Macs
+  - [ ] Try the Intel one by hand on a real Mac, then add both to the release
   - [x] The editor in Firefox and in Safari's engine: same pages, zoom, brushes and undo as in Chrome
   - [x] How to install the Linux app in the README
-  - [ ] The same for Macs, once their files are on the release
-  - [ ] Test on real computers. Apple warns about apps that aren't signed, and signing needs a paid developer account
-- [ ] Compare finished pages with Koharu and one other tool: 5 *Pepper&Carrot* pages, no fixes by hand, judged without knowing which tool made which
+  - [ ] The same for Macs, once their files are there
+  - [ ] Test on more real computers. Apple warns about apps that aren't signed, and signing needs a paid developer account
 - [ ] Read Korean and Chinese comics (the reader only knows Japanese; Hayai v2.7, Apache-2.0, also reads Chinese, Korean and English). Each series already stores the language of its raw pages; the reader and the prompt have to use it
 
 ## Done
