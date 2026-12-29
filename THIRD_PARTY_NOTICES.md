@@ -28,7 +28,7 @@ The letter masks come from [Manga Layout](https://huggingface.co/datasets/mayocr
 
 ## Demo artwork
 
-The images in `docs/images/` show pages from [*Pepper&Carrot*](https://www.peppercarrot.com) episodes 26, 34 and 35 by David Revoy, in the Japanese translation by guruguru. They are licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The Japanese lettering was replaced with an English translation made in Bubblewright, and the images were cropped and resized.
+The images in `docs/images/` show pages from [*Pepper&Carrot*](https://www.peppercarrot.com) episode 34 by David Revoy, in the Japanese translation by guruguru. They are licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The Japanese lettering was replaced in Bubblewright with an English translation by Google Gemini, and the images were cropped and resized.
 
 ## Fonts
 

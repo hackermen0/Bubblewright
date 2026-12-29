@@ -4,114 +4,85 @@
 
 [![CI](https://github.com/hackermen0/Bubblewright/actions/workflows/ci.yml/badge.svg)](https://github.com/hackermen0/Bubblewright/actions/workflows/ci.yml)
 
-**An AI-assisted studio for translating and typesetting manga.**
+**A free, open source studio for translating manga by hand, with AI doing the tedious parts.**
 
-Bubblewright turns a raw manga page into a typeset English one. It finds the speech bubbles, reads and translates the Japanese, erases the original lettering and typesets the translation, and lets you correct every step by hand.
+Bubblewright finds the speech bubbles and sound effects, reads and translates the Japanese, erases the lettering and typesets the English. You can correct every step yourself, then export finished pages or layered Photoshop files. Everything except the translation runs on your own computer.
 
-![Detecting, translating, cleaning and typesetting a page](docs/images/demo.gif)
+[What it does](#what-it-does) | [Get started](#getting-started) | [How it works](#how-it-works) | [Models on Hugging Face](https://huggingface.co/bubblewright)
 
-**Before and after** (detected, translated and cleaned by the app, with the lettering adjusted by hand):
+![One page going through the app: finding the bubbles, correcting an outline, translating, erasing, typesetting and comparing with the original](docs/images/demo.webp)
 
-![The original Japanese page next to the translated page](docs/images/before-after.jpg)
+**Before and after.** The app read, translated, cleaned and lettered the page, and matched the sound effect to the drawn one. By hand, one outline was corrected, one double bubble was split, the font was made bold and one text was moved a little.
 
-<sub>Artwork: [*Pepper&Carrot*](https://www.peppercarrot.com), episode 35, by David Revoy. Japanese translation by guruguru. Licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); translated into English here with Bubblewright.</sub>
+![The original Japanese page next to the English page](docs/images/before-after.jpg)
 
-## Highlights
+<sub>Artwork in all pictures: [*Pepper&Carrot*](https://www.peppercarrot.com), episode 34, by David Revoy, with the Japanese translation by guruguru, under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The English is what Gemini Helium answered in the app, unedited, with the page image and the characters filled in. It cost about 0.16¢ a page. The film replays the saved answer, and its waiting times are cut.</sub>
 
-- **Custom bubble detector.** YOLOv8m-seg fine-tuned on 6,457 manga pages, reaching 0.981 mask mAP50.
-- **Sound effect detection.** A second detector finds text in the artwork, and anything overlapping a bubble is filtered out using the bubble masks.
-- **Erases letters, not artwork.** Only the pixels of the lettering are replaced, so see-through bubbles, outlines and screentone stay as drawn. Plain backgrounds are filled with their own colour, and the rest is redrawn with LaMa.
-- **Healing brush in the browser.** Texture extraction and Poisson blending written from scratch in TypeScript, alongside clone, restore and eraser brushes.
-- **Context-aware translation.** Gemini receives the whole page at once, with what it needs to know from the series: who the characters are, how they are related and speak, your terms and notes, and what was said just before.
-- **Finds the characters by itself (optional).** You say once who is who, and Bubblewright recognises them on every page and in later chapters, with their faces, and works out who says the bubbles that have a tail. It runs on your computer and uses a model with [its own licence](#model-weights).
-- **Series manager.** A map of the characters with faces from the manga and how they are related, plus terms, running jokes, notes and chapter summaries. It also shows exactly what is sent to Gemini for a page, and can change a name on every translated page for free. **Fill in from a chapter** lets Gemini suggest all of it except the faces from the text of a chapter, and you choose what to keep.
-- **Typesetting.** Text is sized to fit each bubble, with 18 free fonts or your own, vertical text, outlines, and dragging to reposition. Sound effects can be lettered in the style of the original: its fill, outline, tilt and shape are measured from the page, and a font is chosen to match. Letters can also be see-through, so that the art shows inside them.
-- **Layers.** Every page is a tree of its panels, the bubbles and sound effects in them, the redrawing, the cleaned page and the original. Panels are found by themselves and can be redrawn. Any layer can be hidden, locked, renamed and moved.
-- **Keyboard shortcuts.** Every tool has a key, shown when you point at its button. Change them under **Settings > Shortcuts**, and export them to use them on another computer.
-- **Checking and export.** Compare with the original by split screen or onion skin. Export a page or the whole chapter as finished pages, cleaned pages, lettering on its own, or layered Photoshop files.
+## What it does
 
-## Photoshop export
+### Clean and letter a page
 
-Select **Photoshop files** in Export. Bubblewright remembers your choices the next time you export a PSD.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/editor-dark.webp">
+  <img src="docs/images/editor-light.webp" alt="The editor with a lettered page in the middle, the layers of the page on the right, and the settings of the selected sound effect below them">
+</picture>
 
-- **Simple** is the default. Find lines by panel and dialogue, such as `P1 - Wait!`. Text and sound effects sit in separate folders above the cleaned page. If separating them would change which letters cover others, they share a folder in their original order.
-- **By panel** keeps the editor's folders and individual bubble layers. Hide a bubble group to reveal the original lettering, or hide just its text to leave an empty bubble.
-- **Photoshop or Photopea** keeps horizontal dialogue editable. Install the fonts listed in the export window first. Choose **Fixed lines** to shape lines by hand, or **Text boxes** to let added words wrap at the edge of the bubble.
-- **Clip Studio, Krita or GIMP** draws the borders into the lettering. Each line of dialogue stays on its own image layer and needs no installed fonts.
+- **Erases letters, not artwork.** A model trained for this project marks the exact pixels of the lettering. Plain paper is filled with its own colour, and artwork behind the letters is redrawn with LaMa.
+- **Letters sound effects like the original.** The fill, outline, tilt and curve are measured from the page, and a font is chosen to match. Letters can also be see-through, so that the art shows inside them.
+- **Fits the text to the bubble.** Lines are shaped to each bubble and sized to fill it. There are 18 free fonts, or add your own, plus vertical text, outlines and dragging to reposition.
+- **Retouches by hand.** Healing, clone, restore and eraser brushes run right in the browser, and every stroke can be undone.
+- **Keeps your work.** Running detection again only adds what is missing. Your outlines and texts stay.
+- **Shows every page as layers.** Panels are found by themselves, with their bubbles and sound effects inside. Hide, lock, rename or move any of them.
 
-These extra layers start hidden, so they don't change the page:
+### Translate with the story in mind
 
-- **Japanese text** shows the original lettering of each bubble in its place. Its layers are named with the Japanese that was read.
-- **Sound effects** in files for Photoshop are smart objects that stay sharp when enlarged. Above each is a copy in plain letters that you can type over, with the same font, size, colour and tilt. It doesn't keep bends.
-- **Outline** is a white shape of each bubble, in By panel files for Photoshop.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/characters-dark.webp">
+  <img src="docs/images/characters-light.webp" alt="A map of six characters with their faces and relationships, and the details of the selected one">
+</picture>
 
-![The typesetting tab, with the page strip on the left and lettering controls on the right](docs/images/editor.png)
+- **A map of the characters** with faces from the manga, how they are related and how they speak. Add terms, running jokes, notes and chapter summaries.
+- **The whole page at once.** Gemini gets all the texts of a page together with the parts of the story that matter for it. You can see exactly what is sent.
+- **Fill in from a chapter.** Gemini suggests characters, terms and a summary from a chapter's text, and you choose what to keep.
+- **Rename once.** Change a name on every translated page, free of charge.
+- **Finds characters and speakers (optional).** Say once who is who, and Bubblewright recognises them on later pages and works out who says each bubble with a tail. This uses a model with [its own licence](#model-weights).
+- **Cheap to run.** About 0.05¢ a page by estimate with Gemini Helium at half price. Free keys work too.
 
-## How it works
+### Hand over real Photoshop files
 
-```mermaid
-flowchart LR
-    subgraph app["Editor: SvelteKit, runs in Electron or a browser"]
-        UI[Canvas and panels]
-        HEAL[Healing and clone brushes]
-        TYPE[Typesetting and export]
-    end
+![An exported page open in Photopea, with each line of dialogue as its own text layer](docs/images/photoshop-file.webp)
 
-    subgraph api["Backend: FastAPI"]
-        DET[Detection]
-        TXT[OCR and translation]
-        INP[Inpainting]
-        WS[(Workspace files)]
-    end
+<sub>An exported file opened in [Photopea](https://www.photopea.com).</sub>
 
-    UI -->|REST| api
-    UI --- HEAL
-    UI --- TYPE
-    DET --> YOLO[YOLOv8m-seg: bubbles]
-    DET --> TEXT[YOLO12m: text in artwork]
-    TXT --> OCR[CharSpot]
-    TXT --> GEM[Gemini]
-    INP --> FILL[Colour fill: plain backgrounds]
-    INP --> LAMA[LaMa: artwork and screentone]
-```
+- **Dialogue stays editable** in Photoshop and Photopea, in layers named by panel and text, such as `P1 - Huh?`.
+- **Sound effects are smart objects** that stay sharp when enlarged, with a plain copy you can type over.
+- **The original Japanese comes along** in a hidden folder, so a checker can compare.
+- **For Clip Studio, Krita or GIMP**, the lettering is exported as pictures with the borders drawn in, so nothing gets lost.
 
-1. **Detect.** The segmentation model returns a mask for each bubble, which becomes an editable polygon. For sound effects, bubbles are painted white first so the text detector only sees the artwork. Running it again only adds what is missing: your shapes and texts stay, and what you deleted stays deleted. **Reset to AI Detection** starts the page over.
-2. **Read and translate.** Each bubble is masked, cropped and read with CharSpot, then the texts still without a translation are sent in one Gemini request, in reading order.
-3. **Erase.** The letters inside each region are found first, by a small model or, without its file, by rules. What surrounds them decides how they are filled: with one colour, a smooth blend, or LaMa at full resolution. Pages are always redrawn from the original, so steps can be repeated in any order.
-4. **Retouch and typeset.** Brush strokes are stored as data rather than pixels, so they can be undone and are replayed at full resolution on export.
+<details>
+<summary><b>All Photoshop export choices</b></summary>
 
-## Bubble detection results
+Select **Photoshop files** in Export. Bubblewright remembers your choices for next time.
 
-Measured on a validation set containing 14,741 bubbles:
+- **Simple** is the default. Text and sound effects sit in separate folders above the cleaned page. If separating them would change which letters cover others, they share a folder in their original order.
+- **By panel** keeps the editor's folders and individual bubble layers. Hide a bubble group to reveal the original lettering, or hide just its text to leave an empty bubble. Each bubble also has a hidden **Outline** shape.
+- **Fixed lines** lets you shape lines by hand. **Text boxes** lets added words wrap at the edge of the bubble.
 
-| Metric | Bounding box | Segmentation mask |
-|--------|:------------:|:-----------------:|
-| Precision | 0.965 | 0.966 |
-| Recall | 0.971 | 0.977 |
-| mAP50 | 0.980 | 0.981 |
-| mAP50-95 | 0.954 | 0.904 |
+Install the fonts listed in the export window before you open an editable file. Vertical dialogue is exported as a picture. The plain copy of a sound effect has the same font, size, colour and tilt, but no bends.
+</details>
 
-## Quality checks
+### And the rest
 
-On 25 December 2026, an AI assistant (Claude) compared 57 translated lines against the artwork in a seven-page chapter. No human translator has checked its judgement. Each setting was tested once with Gemini Helium.
-
-| Translation input | Right | Weak | Wrong |
-| --- | ---: | ---: | ---: |
-| Text only | 36 | 9 | 12 |
-| Text and page image | 54 | 3 | 0 |
-
-Sending the page image helped on this chapter. It costs more and is off by default. You can turn it on in Settings. The counts combine dialogue and sound effects, so they don't tell us how well sound effects translated on their own.
-
-- **Cleaning.** The new letter detector matched hand-checked masks more closely. Overlap rose from 0.75 to 0.92 for regular text and from 0.59 to 0.81 for sound effects. This measures which pixels the app selects for removal. It doesn't measure how well the background is redrawn.
-- **Lettering.** On seven finished pages, the average difference between automatic and hand-picked font sizes fell from 4.2 px to 1.6 px.
-
-See the [original chapter review and remaining issues](TODO.md) for details.
+- **Compare with the original** by split screen or onion skin.
+- **Export** a page or a whole chapter as finished pages, cleaned pages, lettering on its own, or Photoshop files.
+- **Keyboard shortcuts** for every tool, which you can change, export and import.
+- **Light and dark mode**, and six colour themes.
 
 ## Getting started
 
 ### Windows x64 preview
 
-If you have `Bubblewright-Setup.exe`, that's the only file you need. It has everything inside, Python included, and needs no administrator password. Allow 1.5 GB of free space.
+There is no public download yet. You can build the installer yourself (see **Build the Windows installer** below), or use one you were given. `Bubblewright-Setup.exe` has everything inside, Python included, and needs no administrator password. Allow 1.5 GB of free space.
 
 1. Run the installer. Windows may warn about an unknown publisher, because this test build isn't signed.
 2. Bubblewright opens a small window, and the editor in your default browser. Leave the window open while you work. The first time, the editor downloads about 609 MB of models.
@@ -160,7 +131,12 @@ If a chapter uses a font that isn't there, the panel says so and the text is sho
 
 ### Translation settings
 
-Open **Settings > API key and model** to:
+Open **Settings > API key and model** to add your Gemini key. It is only sent to Google, and the server only answers the editor on the same computer, so other websites cannot use it.
+
+<details>
+<summary><b>Models, page images, prices and what is saved</b></summary>
+
+The same page lets you:
 
 - **Add your Gemini API key.** It is saved unencrypted in your user settings folder, outside the project, and is only sent to Google. The app never shows it again, apart from its last four characters. A `GEMINI_API_KEY` in a `.env` file (see `.env.example`) also works, and is used when no key is saved in the app.
 - **Choose the model.** Gemini Helium is the default and has a free tier.
@@ -175,8 +151,7 @@ Bubblewright keeps the cost low by itself. With Gemini Helium at half price, a p
 - **Translate this one**, next to a text, reads and sends only that text. Once it has English, **Translate again** asks for a better one.
 - Answers are saved with the chapter, so undoing or detecting the bubbles again does not mean paying again.
 - Texts with only punctuation are filled in without Gemini. Only the terms that a page may need are sent, and page images are no more detailed than needed.
-
-The server only answers the editor on the same computer, so other websites cannot use your key.
+</details>
 
 <details>
 <summary><b>Build the Windows installer</b></summary>
@@ -216,7 +191,68 @@ python pipeline.py --image page.jpg --inpaint-model none --output-dir output
 `--conf` sets the detection threshold (default 0.2) and `--border-erosion` controls how far the fill stays from the bubble outline (default 2). To use Stable Diffusion for textured bubbles, install `diffusers`, `torch` and `transformers`, and pass a model ID to `--inpaint-model`.
 </details>
 
-### Model weights
+## How it works
+
+```mermaid
+flowchart LR
+    subgraph app["Editor: SvelteKit, runs in Electron or a browser"]
+        UI[Canvas and panels]
+        HEAL[Healing and clone brushes]
+        TYPE[Typesetting and export]
+    end
+
+    subgraph api["Backend: FastAPI"]
+        DET[Detection]
+        TXT[OCR and translation]
+        INP[Inpainting]
+        WS[(Workspace files)]
+    end
+
+    UI -->|REST| api
+    UI --- HEAL
+    UI --- TYPE
+    DET --> YOLO[YOLOv8m-seg: bubbles]
+    DET --> TEXT[YOLO12m: text in artwork]
+    TXT --> OCR[CharSpot]
+    TXT --> GEM[Gemini]
+    INP --> FILL[Colour fill: plain backgrounds]
+    INP --> LAMA[LaMa: artwork and screentone]
+```
+
+1. **Detect.** The segmentation model returns a mask for each bubble, which becomes an editable polygon. For sound effects, bubbles are painted white first so the text detector only sees the artwork. Running it again only adds what is missing: your shapes and texts stay, and what you deleted stays deleted. **Reset to AI Detection** starts the page over.
+2. **Read and translate.** Each bubble is masked, cropped and read with CharSpot, then the texts still without a translation are sent in one Gemini request, in reading order.
+3. **Erase.** The letters inside each region are found first, by a small model or, without its file, by rules. What surrounds them decides how they are filled: with one colour, a smooth blend, or LaMa at full resolution. Pages are always redrawn from the original, so steps can be repeated in any order.
+4. **Retouch and typeset.** Brush strokes are stored as data rather than pixels, so they can be undone and are replayed at full resolution on export.
+
+## Bubble detection results
+
+Measured on a validation set containing 14,741 bubbles:
+
+| Metric | Bounding box | Segmentation mask |
+|--------|:------------:|:-----------------:|
+| Precision | 0.965 | 0.966 |
+| Recall | 0.971 | 0.977 |
+| mAP50 | 0.980 | 0.981 |
+| mAP50-95 | 0.954 | 0.904 |
+
+## Quality checks
+
+On 25 December 2026, an AI assistant (Claude) compared 57 translated lines against the artwork in a seven-page chapter. No human translator has checked its judgement. Each setting was tested once with Gemini Helium, before CharSpot replaced the older Japanese reader.
+
+| Translation input | Right | Weak | Wrong |
+| --- | ---: | ---: | ---: |
+| Text only | 36 | 9 | 12 |
+| Text and page image | 54 | 3 | 0 |
+
+Sending the page image helped on this chapter. It costs more and is off by default. You can turn it on in Settings. The counts combine dialogue and sound effects, so they don't tell us how well sound effects translated on their own.
+
+- **Reading Japanese.** CharSpot and the older MangaOCR read 861 texts from test chapters, and 372 came out differently. Claude checked 72 of those against the art. In bubbles, CharSpot was better in about 43 of 48 and worse in 3. In sound effects, it was better in all 24.
+- **Cleaning.** The new letter detector matched hand-checked masks more closely. Overlap rose from 0.75 to 0.92 for regular text and from 0.59 to 0.81 for sound effects. This measures which pixels the app selects for removal. It doesn't measure how well the background is redrawn.
+- **Lettering.** On seven finished pages, the average difference between automatic and hand-picked font sizes fell from 4.2 px to 1.6 px.
+
+See the [original chapter review and remaining issues](TODO.md) for details.
+
+## Model weights
 
 | File in `Backend/models/` | Purpose | Source |
 |---|---|---|
