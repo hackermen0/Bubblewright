@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onDestroy, onMount } from 'svelte';
+	import { onDestroy, onMount, type Snippet } from 'svelte';
 	import { editorState } from '$lib';
 	import { LARGE_PAGE, LARGER } from '$lib/export/enlarge';
 	import { exportPages, type Product } from '$lib/export/exportPages';
@@ -19,24 +19,27 @@
 		{
 			product: 'finished',
 			name: 'Finished pages',
-			about: 'PNG pictures with the lettering, ready to read'
+			about: 'PNG, ready to read'
 		},
 		{
 			product: 'cleaned',
 			name: 'Cleaned pages',
-			about: 'PNG pictures after cleaning and redrawing, without any lettering'
+			about: 'PNG without any lettering'
 		},
 		{
 			product: 'text',
 			name: 'Lettering only',
-			about: 'PNG pictures with a see-through background'
+			about: 'PNG with a see-through background'
 		},
 		{
 			product: 'psd',
 			name: 'Photoshop files',
-			about: 'Layered PSD files for editing in another program'
+			about: 'PSD with layers to edit'
 		}
 	];
+
+	const SELECT =
+		'bg-surface text-ink border-primary-border focus-visible:ring-accent-ink w-full min-w-0 rounded-lg border px-2 py-1.5 focus-visible:ring-2';
 
 	const REMEMBERED = 'export_products';
 	const LAYOUT = 'export_psd_layout';
@@ -69,10 +72,17 @@
 	let hasArt = $derived(chosen.some((product) => product !== 'text'));
 	let sizes = $derived.by(() => {
 		const size = pages.length === 1 ? pages[0].size : undefined;
-		if (!size || Math.max(size.width, size.height) > LARGE_PAGE) return '';
+		if (!size) return `Pages over ${LARGE_PAGE} pixels keep their size.`;
+		if (Math.max(size.width, size.height) > LARGE_PAGE)
+			return 'This page is large and keeps its size.';
 		const larger = [size.width, size.height].map((side) => side * LARGER);
-		return `${size.width} × ${size.height} pixels become ${larger.join(' × ')}. `;
+		return `${size.width} × ${size.height} pixels become ${larger.join(' × ')}.`;
 	});
+	let hasVertical = $derived(
+		chosen.includes('psd') &&
+			lettering === 'editable' &&
+			pages.some((p) => p.bubbles.some((b) => b.typeset?.writingMode === 'vertical'))
+	);
 	let notes = $derived.by(() => {
 		const uncleaned = pages.filter((p) => !p.inpaintedUrl).length;
 		const hiding = pages.filter((p) => p.layers.hidden.length).length;
@@ -82,7 +92,8 @@
 			uncleaned && some(uncleaned, 'is not cleaned yet.', 'are not cleaned yet.'),
 			hiding &&
 				some(hiding, 'has', 'have') +
-					' hidden layers. They stay out of pictures, and are hidden in Photoshop too.'
+					' hidden layers. They stay out of pictures, and are hidden in Photoshop too.',
+			hasVertical && 'Vertical text stays a picture.'
 		].filter(Boolean);
 	});
 	let fontNames = $derived(
@@ -149,7 +160,7 @@
 	onaction={run}
 	onclose={() => (working ? working.stop.abort() : onclose())}
 >
-	<div class="flex flex-col gap-5">
+	<div class="flex flex-col gap-4">
 		<div
 			role="radiogroup"
 			aria-label="Pages"
@@ -168,18 +179,20 @@
 			{/each}
 		</div>
 
-		<div class="flex flex-col gap-1">
+		<div class="flex flex-col">
 			{#each PRODUCTS as { product, name, about } (product)}
-				<label class="hover:bg-well flex cursor-pointer items-start gap-3 rounded-lg px-2 py-2">
+				<label
+					class="hover:bg-well flex cursor-pointer items-center gap-3 rounded-lg px-2 py-1.5 text-sm"
+				>
 					<input
 						type="checkbox"
 						bind:group={chosen}
 						value={product}
-						class="accent-accent mt-0.5 h-4 w-4 shrink-0"
+						class="accent-accent h-4 w-4 shrink-0"
 					/>
-					<span class="flex flex-col">
-						<span class="text-ink text-sm font-semibold">{name}</span>
-						<span class="text-muted text-sm">{about}</span>
+					<span>
+						<span class="text-ink font-semibold">{name}</span>
+						<span class="text-muted ml-1">{about}</span>
 					</span>
 				</label>
 			{/each}
@@ -204,23 +217,15 @@
 				{/each}
 			</div>
 			{#if isLarger}
-				<p class="text-muted px-2 text-sm">
-					{sizes}Lettering is drawn again at the larger size. Pages over {LARGE_PAGE} pixels keep their
-					size.
-				</p>
+				<p class="text-muted px-2 text-sm">{sizes}</p>
 				{#if hasArt}
-					<label class="hover:bg-well flex cursor-pointer items-start gap-3 rounded-lg px-2 py-2">
-						<input
-							type="checkbox"
-							bind:checked={usesAi}
-							class="accent-accent mt-0.5 h-4 w-4 shrink-0"
-						/>
-						<span class="flex flex-col">
-							<span class="text-ink text-sm font-semibold">Sharpen the art with AI</span>
-							<span class="text-muted text-sm"
-								>Redraws lines and dots cleanly. It runs on this computer. The first time, small
-								pages take about 20 seconds each, and large ones a minute or more.</span
-							>
+					<label
+						class="hover:bg-well flex cursor-pointer items-center gap-3 rounded-lg px-2 py-1.5 text-sm"
+					>
+						<input type="checkbox" bind:checked={usesAi} class="accent-accent h-4 w-4 shrink-0" />
+						<span>
+							<span class="text-ink font-semibold">Sharpen the art with AI</span>
+							<span class="text-muted ml-1">20 seconds or more a page</span>
 						</span>
 					</label>
 				{/if}
@@ -228,54 +233,34 @@
 		</div>
 
 		{#if chosen.includes('psd')}
-			<div class="bg-sunken border-line-soft grid gap-3 rounded-xl border p-3 text-sm">
-				<label class="grid gap-1">
-					<span class="text-ink font-semibold">Layout</span>
-					<select
-						bind:value={layout}
-						class="bg-surface text-ink border-primary-border focus-visible:ring-accent-ink rounded-lg border p-2 focus-visible:ring-2"
-					>
-						<option value="simple">Simple</option>
-						<option value="panels">By panel</option>
+			<div class="bg-sunken border-line-soft grid gap-2 rounded-xl border p-3 text-sm">
+				{#snippet choice(name: string, select: Snippet)}
+					<label class="grid grid-cols-[5rem_1fr] items-center gap-2">
+						<span class="text-ink font-semibold">{name}</span>
+						{@render select()}
+					</label>
+				{/snippet}
+				{#snippet layouts()}
+					<select bind:value={layout} class={SELECT}>
+						<option value="simple">Simple, all text in one folder</option>
+						<option value="panels">By panel, with each bubble</option>
 					</select>
-					<span class="text-muted"
-						>{layout === 'simple'
-							? 'Find dialogue by panel number above a complete cleaned page.'
-							: 'Keep the folders and individual bubbles from the Layers panel.'}</span
-					>
-				</label>
-				<label class="grid gap-1">
-					<span class="text-ink font-semibold">Made for</span>
-					<select
-						bind:value={lettering}
-						class="bg-surface text-ink border-primary-border focus-visible:ring-accent-ink rounded-lg border p-2 focus-visible:ring-2"
-					>
+				{/snippet}
+				{#snippet programs()}
+					<select bind:value={lettering} class={SELECT}>
 						<option value="editable">Photoshop or Photopea</option>
 						<option value="pictures">Clip Studio, Krita or GIMP</option>
 					</select>
-					<span class="text-muted"
-						>{lettering === 'editable'
-							? 'Edit horizontal dialogue. Vertical text stays a picture.'
-							: 'Keep lettering and borders together as pictures on separate layers.'}</span
-					>
-				</label>
-				{#if lettering === 'editable'}
-					<label class="grid gap-1">
-						<span class="text-ink font-semibold">Dialogue</span>
-						<select
-							bind:value={dialogue}
-							class="bg-surface text-ink border-primary-border focus-visible:ring-accent-ink rounded-lg border p-2 focus-visible:ring-2"
-						>
-							<option value="lines">Fixed lines</option>
-							<option value="boxes">Text boxes</option>
-						</select>
-						<span class="text-muted"
-							>{dialogue === 'lines'
-								? 'Shape the lines by hand. They only break where you break them.'
-								: 'Words you add wrap at the edge of the bubble. The line breaks stay too.'}</span
-						>
-					</label>
-				{/if}
+				{/snippet}
+				{#snippet dialogues()}
+					<select bind:value={dialogue} class={SELECT}>
+						<option value="lines">Fixed lines</option>
+						<option value="boxes">Text boxes that wrap</option>
+					</select>
+				{/snippet}
+				{@render choice('Layout', layouts)}
+				{@render choice('Made for', programs)}
+				{#if lettering === 'editable'}{@render choice('Dialogue', dialogues)}{/if}
 			</div>
 		{/if}
 
@@ -284,10 +269,8 @@
 				{#each notes as note}<p>{note}</p>{/each}
 				{#if fontNames.length}
 					<p>
-						To edit the text in Photoshop, install {fontNames.length === 1
-							? 'this font'
-							: 'these fonts'} on your computer first: {fontNames.join(', ')}. If Photoshop asks to
-						update the text layers when it opens a file, choose Update.
+						To edit the text, install {fontNames.join(', ')}. If Photoshop asks to update the text
+						layers, choose Update.
 					</p>
 				{/if}
 			</div>
