@@ -49,6 +49,26 @@ def test_boxes_and_masks_come_back_in_page_pixels(monkeypatch):
     assert abs(ys.min() - 32) <= 2 and abs(ys.max() - 95) <= 2
 
 
+def test_masks_cover_the_page_without_the_grey_border(monkeypatch):
+    # A 300 x 200 page becomes 427 wide, with 10 and 11 pixels of grey beside it.
+    rows = np.array([[10 + 32, 320, 64, 64, 0.9, 1.0]], np.float32)
+    model = fake_yolo(monkeypatch, rows.T[None], np.ones((1, 1, 160, 112), np.float32))
+    found = model.find(np.zeros((300, 200, 3), np.uint8), size=640, conf=0.2)
+    mask = found.masks[0]
+    assert mask.shape == (640, 427)
+    # The bubble touches the left edge of the page, in its box and in its mask.
+    assert found.boxes[0][0] == 0 and mask[320, 0]
+    assert abs(np.nonzero(mask[320])[0].max() - 63) <= 4
+
+
+def test_masks_end_exactly_at_the_box():
+    # Shapes of 4 pixels a cell, for a box that ends in the middle of one.
+    box = np.array([[10, 6, 35, 27]], np.float32)
+    mask = yolo.draw_masks(np.ones((1, 16, 16), np.float32), np.ones((1, 1)), box, (64, 64))[0]
+    ys, xs = np.nonzero(mask)
+    assert [xs.min(), ys.min(), xs.max() + 1, ys.max() + 1] == [10, 6, 35, 27]
+
+
 def test_a_page_with_nothing_on_it(monkeypatch):
     model = fake_yolo(monkeypatch, np.zeros((1, 6, 5), np.float32), np.ones((1, 1, 32, 32), np.float32))
     found = model.find(np.zeros((64, 64, 3), np.uint8), size=128, conf=0.2)

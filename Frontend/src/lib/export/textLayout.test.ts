@@ -162,6 +162,19 @@ describe('layoutLettering', () => {
 		}
 	});
 
+	it('stays in the middle of the bubble, wherever its tail points', () => {
+		for (const [text, tip, after] of [
+			['what a day', { x: 150, y: 55 }, 0],
+			['who?', { x: 55, y: 170 }, 6]
+		] as const) {
+			const shape = oval(110, 110);
+			shape.splice(after + 1, 0, tip);
+			const { box } = layoutLettering(text, shape, style, page);
+			expect(Math.abs(box.x + box.width / 2 - 55)).toBeLessThan(4);
+			expect(Math.abs(box.y + box.height / 2 - 55)).toBeLessThan(4);
+		}
+	});
+
 	it('leaves more space on every side when scaled, with the same lines', () => {
 		const shape = oval(100, 100);
 		const text = 'you always look great but still';

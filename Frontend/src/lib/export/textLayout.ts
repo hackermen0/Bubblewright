@@ -271,7 +271,6 @@ type Fit = 'margin' | 'edge' | 'box';
 
 interface Block {
 	lines: Line[];
-	centre: Point;
 	cost: number;
 }
 
@@ -279,7 +278,7 @@ interface Block {
 function setAt(
 	parts: Part[],
 	points: Point[],
-	centres: Point[],
+	centre: Point,
 	size: number,
 	style: TypesetStyle,
 	measure: Measure,
@@ -292,39 +291,34 @@ function setAt(
 	const least = 1 + parts.slice(0, -1).filter((p) => p.then === 'newline').length;
 	const most = fit === 'box' ? Infinity : Math.floor(box.height / pitch) + 1;
 	let found: Block | null = null;
-	for (const centre of centres) {
-		for (let count = least; count <= Math.min(parts.length, most); count++) {
-			const rooms = Array.from({ length: count }, (_, i) => {
-				if (fit === 'box') return box.width;
-				const middle = centre.y + (i - (count - 1) / 2) * pitch;
-				// Capitals reach about this far above and below the middle of the line.
-				const half = size * 0.4 + margin;
-				return Math.max(
-					0,
-					2 * (roomAround(points, centre.x, middle - half, middle + half) - margin)
-				);
-			});
-			if (fit !== 'box' && Math.min(...rooms) <= 0) break;
-			// Aligned text starts at one edge, so every line gets the same room.
-			const even = style.textAlign === 'center' ? rooms : rooms.map(() => Math.min(...rooms));
-			const set = breakLines(parts, even, measure, fit === 'box');
-			if (!set) continue;
-			const lines = set.ends.map((end, i) => {
-				const from = i ? set.ends[i - 1] : 0;
-				return { text: lineOf(parts, from, end - 1), length: measure(from, end - 1) };
-			});
-			const width = Math.max(...lines.map((line) => line.length), 1);
-			if (count === 1 && shape >= FLAT.shape && width <= rooms[0] * FLAT.line) {
-				return { lines, centre, cost: set.cost };
-			}
-			const aspect = width / (count * pitch);
-			const wanted = Math.max(shape, Math.sqrt(GOOD_ASPECT * shape));
-			const tall = fit === 'box' ? Math.max(0, (count * pitch) / box.height - 1) * 20 : 0;
-			// Someone who breaks lines by hand wants no more breaks than needed.
-			const extra = least > 1 ? count - least : 0;
-			const cost = set.cost + 0.4 * Math.abs(Math.log(aspect / wanted)) + tall + extra;
-			if (!found || cost < found.cost) found = { lines, centre, cost };
+	for (let count = least; count <= Math.min(parts.length, most); count++) {
+		const rooms = Array.from({ length: count }, (_, i) => {
+			if (fit === 'box') return box.width;
+			const middle = centre.y + (i - (count - 1) / 2) * pitch;
+			// Capitals reach about this far above and below the middle of the line.
+			const half = size * 0.4 + margin;
+			return Math.max(0, 2 * (roomAround(points, centre.x, middle - half, middle + half) - margin));
+		});
+		if (fit !== 'box' && Math.min(...rooms) <= 0) break;
+		// Aligned text starts at one edge, so every line gets the same room.
+		const even = style.textAlign === 'center' ? rooms : rooms.map(() => Math.min(...rooms));
+		const set = breakLines(parts, even, measure, fit === 'box');
+		if (!set) continue;
+		const lines = set.ends.map((end, i) => {
+			const from = i ? set.ends[i - 1] : 0;
+			return { text: lineOf(parts, from, end - 1), length: measure(from, end - 1) };
+		});
+		const width = Math.max(...lines.map((line) => line.length), 1);
+		if (count === 1 && shape >= FLAT.shape && width <= rooms[0] * FLAT.line) {
+			return { lines, cost: set.cost };
 		}
+		const aspect = width / (count * pitch);
+		const wanted = Math.max(shape, Math.sqrt(GOOD_ASPECT * shape));
+		const tall = fit === 'box' ? Math.max(0, (count * pitch) / box.height - 1) * 20 : 0;
+		// Someone who breaks lines by hand wants no more breaks than needed.
+		const extra = least > 1 ? count - least : 0;
+		const cost = set.cost + 0.4 * Math.abs(Math.log(aspect / wanted)) + tall + extra;
+		if (!found || cost < found.cost) found = { lines, cost };
 	}
 	return found;
 }
@@ -349,7 +343,8 @@ export function layoutLettering(
 	// Vertical text is laid out on its side: its lines are columns, from right to left.
 	const points = vertical ? shape.map(({ x, y }) => ({ x: y, y: -x })) : shape;
 	const box = getBBox(points);
-	const centres = [centreOf(points), { x: box.x + box.width / 2, y: box.y + box.height / 2 }];
+	// Not the middle of the box around it, which a tail pulls to one side.
+	const centre = centreOf(points);
 
 	const ctx = document.createElement('canvas').getContext('2d')!;
 	ctx.font = fontOf(style, 100);
@@ -374,7 +369,7 @@ export function layoutLettering(
 	const split = splitText(text, 'syllables');
 	const measures = new Map([whole, hyphens, split].map((parts) => [parts, measured(parts)]));
 	const at = (size: number, parts: Part[], fit: Fit = 'margin') =>
-		setAt(parts, points, centres, size, style, measures.get(parts)!(size), fit);
+		setAt(parts, points, centre, size, style, measures.get(parts)!(size), fit);
 	/** Largest size, down from `from`, at which the parts fit. */
 	const largest = (parts: Part[], from: number, to: number) => {
 		for (let size = from; size >= to; size -= 0.5) {
@@ -424,7 +419,7 @@ export function layoutLettering(
 	}
 	block ??= fitAnyhow(size);
 
-	const { lines, centre } = block;
+	const { lines } = block;
 	const pitch = size * style.lineHeight;
 	const width = Math.max(...lines.map((line) => line.length));
 	const capital = (ctx.measureText('H').actualBoundingBoxAscent * size) / 100;

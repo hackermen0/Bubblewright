@@ -1,7 +1,7 @@
 """Run a YOLO detection or segmentation model exported to ONNX.
 
-Prepares the page and reads the output the way Ultralytics does, so the results
-are the same as with its own package, which needs PyTorch.
+Prepares the page and reads the output the way Ultralytics does, whose own package
+needs PyTorch. Only the masks are drawn a little more exactly.
 """
 
 from pathlib import Path
@@ -23,7 +23,7 @@ class Found(NamedTuple):
 
     boxes: np.ndarray  # x1, y1, x2, y2 in page pixels
     scores: np.ndarray
-    masks: list[np.ndarray]  # 0 or 1, at the size the model saw; empty for detection models
+    masks: list[np.ndarray]  # 0 or 1, the page at the model's size; empty for detection models
 
 
 class Yolo:
@@ -45,13 +45,16 @@ class Yolo:
         keep = drop_repeats(boxes, rows[:, 4])
         boxes, rows = boxes[keep], rows[keep]
 
+        height, width = image.shape[:2]
         masks = []
         if len(output) > 1:
             masks = draw_masks(output[1][0], rows[:, 5:], boxes, padded.shape[:2])
+            # Without the grey border, or enlarging them to the page would shift them.
+            bottom, right = top + round(height * scale), left + round(width * scale)
+            masks = [mask[top:bottom, left:right] for mask in masks]
             keep = [i for i, mask in enumerate(masks) if mask.any()]
             boxes, rows, masks = boxes[keep], rows[keep], [masks[i] for i in keep]
 
-        height, width = image.shape[:2]
         boxes = (boxes - [left, top, left, top]) / scale
         boxes = boxes.clip(0, [width, height, width, height])
         return Found(boxes, rows[:, 4], masks)
@@ -96,12 +99,11 @@ def draw_masks(
     """Mix the model's basic shapes into one mask for each box, cut off at the box."""
     count, height, width = shapes.shape
     mixed = (weights @ shapes.reshape(count, -1)).reshape(-1, height, width)
-    shrink = [width / page[1], height / page[0]] * 2
     masks = []
-    for mask, box in zip(mixed, np.round((boxes * shrink).clip(0)).astype(int)):
-        x1, y1, x2, y2 = box
-        inside = np.zeros_like(mask)
-        inside[y1:y2, x1:x2] = mask[y1:y2, x1:x2]
-        full = cv2.resize(inside, page[::-1], interpolation=cv2.INTER_LINEAR)
-        masks.append((full > 0).astype(np.uint8))
+    for shape, (x1, y1, x2, y2) in zip(mixed, np.round(boxes.clip(0)).astype(int)):
+        # Enlarged first: cutting the small shape would leave steps where it meets the box.
+        full = cv2.resize(shape, page[::-1], interpolation=cv2.INTER_LINEAR)
+        mask = np.zeros(page, np.uint8)
+        mask[y1:y2, x1:x2] = full[y1:y2, x1:x2] > 0
+        masks.append(mask)
     return masks
