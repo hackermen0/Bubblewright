@@ -8,7 +8,7 @@
 
 Bubblewright finds the speech bubbles and sound effects, reads and translates the Japanese, erases the lettering and typesets the English. You can correct every step yourself, then export finished pages or layered Photoshop files. Everything except the translation runs on your own computer.
 
-[What it does](#what-it-does) | [Get started](#getting-started) | [How it works](#how-it-works) | [Models on Hugging Face](https://huggingface.co/bubblewright)
+[What it does](#what-it-does) | [Coming soon](#coming-soon) | [Get started](#getting-started) | [How it works](#how-it-works) | [Models on Hugging Face](https://huggingface.co/bubblewright)
 
 ![One page going through the app: finding the bubbles, correcting an outline, translating, erasing, typesetting and comparing with the original](docs/images/demo.webp)
 
@@ -77,6 +77,14 @@ Install the fonts listed in the export window before you open an editable file. 
 - **Export** a page or a whole chapter as finished pages, cleaned pages, lettering on its own, or Photoshop files.
 - **Keyboard shortcuts** for every tool, which you can change, export and import.
 - **Light and dark mode**, and six colour themes.
+
+### Coming soon
+
+Today, Bubblewright translates Japanese into English with Google Gemini. Next up:
+
+- **More AI providers**, starting with OpenAI and Anthropic (Claude), each with your own key.
+- **Local LLMs** through programs such as Ollama or LM Studio, so that translation is free, private and works offline.
+- **More languages** to translate Japanese into, besides English.
 
 ## Getting started
 
