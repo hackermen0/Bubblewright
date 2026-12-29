@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>Try the Bubblewright manga models</title>
+		<meta
+			name="description"
+			content="Find speech bubbles, mark lettering and read Japanese on a manga page, in your browser."
+		/>
+		<link rel="icon" href="./icon.svg" />
+		<link rel="stylesheet" href="./style.css" />
+		<script type="module" src="./app.js"></script>
+	</head>
+	<body>
+		<main>
+			<div class="intro">
+				<header>
+					<img src="./icon.svg" alt="" width="52" height="52" />
+					<h1>Try our manga models on a page</h1>
+				</header>
+				<p>
+					They run in your browser, so your page stays on your computer. They are part of
+					<a href="https://github.com/hackermen0/Bubblewright" target="_blank" rel="noopener"
+						>Bubblewright</a
+					>, a free app for translating manga by hand.
+				</p>
+			</div>
+
+			<section class="table" aria-label="Page">
+				<div class="tools">
+					<button type="button" id="effect" aria-pressed="false">Mark a sound effect</button>
+					<span id="effect-help">Click a bubble to find its text in the list.</span>
+				</div>
+				<div class="page" id="page">
+					<canvas id="art"></canvas>
+					<canvas id="lettering"></canvas>
+					<svg id="outlines" xmlns="http://www.w3.org/2000/svg">
+						<defs>
+							<pattern id="tone" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+								<circle />
+							</pattern>
+						</defs>
+						<g id="regions"></g>
+						<rect id="drawn" hidden />
+					</svg>
+				</div>
+				<p class="credit" id="credit"></p>
+			</section>
+
+			<div class="panel">
+				<div class="pages">
+					<div id="examples" role="group" aria-label="Example pages"></div>
+					<label class="button">
+						Open your page
+						<input type="file" id="file" accept="image/*" />
+					</label>
+				</div>
+
+				<button type="button" class="main" id="all">Run all three</button>
+				<p class="status" id="status" role="status"></p>
+				<progress id="progress" max="1" value="0" aria-label="Download" hidden></progress>
+
+				<ul class="steps">
+					<li>
+						<div>
+							<h2>Find the bubbles</h2>
+							<a
+								href="https://huggingface.co/bubblewright/manga-speech-bubble-segmentation"
+								target="_blank"
+								rel="noopener"
+								>Speech bubble model</a
+							>, 55 MB
+						</div>
+						<button type="button" id="bubbles">Find</button>
+					</li>
+					<li>
+						<div>
+							<h2>Mark the letters</h2>
+							<a
+								href="https://huggingface.co/bubblewright/manga-letter-segmentation"
+								target="_blank"
+								rel="noopener"
+								>Letter model</a
+							>, 10 MB
+						</div>
+						<button type="button" id="letters">Mark</button>
+						<fieldset id="view" hidden>
+							<legend>Show them</legend>
+							<label><input type="radio" name="view" value="marked" checked />In orange</label>
+							<label><input type="radio" name="view" value="covered" />Covered</label>
+							<label><input type="radio" name="view" value="none" />Not at all</label>
+						</fieldset>
+					</li>
+					<li>
+						<div>
+							<h2>Read the Japanese</h2>
+							<a id="reader-link" target="_blank" rel="noopener"></a><span id="reader-size"></span>
+						</div>
+						<button type="button" id="read">Read</button>
+						<select id="reader" aria-label="Reader">
+							<option value="charspot">CharSpot, newer and smaller</option>
+							<option value="mangaocr">MangaOCR, 230 MB</option>
+						</select>
+					</li>
+				</ul>
+
+				<section id="found" hidden>
+					<div class="heading">
+						<h2>Text on this page</h2>
+						<button type="button" id="copy">Copy</button>
+					</div>
+					<ol id="texts"></ol>
+				</section>
+			</div>
+		</main>
+	</body>
+</html>

@@ -1,0 +1,422 @@
+@font-face {
+	font-family: 'Comic Neue';
+	font-weight: 700;
+	font-display: swap;
+	src: url('./ComicNeue-Bold.ttf');
+}
+
+:root {
+	color-scheme: light dark;
+	--ground: light-dark(#e4def6, #100e17);
+	--tone: light-dark(#c3b5ee, #2c2640);
+	--panel: light-dark(#fff, #1d1a28);
+	--ink: light-dark(#17151f, #f1eef9);
+	--quiet: light-dark(#5b566b, #aaa4bd);
+	--line: light-dark(#d9d3ea, #3b3550);
+	--violet: light-dark(#5a38c9, #b9a5ff);
+	--on-violet: light-dark(#fff, #17151f);
+	--on-page: #5a38c9;
+}
+
+* {
+	box-sizing: border-box;
+}
+
+[hidden] {
+	display: none !important;
+}
+
+body {
+	margin: 0;
+	background: var(--panel);
+	color: var(--ink);
+	font:
+		1rem/1.5 system-ui,
+		sans-serif;
+}
+
+main {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) minmax(21rem, 27rem);
+	grid-template-rows: auto 1fr;
+	min-height: 100vh;
+}
+
+/* The page lies on a sheet of screentone. */
+.table {
+	--ratio: 0.7;
+	position: sticky;
+	top: 0;
+	grid-area: 1 / 1 / 3 / 2;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 0.75rem;
+	height: 100vh;
+	padding: 0.75rem 1.5rem;
+	background:
+		radial-gradient(circle, var(--tone) 27%, transparent 30%) 0 0 / 10px 10px,
+		radial-gradient(circle, var(--tone) 27%, transparent 30%) 5px 5px / 10px 10px,
+		var(--ground);
+}
+
+.tools {
+	display: flex;
+	align-items: center;
+	gap: 0.75rem;
+	padding: 0.35rem 0.9rem 0.35rem 0.35rem;
+	border-radius: 0.6rem;
+	background: var(--panel);
+	font-size: 0.875rem;
+}
+
+.page {
+	position: relative;
+	/* As large as fits beside the buttons above it and the credit below. */
+	width: min(100%, (100vh - 8.5rem) * var(--ratio));
+	aspect-ratio: var(--ratio);
+	background: #fff;
+	box-shadow: 0 0 0 2px #17151f;
+}
+
+.page > * {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+}
+
+.page.marking {
+	cursor: crosshair;
+	touch-action: none;
+}
+
+.page.dropping {
+	outline: 4px dashed var(--violet);
+	outline-offset: 6px;
+}
+
+.credit {
+	padding: 0.1rem 0.6rem;
+	border-radius: 0.4rem;
+	background: var(--panel);
+	font-size: 0.8125rem;
+}
+
+.credit:empty {
+	visibility: hidden;
+}
+
+.region {
+	cursor: pointer;
+	outline: none;
+}
+
+.region path {
+	fill: transparent;
+	stroke: var(--on-page);
+	stroke-width: 2.5;
+	vector-effect: non-scaling-stroke;
+}
+
+.region:is(:hover, :focus-visible, .chosen) path {
+	fill: url('#tone');
+	stroke-width: 4;
+}
+
+.region.effect path {
+	stroke-dasharray: 7 5;
+}
+
+.region circle {
+	fill: var(--on-page);
+}
+
+.region text {
+	fill: #fff;
+	font-weight: 700;
+	text-anchor: middle;
+	dominant-baseline: central;
+}
+
+.marking .region {
+	pointer-events: none;
+}
+
+#tone circle {
+	fill: #b9a5ff;
+	opacity: 0.75;
+}
+
+#drawn {
+	fill: #b9a5ff55;
+	stroke: var(--on-page);
+	stroke-width: 2.5;
+	vector-effect: non-scaling-stroke;
+}
+
+.intro,
+.panel {
+	display: flex;
+	flex-direction: column;
+	gap: 0.9rem;
+	padding: 1.25rem 1.5rem 0;
+}
+
+.panel {
+	padding-block: 0.9rem 1.5rem;
+}
+
+main p,
+h1,
+h2,
+.steps,
+#texts {
+	margin: 0;
+}
+
+header {
+	display: flex;
+	align-items: center;
+	gap: 0.9rem;
+}
+
+h1 {
+	font:
+		700 1.75rem/1.1 'Comic Neue',
+		sans-serif;
+	text-wrap: balance;
+}
+
+h2 {
+	font-size: 1rem;
+}
+
+a {
+	color: var(--violet);
+	text-underline-offset: 0.15em;
+}
+
+button,
+.button,
+select {
+	padding: 0.4rem 0.85rem;
+	border: 1.5px solid var(--line);
+	border-radius: 0.5rem;
+	background: var(--panel);
+	color: inherit;
+	font: inherit;
+	font-size: 0.9375rem;
+	cursor: pointer;
+}
+
+:is(button, .button, select):hover:not(:disabled) {
+	border-color: var(--violet);
+}
+
+:is(button, select, a, input):focus-visible,
+.button:focus-within {
+	outline: 3px solid var(--violet);
+	outline-offset: 2px;
+}
+
+button:disabled {
+	opacity: 0.5;
+	cursor: default;
+}
+
+button:is(.main, [aria-pressed='true']) {
+	border-color: var(--violet);
+	background: var(--violet);
+	color: var(--on-violet);
+}
+
+.main {
+	padding-block: 0.7rem;
+	font-size: 1.0625rem;
+	font-weight: 600;
+}
+
+.pages {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.9rem;
+}
+
+.pages input {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	opacity: 0;
+}
+
+#examples {
+	display: flex;
+	gap: 0.6rem;
+}
+
+#examples button {
+	width: 3.6rem;
+	height: 5rem;
+	padding: 0;
+	overflow: hidden;
+	border-radius: 0.2rem;
+	background: none;
+}
+
+#examples button[aria-pressed='true'] {
+	box-shadow: 0 0 0 2px var(--violet);
+}
+
+#examples img {
+	display: block;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+
+.status {
+	min-height: 1.5rem;
+	color: var(--quiet);
+	font-size: 0.9375rem;
+}
+
+.status.wrong {
+	color: light-dark(#b3261e, #ffb4ab);
+}
+
+progress {
+	width: 100%;
+	height: 0.5rem;
+	border: 0;
+	border-radius: 1rem;
+	overflow: hidden;
+	background: var(--line);
+	appearance: none;
+}
+
+progress::-webkit-progress-bar {
+	background: var(--line);
+}
+
+progress::-webkit-progress-value {
+	background: var(--violet);
+}
+
+progress::-moz-progress-bar {
+	background: var(--violet);
+}
+
+.steps {
+	padding: 0;
+	list-style: none;
+}
+
+.steps li {
+	display: grid;
+	grid-template-columns: 1fr auto;
+	align-items: center;
+	gap: 0.5rem 1rem;
+	padding: 0.65rem 0;
+	border-top: 1.5px solid var(--line);
+	color: var(--quiet);
+	font-size: 0.875rem;
+}
+
+.steps h2 {
+	color: var(--ink);
+}
+
+fieldset {
+	display: flex;
+	flex-wrap: wrap;
+	grid-column: 1 / -1;
+	gap: 0.25rem 1rem;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	color: var(--ink);
+}
+
+legend {
+	float: left;
+	margin-right: 1rem;
+	padding: 0;
+	color: var(--quiet);
+}
+
+fieldset input {
+	margin: 0 0.4rem 0 0;
+	accent-color: var(--violet);
+}
+
+.steps select {
+	grid-column: 1 / -1;
+	justify-self: start;
+}
+
+.heading {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	margin-bottom: 0.5rem;
+}
+
+#texts {
+	padding: 0;
+	list-style: none;
+}
+
+#texts button {
+	display: grid;
+	grid-template-columns: 1.7rem 1fr;
+	align-items: baseline;
+	gap: 0.5rem;
+	width: 100%;
+	padding: 0.5rem;
+	border-color: transparent;
+	text-align: left;
+}
+
+#texts button.chosen {
+	border-color: var(--violet);
+}
+
+#texts .number {
+	color: var(--violet);
+	font-size: 0.875rem;
+	font-weight: 700;
+	font-variant-numeric: tabular-nums;
+}
+
+#texts [lang='ja'] {
+	font-size: 1.0625rem;
+	overflow-wrap: anywhere;
+}
+
+#texts .none {
+	color: var(--quiet);
+}
+
+@media (max-width: 52rem) {
+	main {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.table {
+		position: static;
+		height: auto;
+		padding-inline: 1rem;
+	}
+
+	.page {
+		width: 100%;
+	}
+
+	.intro,
+	.panel {
+		padding: 1rem;
+	}
+}

@@ -200,7 +200,10 @@ Under a Bubblewright organisation, so people who find the models find the app to
   - [ ] Licence: AGPL-3.0 for now, like the app. It is our own network and code, so a freer one such as Apache-2.0 is possible once the MangaSegmentation question is settled
 - [x] For both: state clearly that Manga109-s was used (its terms require it), never include its pages, and show examples on Pepper&Carrot pages (CC BY 4.0)
 - [x] For both: an ONNX version, a short example to copy, known limits, and a link to the app
-- [ ] A free online demo (Hugging Face Space) where people can try a page in the browser
+- [ ] **A free online demo** where people can try a page. The models run in the visitor's browser, so it costs nothing and no page is uploaded. `python huggingface/build_demo.py FOLDER` makes the files to upload
+  - [x] Bubbles, letters, sound effects and both Japanese readers, checked against the app's results on three Pepper&Carrot pages
+  - [x] Upload it as a private Space, `bubblewright/manga-models`, and try it there
+  - [ ] Make it public, and link to it from the README and the model pages
 - [x] Upload the converted [Japanese reader](https://huggingface.co/bubblewright/manga-ocr-onnx), crediting kha-white (Apache-2.0), and a bubble model that takes any page size. `download_models.py` fetches both from there, with checksums
 
 ## 10. Reach more people
