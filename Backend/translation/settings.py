@@ -1,7 +1,8 @@
 """The user's translation settings: API key, model and what to send at which price.
 
 They live in the user's own settings folder rather than the project, so a key can never
-be committed, exported with a chapter or shared along with the code.
+be committed, exported with a chapter or shared along with the code. On Windows, the key
+is encrypted for the user's account.
 """
 
 from __future__ import annotations
@@ -10,12 +11,17 @@ import json
 import os
 import re
 import sys
-from dataclasses import asdict, dataclass
+from contextlib import suppress
+from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
 from dotenv import dotenv_values, unset_key
 
+from . import keystore
+
 KEY_NAME = "GEMINI_API_KEY"
+# Not "api_key", or older versions would send the encrypted text to Google.
+ENCRYPTED_KEY = "encrypted_api_key"
 PROJECT = Path(__file__).resolve().parents[2]
 # Where a .env file may be; the nearest wins.
 ENV_FOLDERS = Path(__file__).resolve().parents[:3]
@@ -64,7 +70,7 @@ MODELS = [
 
 @dataclass
 class TranslationSettings:
-    api_key: str = ""
+    api_key: str = field(default="", repr=False)  # so that no log can show it
     model: str = MODELS[0]["id"]
     send_image: bool = False
     half_price: bool = True
@@ -87,27 +93,41 @@ def settings_file() -> Path:
     return base / "Bubblewright" / "translation.json"
 
 
-def load() -> TranslationSettings:
-    """The saved settings, with defaults for anything missing or unreadable."""
+def _read_file() -> dict:
     try:
         saved = json.loads(settings_file().read_text(encoding="utf-8"))
     except (OSError, ValueError):
-        return TranslationSettings()
+        return {}
+    return saved if isinstance(saved, dict) else {}
+
+
+def load() -> TranslationSettings:
+    """The saved settings, with defaults for anything missing or unreadable."""
+    saved = _read_file()
     settings = TranslationSettings()
-    if isinstance(saved, dict):
-        for name, default in asdict(settings).items():
-            if isinstance(saved.get(name), type(default)):
-                setattr(settings, name, saved[name])
+    for name, default in asdict(settings).items():
+        if isinstance(saved.get(name), type(default)):
+            setattr(settings, name, saved[name])
+    if settings.api_key and keystore.AVAILABLE:
+        # Saved by a version that didn't encrypt keys yet.
+        with suppress(OSError):
+            _save(settings)
+    elif isinstance(encrypted := saved.get(ENCRYPTED_KEY), str):
+        with suppress(OSError, ValueError):
+            settings.api_key = keystore.decrypt(encrypted)
     return settings
 
 
 def _save(settings: TranslationSettings) -> None:
+    saved = asdict(settings)
+    if settings.api_key and keystore.AVAILABLE:
+        saved[ENCRYPTED_KEY] = keystore.encrypt(saved.pop("api_key"))
     path = settings_file()
     path.parent.mkdir(parents=True, exist_ok=True)
     draft = path.with_suffix(".tmp")
     # Readable by this user only (Windows already keeps the folder private to the user).
     with os.fdopen(os.open(draft, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as f:
-        json.dump(asdict(settings), f, indent=2)
+        json.dump(saved, f, indent=2)
     os.replace(draft, path)
 
 
@@ -174,6 +194,9 @@ def describe() -> dict:
             if env_key
             else None
         ),
+        # Encrypted by another account or computer, for example after moving to a new one.
+        "key_is_unreadable": bool(_read_file().get(ENCRYPTED_KEY)) and not settings.api_key,
+        "encrypts_keys": keystore.AVAILABLE,
         "stored_in": str(settings_file()),
         "model": settings.model,
         "send_image": settings.send_image,

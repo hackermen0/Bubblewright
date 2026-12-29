@@ -1,12 +1,13 @@
 """Translation settings, and keeping the API key on this computer."""
 
+import base64
 import json
 import os
 
 import pytest
 
 import dependencies
-from translation import settings
+from translation import keystore, settings
 
 URL = "/api/settings/translation"
 KEY = "AIza-test-key-0123456789-wxyz"
@@ -143,3 +144,35 @@ def test_the_chosen_key_and_model_reach_the_translator(client, monkeypatch):
     client.put(f"{URL}/key", json={"api_key": KEY})
     client.put(URL, json={"model": "gemini-4-carbon", "send_image": False, "half_price": False})
     assert dependencies.get_manga_translator() == (KEY, "gemini-4-carbon", False)
+
+
+def test_a_saved_key_is_encrypted_where_the_system_can(client):
+    client.put(f"{URL}/key", json={"api_key": KEY})
+    text = settings.settings_file().read_text(encoding="utf-8")
+    assert (KEY in text) is not keystore.AVAILABLE
+    assert client.get(URL).json()["encrypts_keys"] is keystore.AVAILABLE
+    assert KEY not in repr(settings.load())
+
+
+@pytest.mark.skipif(not keystore.AVAILABLE, reason="needs the encryption of Windows")
+def test_a_key_from_an_older_version_gets_encrypted(client):
+    path = settings.settings_file()
+    path.parent.mkdir(parents=True)
+    path.write_text(json.dumps({"api_key": KEY, "send_image": True}), encoding="utf-8")
+    assert settings.active_key() == KEY
+    assert KEY not in path.read_text(encoding="utf-8")
+    assert settings.active_key() == KEY and settings.load().send_image is True
+
+
+def test_a_key_encrypted_elsewhere_has_to_be_added_again(client):
+    path = settings.settings_file()
+    path.parent.mkdir(parents=True)
+    foreign = base64.b64encode(b"from another computer").decode()
+    path.write_text(json.dumps({"encrypted_api_key": foreign}), encoding="utf-8")
+    reply = client.get(URL).json()
+    assert reply["key_is_unreadable"] is True and reply["saved_key"] is None
+    assert settings.active_key() == ""
+
+    client.put(f"{URL}/key", json={"api_key": KEY})
+    assert client.get(URL).json()["key_is_unreadable"] is False
+    assert settings.active_key() == KEY

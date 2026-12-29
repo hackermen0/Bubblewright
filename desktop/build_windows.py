@@ -163,6 +163,25 @@ def copy_app(editor, stage):
             raise RuntimeError(f"Missing {name}")
 
 
+def add_editor_licences(frontend, stage):
+    """The licences of the packages in the editor. Their code is merged, which drops these texts."""
+    packages = json.loads((frontend / "package-lock.json").read_text(encoding="utf-8"))["packages"]
+    parts = []
+    for folder, package in sorted(packages.items()):
+        name = folder.rpartition("node_modules/")[2]
+        installed = frontend / folder
+        # Development packages stay out of the editor, except for these.
+        used = not package.get("dev") or name in {"@sveltejs/kit", "daisyui"}
+        if not folder or not used or not installed.is_dir():
+            continue
+        texts = [f.read_text(encoding="utf-8").strip() for f in sorted(installed.iterdir())
+                 if f.is_file() and f.name.lower().startswith(("licen", "notice"))]
+        licence = package.get("license", "see its website")
+        parts.append("\n\n".join([f"{name} {package['version']} ({licence})", *texts]))
+    line = "\n\n" + "-" * 80 + "\n\n"
+    (stage / "EDITOR_LICENCES.txt").write_text(line.join(parts) + "\n", encoding="utf-8")
+
+
 def add_python(stage, work):
     """A whole Python with the app's packages. It can be moved to any folder."""
     env = dict(os.environ, UV_CACHE_DIR=str(TOOLS / "uv-cache"), UV_NO_CONFIG="1",
@@ -195,9 +214,12 @@ def check_server(stage, work):
 
 def compile_python(stage):
     """Python would do this on the first start, which then takes several times as long."""
-    subprocess.run([stage / "python" / "python.exe", "-m", "compileall", "-q", "-j", "0",
-                    "--invalidation-mode", "unchecked-hash", stage / "python" / "Lib",
+    # Without -B and -s, the files would hold the path of the build folder, with the user's name.
+    subprocess.run([stage / "python" / "python.exe", "-B", "-m", "compileall", "-q", "-j", "0",
+                    "--invalidation-mode", "unchecked-hash", "-s", stage, stage / "python" / "Lib",
                     stage / "Backend"], check=True, stdout=subprocess.DEVNULL)
+    if any(stage.parent.name.encode() in file.read_bytes() for file in stage.rglob("*.pyc")):
+        raise RuntimeError("The compiled files hold the path of the build folder.")
 
 
 def compile_launcher(stage, work, name, version):
@@ -229,6 +251,7 @@ def main():
         work = Path(folder)
         stage = work / "stage"
         copy_app(build_editor(work / "Frontend"), stage)
+        add_editor_licences(work / "Frontend", stage)
         add_python(stage, work)
         check_server(stage, work)
         compile_python(stage)

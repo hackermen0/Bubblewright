@@ -18,6 +18,10 @@ export interface TranslationSettings {
 	saved_key: { ending: string } | null;
 	/** `can_delete` is false for a system variable, which only the user can remove. */
 	env_key: { ending: string; place: string; can_delete: boolean } | null;
+	/** The saved key was encrypted by another account or computer. */
+	key_is_unreadable: boolean;
+	/** Whether this system can encrypt saved keys. */
+	encrypts_keys: boolean;
 	stored_in: string;
 	model: string;
 	send_image: boolean;

@@ -34,7 +34,7 @@ OutputDir={#Output}
 OutputBaseFilename={#Name}-Setup
 
 [Messages]
-WelcomeLabel2=This installs [name/ver] on your computer.%n%nThe first time you open it, it downloads about 650 MB of models that find, read and clean text. Everything runs on this computer, and your projects stay on it.
+WelcomeLabel2=This installs [name/ver] on your computer.%n%nThe first time you open it, it downloads about 610 MB of models that find, read and clean text. Everything runs on this computer, and your projects stay on it.
 
 [Tasks]
 Name: desktopicon; Description: "Add a shortcut to the desktop"; Flags: unchecked
@@ -73,14 +73,43 @@ Type: filesandordirs; Name: "{app}\Backend"
 Type: dirifempty; Name: "{app}"
 
 [Code]
+{ "No" is the default, and what an uninstall without windows does. }
+function Wants(Question: String): Boolean;
+begin
+  Result := SuppressibleMsgBox(Question, mbConfirmation, MB_YESNO or MB_DEFBUTTON2, IDNO) = IDYES;
+end;
+
+function Deleted(Folder: String): Boolean;
+begin
+  Result := not DirExists(Folder) or DelTree(Folder, True, True, True);
+end;
+
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 var
   Data: String;
+  Done: Boolean;
 begin
+  if CurUninstallStep <> usPostUninstall then
+    Exit;
   Data := ExpandConstant('{localappdata}\{#Name}');
-  if (CurUninstallStep = usPostUninstall) and DirExists(Data + '\models') then
-    if SuppressibleMsgBox('Delete the downloaded models too? They take about 650 MB.' + #13#10#13#10 +
-      'Your projects and settings stay in ' + Data + ' either way.',
-      mbConfirmation, MB_YESNO or MB_DEFBUTTON2, IDNO) = IDYES then
-      DelTree(Data + '\models', True, True, True);
+  Done := True;
+  if DirExists(Data + '\models') then
+    if Wants('Delete the downloaded models too? They take about 610 MB.') then
+      Done := Deleted(Data + '\models');
+  if DirExists(Data + '\workspaces') or DirExists(Data + '\settings') then
+    if Wants('Delete your projects and settings too?' + #13#10#13#10 +
+      'This deletes all your series, chapters and pages, your own fonts and your API key. ' +
+      'It can''t be undone.' + #13#10#13#10 +
+      'If you choose No, they stay in ' + Data + ' and are there again when you reinstall {#Name}.') then
+    begin
+      Done := Deleted(Data + '\workspaces') and Done;
+      Done := Deleted(Data + '\settings') and Done;
+      DelTree(Data + '\logs', True, True, True);
+      DeleteFile(Data + '\port.txt');
+    end;
+  { Only works once it is empty. }
+  RemoveDir(Data);
+  if not Done then
+    SuppressibleMsgBox('Some files could not be deleted. You can delete them yourself in ' + Data + '.',
+      mbError, MB_OK, IDOK);
 end;

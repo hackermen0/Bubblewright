@@ -8,7 +8,7 @@
 
 Bubblewright finds the speech bubbles and sound effects, reads and translates the Japanese, erases the lettering and typesets the English. You can correct every step yourself, then export finished pages or layered Photoshop files. Everything except the translation runs on your own computer.
 
-[What it does](#what-it-does) | [Coming soon](#coming-soon) | [Get started](#getting-started) | [How it works](#how-it-works) | [Models on Hugging Face](https://huggingface.co/bubblewright)
+**[Download for Windows](https://github.com/hackermen0/Bubblewright/releases/latest)** | [What it does](#what-it-does) | [Coming soon](#coming-soon) | [Get started](#getting-started) | [How it works](#how-it-works) | [Models on Hugging Face](https://huggingface.co/bubblewright)
 
 ![One page going through the app: finding the bubbles, correcting an outline, translating, erasing, typesetting and comparing with the original](docs/images/demo.webp)
 
@@ -85,18 +85,19 @@ Today, Bubblewright translates Japanese into English with Google Gemini. Next up
 - **More AI providers**, starting with OpenAI and Anthropic (Claude), each with your own key.
 - **Local LLMs** through programs such as Ollama or LM Studio, so that translation is free, private and works offline.
 - **More languages** to translate Japanese into, besides English.
+- **macOS and Linux apps.** Until then, you can [run it from source](#run-from-source) there.
 
 ## Getting started
 
-### Windows x64 preview
+### Windows
 
-There is no public download yet. You can build the installer yourself (see **Build the Windows installer** below), or use one you were given. `Bubblewright-Setup.exe` has everything inside, Python included, and needs no administrator password. Allow 1.5 GB of free space.
+Download **`Bubblewright-Setup.exe`** from the [latest release](https://github.com/hackermen0/Bubblewright/releases/latest). It has everything inside, Python included, and needs no administrator password. You need 64-bit Windows 10 or 11 and 1.5 GB of free space.
 
-1. Run the installer. Windows may warn about an unknown publisher, because this test build isn't signed.
+1. Run the installer. Windows may warn about an unknown publisher, because the installer isn't signed yet. Choose **More info**, then **Run anyway**.
 2. Bubblewright opens a small window, and the editor in your default browser. Leave the window open while you work. The first time, the editor downloads about 609 MB of models.
 3. To use Gemini, add your own key in Settings. When you are done, close the editor tab and choose **Quit** in the window.
 
-Open **Bubblewright** from the Start menu next time. To update, run a newer installer. To remove it, use **Installed apps** in Windows Settings, or **Programs and Features** in Control Panel. Your projects and settings stay in `%LOCALAPPDATA%\Bubblewright`, and it asks whether to delete the models too. If the editor doesn't start, choose **Show the log**. Remove any personal information before sharing it.
+Open **Bubblewright** from the Start menu next time. To update, run a newer installer. To remove it, use **Installed apps** in Windows Settings, or **Programs and Features** in Control Panel. It asks whether to delete the models, and your projects and settings, too. What you keep stays in `%LOCALAPPDATA%\Bubblewright`. If the editor doesn't start, choose **Show the log**. Remove any personal information before sharing it.
 
 ### Run from source
 
@@ -139,14 +140,14 @@ If a chapter uses a font that isn't there, the panel says so and the text is sho
 
 ### Translation settings
 
-Open **Settings > API key and model** to add your Gemini key. It is only sent to Google, and the server only answers the editor on the same computer, so other websites cannot use it.
+Open **Settings > API key and model** to add your Gemini key. It is only sent to Google, and the server only answers the editor on the same computer, so other websites cannot use it. On Windows, it is saved encrypted.
 
 <details>
 <summary><b>Models, page images, prices and what is saved</b></summary>
 
 The same page lets you:
 
-- **Add your Gemini API key.** It is saved unencrypted in your user settings folder, outside the project, and is only sent to Google. The app never shows it again, apart from its last four characters. A `GEMINI_API_KEY` in a `.env` file (see `.env.example`) also works, and is used when no key is saved in the app.
+- **Add your Gemini API key.** It is saved in your user settings folder, outside the project, and is only sent to Google. On Windows, it is encrypted for your account, so a copy of the file is useless on another computer. That can't stop a harmful program that runs under your own account, so on a paid key, also [set a monthly spend cap](https://ai.google.dev/gemini-api/docs/billing). On macOS and Linux, the file isn't encrypted yet, but only your account can read it. The app never shows the key again, apart from its last four characters. A `GEMINI_API_KEY` in a `.env` file (see `.env.example`) also works, unencrypted, and is used when no key is saved in the app.
 - **Choose the model.** Gemini Helium is the default and has a free tier.
 - **Send the page image for better translation.** Off by default. Gemini can then correct misread Japanese, but each page costs about two to three times as much on a paid key and the whole page is sent to Google.
 - **Translate at half price.** On by default. Google does the work when it has room, usually within a minute or two but sometimes up to 15. Free keys do not have this and work as usual.

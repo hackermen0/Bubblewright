@@ -193,7 +193,9 @@
 							<div class="flex items-center gap-2">
 								<CircleAlert class="h-4 w-4 shrink-0 text-warn" />
 								<p>
-									No key yet.
+									{settings.key_is_unreadable
+										? "The saved key can't be opened by this Windows account. Paste it again."
+										: 'No key yet.'}
 									<a
 										class="underline"
 										href="https://aistudio.google.com/apikey"
@@ -226,9 +228,24 @@
 						</Button>
 					</form>
 					<p class="text-xs text-muted">
-						Saved keys stay on this computer, unencrypted, in
+						{settings.encrypts_keys
+							? 'Saved keys are encrypted for your Windows account and stay on this computer, in'
+							: 'Saved keys stay on this computer, unencrypted, in'}
 						<span class="break-all">{settings.stored_in}</span>. They are only sent to Google, and
 						are never put in chapters or exports.
+						{#if settings.encrypts_keys && settings.env_key?.can_delete}
+							The key in {settings.env_key.place} is not encrypted. It is safer to save it here and
+							delete it there.
+						{/if}
+					</p>
+					<p class="text-xs text-muted">
+						On a paid key,
+						<a
+							class="underline"
+							href="https://ai.google.dev/gemini-api/docs/billing"
+							target="_blank"
+							rel="noreferrer">set a monthly spend cap in Google AI Studio</a
+						>. It limits what you can lose if a key ever gets into the wrong hands.
 					</p>
 				</section>
 

@@ -35,7 +35,7 @@ def save_key(payload: ApiKeyPayload):
         raise HTTPException(status_code=400, detail="Paste an API key first.")
     try:
         settings.save_key(payload.api_key)
-    except ValueError as e:
+    except (ValueError, OSError) as e:
         raise HTTPException(status_code=400, detail=str(e))
     return settings.describe()
 

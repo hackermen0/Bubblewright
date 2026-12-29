@@ -130,7 +130,8 @@ Most wrong meanings start as misread Japanese. The translator only gets the text
 - [ ] **Recognise characters with a local vision-language model** — Let users choose an image-capable model in Ollama or LM Studio for character recognition, independently of their translation model. Keep page images and character references on the user's computer.
   - [ ] Compare characters in each panel with the series' saved reference images. Suggest matches for people Magi v2 misses or confuses, and let the user confirm or correct them.
   - [ ] Test recognition across chapters, changes of outfit and flashbacks. Compare accuracy, speed and memory use with Magi v2.
-- [ ] Encrypt saved API keys with the system's own key store (they are plain text in the user's settings folder today)
+- [x] Encrypt saved API keys on Windows, for the user's account only
+- [ ] Encrypt them on macOS (Keychain) and Linux (Secret Service) too, where only the file's permissions protect them today
 - [ ] Monthly spending limit in Settings, which stops requests when it is reached
 - [ ] Translate a whole chapter with one press
 - [ ] **Plan MCP support, for real automation.** An AI assistant such as Claude could then work in Bubblewright itself: open a chapter, detect, clean, translate, letter and export
@@ -220,9 +221,13 @@ From comparing Bubblewright with other tools on 25 December 2026. Feature lists 
   - [x] Build a single per-user Windows x64 setup file with `npm run installer`. It holds Python and all packages, and uses the existing model download screen and the default browser for the local editor.
   - [x] A normal setup wizard (Inno Setup) with an entry in Windows' list of apps, updates over an older version, and an uninstaller that keeps projects
   - [ ] Test on a clean Windows PC
-  - [ ] Choose the app icon, and use it for the browser tab too, which still shows Svelte's
+  - [x] An app icon, also used for the browser tab
   - [ ] Consider signing before wider distribution, so that Windows doesn't warn about an unknown publisher
   - [ ] Revisit a dedicated WebView2 window after feedback on the browser launcher. Keep Electron for source users for now.
+- [ ] **macOS and Linux apps**, coming soon. Until then, both can run Bubblewright from source
+  - [ ] A package for each with its own Python, like the Windows installer. The build script and the app's window (`desktop/Launcher.cs`) only work on Windows
+  - [ ] Macs with Apple and Intel chips
+  - [ ] Test on real computers. Apple warns about apps that aren't signed, and signing needs a paid developer account
 - [ ] Compare finished pages with Koharu and one other tool: 5 *Pepper&Carrot* pages, no fixes by hand, judged without knowing which tool made which
 - [ ] Read Korean and Chinese comics (the reader only knows Japanese; Hayai v2.7, Apache-2.0, also reads Chinese, Korean and English). Each series already stores the language of its raw pages; the reader and the prompt have to use it
 
