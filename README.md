@@ -8,7 +8,7 @@
 
 Open a Japanese page, and Bubblewright finds the speech bubbles and sound effects, reads and translates the text, erases the lettering and typesets the English. AI does the tedious parts, and you check and correct every step. Export finished pages, or layered Photoshop files if someone else does the final touches. Everything except the translation runs on your own computer.
 
-**[Download for Windows](https://github.com/hackermen0/Bubblewright/releases/latest)** | [What it does](#what-it-does) | [Coming soon](#coming-soon) | [Get started](#getting-started) | [How it works](#how-it-works) | [Models on Hugging Face](https://huggingface.co/bubblewright)
+**[Download for Windows and Linux](https://github.com/hackermen0/Bubblewright/releases/latest)** | [What it does](#what-it-does) | [Coming soon](#coming-soon) | [Get started](#getting-started) | [How it works](#how-it-works) | [Models on Hugging Face](https://huggingface.co/bubblewright)
 
 ![One page going through the app: finding the bubbles, correcting an outline, translating, erasing, typesetting and comparing with the original](docs/images/demo.webp)
 
@@ -85,7 +85,7 @@ Today, Bubblewright translates Japanese into English with Google Gemini. Next up
 - **More AI providers**, starting with OpenAI and Anthropic (Claude), each with your own key.
 - **Local LLMs** through programs such as Ollama or LM Studio, so that translation is free, private and works offline.
 - **More languages** to translate Japanese into, besides English.
-- **macOS and Linux apps.** Until then, you can [run it from source](#run-from-source) there.
+- **A macOS app.** Until then, you can [run it from source](#run-from-source) there.
 
 ## Getting started
 
@@ -98,6 +98,15 @@ Download **`Bubblewright-Setup.exe`** from the [latest release](https://github.c
 3. To use Gemini, add your own key in Settings. When you are done, close the editor tab and choose **Quit** in the window.
 
 Open **Bubblewright** from the Start menu next time. To update, run a newer installer. To remove it, use **Installed apps** in Windows Settings, or **Programs and Features** in Control Panel. It asks whether to delete the models, and your projects and settings, too. What you keep stays in `%LOCALAPPDATA%\Bubblewright`. If the editor doesn't start, choose **Show the log**. Remove any personal information before sharing it.
+
+### Linux
+
+Download the file for your computer from the [latest release](https://github.com/hackermen0/Bubblewright/releases/latest): **`Bubblewright-Linux-x86_64.AppImage`** for most, or **`Bubblewright-Linux-aarch64.AppImage`** for ARM. It has everything inside. You need 1.5 GB of free space.
+
+1. Allow it to run: in the file's properties, or with `chmod +x Bubblewright-Linux-*.AppImage`.
+2. Open it. As on Windows, a small window appears and the editor opens in your browser. The first time, it downloads about 626 MB of models.
+
+If your system says that FUSE is missing, install `fuse3`. To update, replace the file with a newer one. Your projects, settings and models are in `~/.local/share/Bubblewright`, and stay there until you delete that folder.
 
 ### Run from source
 
