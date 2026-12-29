@@ -34,7 +34,7 @@ OutputDir={#Output}
 OutputBaseFilename={#Name}-Setup
 
 [Messages]
-WelcomeLabel2=This installs [name/ver] on your computer.%n%nThe first time you open it, it downloads about 610 MB of models that find, read and clean text. Everything runs on this computer, and your projects stay on it.
+WelcomeLabel2=This installs [name/ver] on your computer.%n%nThe first time you open it, it downloads about 630 MB of models that find, read and clean text. Everything runs on this computer, and your projects stay on it.
 
 [Tasks]
 Name: desktopicon; Description: "Add a shortcut to the desktop"; Flags: unchecked
@@ -94,7 +94,7 @@ begin
   Data := ExpandConstant('{localappdata}\{#Name}');
   Done := True;
   if DirExists(Data + '\models') then
-    if Wants('Delete the downloaded models too? They take about 610 MB.') then
+    if Wants('Delete the downloaded models too? They take about 630 MB.') then
       Done := Deleted(Data + '\models');
   if DirExists(Data + '\workspaces') or DirExists(Data + '\settings') then
     if Wants('Delete your projects and settings too?' + #13#10#13#10 +

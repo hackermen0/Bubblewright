@@ -46,7 +46,7 @@
 	}
 
 	function handlePointerDown(e: PointerEvent) {
-		if (editorState.activeSession !== 'redrawing' || !isDrawingTool) return;
+		if (editorState.activeSession !== 'redrawing' || !isDrawingTool || editorState.isUsingMagic) return;
 		if (e.target instanceof Element) e.target.setPointerCapture(e.pointerId);
 
 		pendingSnapshot = historyManager.captureSnapshot(editorState.activePageId!);

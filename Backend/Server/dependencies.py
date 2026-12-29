@@ -16,6 +16,7 @@ from config import (
     LAMA_WEIGHTS,
     LETTER_FINDER_WEIGHTS,
     MODELS_DIR,
+    PAGE_ENLARGER_WEIGHTS,
     SPEECH_BUBBLE_DETECTOR_WEIGHTS,
     TEXT_DETECTOR_WEIGHTS,
 )
@@ -69,6 +70,13 @@ def get_lama_session():
     from onnx_session import open_model
 
     return open_model(_weights(LAMA_WEIGHTS))
+
+
+@lru_cache(maxsize=None)
+def get_enlarger_session():
+    from onnx_session import open_model
+
+    return open_model(_weights(PAGE_ENLARGER_WEIGHTS))
 
 
 def get_letter_finder():

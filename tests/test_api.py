@@ -484,8 +484,7 @@ def test_base64_falls_back_to_the_original(client):
     assert client.get(f"{URL}/page/1/inpainted-base64").json()["base64"] == original
 
 
-def test_list_workspaces_includes_the_cover_page(client, workspace, monkeypatch):
-    monkeypatch.setattr("routers.workspace.WORKSPACES_DIR", workspace.parent.parent)
+def test_list_workspaces_includes_the_cover_page(client, workspace):
     empty = workspace.parent.parent / "chapter_empty"
     empty.mkdir()
     (empty / "chapter_data.json").write_text('{"name": "Empty", "pages": []}', encoding="utf-8")

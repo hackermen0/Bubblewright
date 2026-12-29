@@ -1,11 +1,14 @@
 <script lang="ts">
 	import { onDestroy, onMount } from 'svelte';
 	import { editorState } from '$lib';
+	import { LARGE_PAGE, LARGER } from '$lib/export/enlarge';
 	import { exportPages, type Product } from '$lib/export/exportPages';
 	import { chapterFileName } from '$lib/export/fileName';
 	import { editableFonts } from '$lib/export/pageFonts';
 	import type { PsdOptions } from '$lib/export/psdLayouts';
+	import { ModelsNotReady } from '$lib/stores/EditorApi';
 	import type { MangaPage } from '$lib/stores/EditorTypes';
+	import { timeLeft } from '$lib/stores/ModelSetup.svelte';
 	import { toasts } from '$lib/stores/Toasts.svelte';
 	import Modal from '../Library/Modal.svelte';
 	import ProgressBar from '$lib/components/ui/ProgressBar.svelte';
@@ -39,23 +42,37 @@
 	const LAYOUT = 'export_psd_layout';
 	const LETTERING = 'export_psd_lettering';
 	const DIALOGUE = 'export_psd_dialogue';
+	const SIZE = 'export_size';
+	const ART = 'export_art';
 
 	let isWhole = $state(true);
 	let chosen = $state<Product[]>(['finished']);
 	let layout = $state<PsdOptions['layout']>('simple');
 	let lettering = $state<PsdOptions['lettering']>('editable');
 	let dialogue = $state<PsdOptions['dialogue']>('lines');
+	let isLarger = $state(false);
+	let usesAi = $state(true);
 	onMount(() => {
 		const remembered = (localStorage.getItem(REMEMBERED) ?? 'finished').split(',');
 		chosen = PRODUCTS.map((p) => p.product).filter((product) => remembered.includes(product));
 		if (localStorage.getItem(LAYOUT) === 'panels') layout = 'panels';
 		if (localStorage.getItem(LETTERING) === 'pictures') lettering = 'pictures';
 		if (localStorage.getItem(DIALOGUE) === 'boxes') dialogue = 'boxes';
+		isLarger = localStorage.getItem(SIZE) === 'larger';
+		usesAi = localStorage.getItem(ART) !== 'plain';
 	});
-	let working = $state<{ page: number; stop: AbortController } | null>(null);
+	let working = $state<{ page: number; stop: AbortController; since: number } | null>(null);
+	let secondsLeft = $state<number | null>(null);
 	let failed = $state<MangaPage[]>([]);
 
 	let pages = $derived(isWhole ? editorState.pages : [editorState.activePage!]);
+	let hasArt = $derived(chosen.some((product) => product !== 'text'));
+	let sizes = $derived.by(() => {
+		const size = pages.length === 1 ? pages[0].size : undefined;
+		if (!size || Math.max(size.width, size.height) > LARGE_PAGE) return '';
+		const larger = [size.width, size.height].map((side) => side * LARGER);
+		return `${size.width} × ${size.height} pixels become ${larger.join(' × ')}. `;
+	});
 	let notes = $derived.by(() => {
 		const uncleaned = pages.filter((p) => !p.inpaintedUrl).length;
 		const hiding = pages.filter((p) => p.layers.hidden.length).length;
@@ -83,7 +100,10 @@
 			localStorage.setItem(LETTERING, lettering);
 			localStorage.setItem(DIALOGUE, dialogue);
 		}
-		working = { page: 0, stop };
+		localStorage.setItem(SIZE, isLarger ? 'larger' : 'original');
+		if (isLarger) localStorage.setItem(ART, usesAi ? 'ai' : 'plain');
+		secondsLeft = null;
+		working = { page: 0, stop, since: Date.now() };
 		try {
 			const missed = await exportPages(
 				editorState.workspaceId,
@@ -92,7 +112,8 @@
 				{
 					name: chapterFileName(editorState.series?.name, editorState.workspaceName),
 					psd: { layout, lettering, dialogue },
-					onpage: (page) => working && (working.page = page),
+					larger: isLarger ? (usesAi ? 'ai' : 'plain') : null,
+					onpage: showPage,
 					signal: stop.signal
 				}
 			);
@@ -103,9 +124,18 @@
 				);
 				onclose();
 			}
+		} catch (error) {
+			if (!(error instanceof ModelsNotReady)) throw error;
+			toasts.info(error.message);
 		} finally {
 			working = null;
 		}
+	}
+
+	function showPage(page: number) {
+		if (!working) return;
+		working.page = page;
+		if (page) secondsLeft = ((Date.now() - working.since) / 1000 / page) * (pages.length - page);
 	}
 
 	onDestroy(() => working?.stop.abort());
@@ -153,6 +183,48 @@
 					</span>
 				</label>
 			{/each}
+		</div>
+
+		<div class="flex flex-col gap-2">
+			<div
+				role="radiogroup"
+				aria-label="Size"
+				class="border-primary-border bg-sunken flex rounded-lg border-2 p-0.5"
+			>
+				{#each [{ value: false, name: 'Original size' }, { value: true, name: `${LARGER}× larger` }] as { value, name } (value)}
+					<label
+						class="has-focus-visible:ring-accent-ink flex-1 cursor-pointer rounded-md py-1.5 text-center text-sm font-semibold has-focus-visible:ring-2 {isLarger ===
+						value
+							? 'bg-accent text-on-accent shadow-sm'
+							: 'text-muted hover:bg-well'}"
+					>
+						<input type="radio" bind:group={isLarger} value={value} class="sr-only" />
+						{name}
+					</label>
+				{/each}
+			</div>
+			{#if isLarger}
+				<p class="text-muted px-2 text-sm">
+					{sizes}Lettering is drawn again at the larger size. Pages over {LARGE_PAGE} pixels keep their
+					size.
+				</p>
+				{#if hasArt}
+					<label class="hover:bg-well flex cursor-pointer items-start gap-3 rounded-lg px-2 py-2">
+						<input
+							type="checkbox"
+							bind:checked={usesAi}
+							class="accent-accent mt-0.5 h-4 w-4 shrink-0"
+						/>
+						<span class="flex flex-col">
+							<span class="text-ink text-sm font-semibold">Sharpen the art with AI</span>
+							<span class="text-muted text-sm"
+								>Redraws lines and dots cleanly. It runs on this computer. The first time, small
+								pages take about 20 seconds each, and large ones a minute or more.</span
+							>
+						</span>
+					</label>
+				{/if}
+			{/if}
 		</div>
 
 		{#if chosen.includes('psd')}
@@ -223,7 +295,11 @@
 
 		{#if working}
 			<div class="flex flex-col gap-1.5 px-2">
-				<p role="status" class="text-soft text-sm">Page {working.page + 1} of {pages.length}</p>
+				<p role="status" class="text-soft text-sm">
+					Page {working.page + 1} of {pages.length}{isLarger && secondsLeft !== null
+						? `. ${timeLeft(secondsLeft)}`
+						: ''}
+				</p>
 				<ProgressBar label="Export" value={working.page} max={pages.length} />
 			</div>
 		{:else if failed.length}

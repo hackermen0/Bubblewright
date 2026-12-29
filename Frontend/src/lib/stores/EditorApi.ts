@@ -1,7 +1,7 @@
 import type { Language } from '$lib/components/Library/languages';
 import type { Story } from '$lib/series/story';
 import { BACKEND_URL } from '$lib/config';
-import type { MangaBubble, MangaPage, Point, RedrawingStroke } from './EditorTypes';
+import type { MangaBubble, MangaPage, Patch, Point, RedrawingStroke } from './EditorTypes';
 import type { MeasuredSfx } from '$lib/sfx/style';
 import { modelSetup } from './ModelSetup.svelte';
 
@@ -485,6 +485,43 @@ export async function apiSaveRedrawingStrokes(workspaceId: string, pageId: strin
         throw new Error(`Server responded with status ${response.status}`);
     }
     return response.json();
+}
+
+/** What a magic brush changes on a page that looks like `picture`, or null for nothing. */
+export async function apiUseMagicBrush(
+    workspaceId: string,
+    pageId: string,
+    picture: Blob,
+    stroke: Pick<RedrawingStroke, 'type' | 'points' | 'brushSize'>,
+    lettersOnly: boolean
+): Promise<Patch | null> {
+    const body = new FormData();
+    body.append('picture', picture, 'page.png');
+    body.append('stroke', JSON.stringify({ ...stroke, letters_only: lettersOnly }));
+    const response = await fetch(`${BACKEND_URL}/api/workspace/${workspaceId}/page/${pageId}/magic`, {
+        method: 'POST',
+        body
+    });
+    if (!response.ok) throw await failure(response);
+    return (await response.json()).patch;
+}
+
+/** A picture of the page at twice the size, with its lines redrawn sharply. */
+export async function apiEnlarge(
+    workspaceId: string,
+    pageId: string,
+    picture: Blob,
+    signal: AbortSignal
+): Promise<Blob> {
+    const body = new FormData();
+    body.append('picture', picture, 'page.png');
+    const response = await fetch(`${BACKEND_URL}/api/workspace/${workspaceId}/page/${pageId}/enlarge`, {
+        method: 'POST',
+        body,
+        signal
+    });
+    if (!response.ok) throw await failure(response);
+    return response.blob();
 }
 
 /** The outlines of the panels on a page, in reading order. */

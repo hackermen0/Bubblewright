@@ -27,7 +27,9 @@ export const SHORTCUT_GROUPS = [
 		shortcuts: [
 			{ id: 'redrawing.pan', name: 'Hand', keys: 'H' },
 			{ id: 'redrawing.eraser', name: 'Eraser', keys: 'E' },
+			{ id: 'redrawing.magic-eraser', name: 'Magic eraser', keys: 'Shift+E' },
 			{ id: 'redrawing.restore', name: 'Restore the original', keys: 'R' },
+			{ id: 'redrawing.magic-restore', name: 'Magic restore', keys: 'Shift+R' },
 			{ id: 'redrawing.heal', name: 'Heal', keys: 'J' },
 			{ id: 'redrawing.clone', name: 'Clone stamp', keys: 'S' },
 			{ id: 'redrawing.smaller', name: 'Smaller brush', keys: '[' },

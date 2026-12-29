@@ -57,12 +57,30 @@
 	onclick={() => editorState.setRedrawingTool('eraser')}
 />
 <ToolButton
+	id="redrawing.magic-eraser"
+	icon={Eraser}
+	isMagic
+	tone="danger"
+	hint="brush over lettering, and only the letters go"
+	isActive={tool === 'magic-eraser'}
+	onclick={() => editorState.setRedrawingTool('magic-eraser')}
+/>
+<ToolButton
 	id="redrawing.restore"
 	icon={History}
 	tone="info"
 	hint="brings back the original picture"
 	isActive={tool === 'restore'}
 	onclick={() => editorState.setRedrawingTool('restore')}
+/>
+<ToolButton
+	id="redrawing.magic-restore"
+	icon={History}
+	isMagic
+	tone="info"
+	hint="brings back the original art, but not the letters"
+	isActive={tool === 'magic-restore'}
+	onclick={() => editorState.setRedrawingTool('magic-restore')}
 />
 <ToolButton
 	id="redrawing.heal"
@@ -130,6 +148,22 @@
 			></div>
 		</div>
 	</div>
+{/if}
+
+{#if tool === 'magic-eraser'}
+	<div class="mx-1 my-auto h-6 w-px bg-control-strong"></div>
+
+	<label
+		class="flex cursor-pointer items-center gap-1.5 px-1 text-xs font-semibold whitespace-nowrap text-soft"
+		title="Turn this off to redraw everything under the brush, such as marks left by cleaning"
+	>
+		<input
+			type="checkbox"
+			bind:checked={editorState.erasesLettersOnly}
+			class="accent-accent rounded border-line-strong"
+		/>
+		Letters only
+	</label>
 {/if}
 
 <!-- Hardness slider (only visible for heal tool) -->

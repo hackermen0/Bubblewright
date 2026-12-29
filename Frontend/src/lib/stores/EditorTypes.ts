@@ -99,16 +99,28 @@ export interface MangaBubble {
     speaker?: string | null;
 }
 
+export type MagicTool = 'magic-eraser' | 'magic-restore';
+export type RedrawingTool = 'pan' | 'eraser' | 'restore' | 'heal' | 'clone' | MagicTool;
+
+/** A picture that a magic brush made, and where it goes on the page. */
+export interface Patch {
+    url: string;
+    x: number;
+    y: number;
+}
+
 export interface RedrawingStroke {
     points: Point[];
     brushSize: number;
     brushColor: string;
-    type: 'eraser' | 'restore' | 'heal' | 'clone';
+    type: Exclude<RedrawingTool, 'pan'>;
     hardness?: number;
     sourceMode?: 'auto' | 'manual';
     sourceAnchor?: Point | null;
     deltaX?: number;
     deltaY?: number;
+    /** What a magic brush changed. */
+    patch?: Patch | null;
 }
 
 /** One picture of a page, as its corners. They are in reading order. */

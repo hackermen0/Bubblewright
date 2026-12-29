@@ -75,6 +75,14 @@ MODELS = {
         "sha256": "9f72fc7852b1432bcb61b3b94b2e4cd8abef52b01e9051550a6a3070e2b314d5",
         "size": 62244,
     },
+    # waifu2x by nagadomi (MIT): swin_unet/art, light noise removal, twice the size.
+    "page_enlarger.onnx": {
+        "url": "https://huggingface.co/deepghs/waifu2x_onnx/resolve/"
+        "333b95cc88a6a9f39abb6426ab580f0d673f1185/20250502/onnx_models/swin_unet/art/"
+        "noise0_scale2x.onnx",
+        "sha256": "9af63e6436b54db0f6c62a8412fb9bb47bbfc9c456987a27fe723854805f19ef",
+        "size": 16727049,
+    },
 }
 
 

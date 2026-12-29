@@ -1,4 +1,5 @@
 /** Replays the redrawing tools' saved strokes onto a full-resolution canvas. */
+import { BACKEND_URL } from '$lib/config';
 import type { Point, RedrawingStroke } from '$lib/stores/EditorTypes';
 import { applyHealResult, findAutoSourceOffset, healPatch } from '$lib/stores/HealEngine';
 
@@ -8,6 +9,25 @@ export interface StrokeSources {
 	original: HTMLCanvasElement;
 	/** Pixels of the page with its lettering erased, for the healing brush. */
 	clean: Uint8ClampedArray;
+}
+
+/** The pictures that the magic brushes made, by their address. */
+const patches = new Map<string, HTMLImageElement>();
+
+/** Fetches what `drawStrokes` needs for the strokes of the magic brushes. */
+export async function loadPatches(strokes: RedrawingStroke[]) {
+	const urls = strokes.flatMap(({ patch }) => (patch && !patches.has(patch.url) ? patch.url : []));
+	await Promise.all(urls.map(async (url) => patches.set(url, await loadImage(url))));
+}
+
+export function loadImage(url: string): Promise<HTMLImageElement> {
+	return new Promise((resolve, reject) => {
+		const img = new Image();
+		img.crossOrigin = 'anonymous';
+		img.onload = () => resolve(img);
+		img.onerror = () => reject(new Error(`Could not load ${url}`));
+		img.src = `${BACKEND_URL}${url}`;
+	});
 }
 
 /**
@@ -24,7 +44,9 @@ export function drawStrokes(
 		if (stroke.type === 'restore') drawRestoreStroke(ctx, sources.original, stroke);
 		else if (stroke.type === 'heal') drawHealStroke(ctx, sources.clean, stroke);
 		else if (stroke.type === 'clone') drawCloneStroke(ctx, stroke);
-		else drawLine(ctx, stroke, stroke.brushColor || '#ffffff');
+		else if (stroke.patch) {
+			ctx.drawImage(patches.get(stroke.patch.url)!, stroke.patch.x, stroke.patch.y);
+		} else drawLine(ctx, stroke, stroke.brushColor || '#ffffff');
 	}
 }
 
@@ -52,7 +74,9 @@ export function createStrokeCanvas(width: number, height: number): CanvasRenderi
 
 /** Makes everything transparent that is the same as `before`, which leaves only the strokes. */
 export function keepChanges(pixels: Uint8ClampedArray, before: Uint8ClampedArray) {
-	const [now, then] = [pixels, before].map((p) => new Uint32Array(p.buffer, p.byteOffset, p.length / 4));
+	const [now, then] = [pixels, before].map(
+		(p) => new Uint32Array(p.buffer, p.byteOffset, p.length / 4)
+	);
 	for (let i = 0; i < now.length; i++) if (now[i] === then[i]) now[i] = 0;
 }
 

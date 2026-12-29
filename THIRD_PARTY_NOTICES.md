@@ -11,6 +11,7 @@ The [LICENSE](LICENSE) covers this project's own source code. The items below be
 | `text_detector.onnx` | Text detection; YOLO12m from [deepghs/AnimeText_yolo](https://huggingface.co/deepghs/AnimeText_yolo) | GPL-3.0 on its model page; the file's metadata says AGPL-3.0 |
 | `letter_segmentation.onnx` | Finding letters; [trained for this project](https://huggingface.co/bubblewright/manga-letter-segmentation), starting from torchvision's MobileNetV3 | AGPL-3.0; see the training data below |
 | `lama_manga_dynamic.onnx` | Inpainting; from [ogkalu/lama-manga-onnx-dynamic](https://huggingface.co/ogkalu/lama-manga-onnx-dynamic) | Apache-2.0 |
+| `page_enlarger.onnx` | Enlarging pages; [waifu2x](https://github.com/nagadomi/nunif) (`swin_unet/art`), from [deepghs/waifu2x_onnx](https://huggingface.co/deepghs/waifu2x_onnx) | MIT, Copyright (C) 2019-2023 nagadomi |
 | [CharSpot](https://github.com/muscgab/manga-ocr-charspot) v2-base, by muscgab | Reading Japanese text; the two `japanese_reader*` files | Apache-2.0. Its [notices](https://huggingface.co/muscgab/manga-ocr-charspot-v2-base/blob/main/NOTICE.md) name part of its training pictures as CC BY-NC-SA 4.0, which is non-commercial. Check with its author before commercial use |
 | [ag-psd](https://github.com/Agamnentzar/ag-psd), with [pako](https://github.com/nodeca/pako) and [base64-js](https://github.com/beatgammit/base64-js) | Writing Photoshop files | MIT; pako also Zlib |
 

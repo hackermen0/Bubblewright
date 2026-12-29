@@ -6,7 +6,9 @@ import {
     type TypesetStyle,
     DEFAULT_TYPESET_STYLE,
     type MangaBubble,
+    type MagicTool,
     type RedrawingStroke,
+    type RedrawingTool,
     type MangaPage
 } from './EditorTypes';
 import {
@@ -22,12 +24,14 @@ import {
     apiLoadWorkspace,
     apiSaveBubbles,
     apiSaveRedrawingStrokes,
+    apiUseMagicBrush,
     apiRunInpainting,
     apiRunSFXInpainting,
     apiSaveTypesetting,
     apiMeasureSfx
 } from './EditorApi';
 import { addPoint, removePoint } from '$lib/export/outline';
+import { loadPatches } from '$lib/export/strokes';
 import { matchedTypeset } from '$lib/sfx/style';
 import { save } from './saving';
 import { toasts } from './Toasts.svelte';
@@ -56,7 +60,11 @@ class EditorState {
     pages = $state<MangaPage[]>([]);
 
     activeDetectionTool = $state<'edit' | 'drag' | 'create' | 'create-sfx' | 'delete'>('edit');
-    activeRedrawingTool = $state<'pan' | 'eraser' | 'restore' | 'heal' | 'clone'>('pan');
+    activeRedrawingTool = $state<RedrawingTool>('pan');
+    /** Whether the magic eraser leaves everything alone that is no lettering. */
+    erasesLettersOnly = $state(true);
+    /** While a magic brush works out its stroke, nothing else can be drawn. */
+    isUsingMagic = $state(false);
     healBrushHardness = $state(0.75);
     healSourceMode = $state<'auto' | 'manual'>('auto');
     healSourceAnchor = $state<{ x: number; y: number } | null>(null);
@@ -98,7 +106,7 @@ class EditorState {
         this.activeDetectionTool = tool;
     }
 
-    setRedrawingTool(tool: 'pan' | 'eraser' | 'restore' | 'heal' | 'clone') {
+    setRedrawingTool(tool: RedrawingTool) {
         this.activeRedrawingTool = tool;
         if (tool !== 'heal') {
             this.healSourceAnchor = null;
@@ -420,12 +428,43 @@ class EditorState {
         await save(what, () => apiSaveBubbles(workspaceId, page.pageId, page.bubbles, deleted));
     }
 
-    async saveRedrawingStrokes() {
-        const [workspaceId, page] = [this.workspaceId, this.activePage];
+    async saveRedrawingStrokes(page = this.activePage) {
+        const workspaceId = this.workspaceId;
         if (!workspaceId || !page) return;
         await save(`the strokes of ${workspaceId}/${page.pageId}`, () =>
             apiSaveRedrawingStrokes(workspaceId, page.pageId, page.redrawingStrokes)
         );
+    }
+
+    /**
+     * Adds a stroke of a magic brush. `picture` is the page with the strokes made so far.
+     * Returns false if there was nothing for the brush to change.
+     */
+    async useMagicBrush(
+        picture: Promise<Blob>,
+        stroke: { type: MagicTool } & Pick<RedrawingStroke, 'points' | 'brushSize'>,
+        lettersOnly: boolean
+    ): Promise<boolean> {
+        const [workspaceId, page] = [this.workspaceId, this.activePage];
+        if (!workspaceId || !page || this.isUsingMagic) return true;
+        this.isUsingMagic = true;
+        try {
+            const patch = await apiUseMagicBrush(workspaceId, page.pageId, await picture, stroke, lettersOnly);
+            if (!patch) return false;
+            const drawn: RedrawingStroke = { ...stroke, brushColor: '#ffffff', patch };
+            await loadPatches([drawn]);
+            // Another chapter may be open by now.
+            if (this.workspaceId !== workspaceId) return true;
+            historyManager.recordState(page.pageId);
+            page.redrawingStrokes.push(drawn);
+            this.saveRedrawingStrokes(page);
+        } catch (error) {
+            console.error('The magic brush failed:', error);
+            this.sayFailed(error, 'The magic brush did not work.');
+        } finally {
+            this.isUsingMagic = false;
+        }
+        return true;
     }
 
     async runInpainting(borderErosion: number = 2) {

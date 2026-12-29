@@ -5,7 +5,6 @@ from pathlib import Path
 from typing import List
 # pyrefly: ignore [missing-import]
 from fastapi import APIRouter, UploadFile, File, HTTPException, Form
-from config import WORKSPACES_DIR
 from models import ReorderRequest
 from services import series_store
 from services import workspace_store as store
@@ -120,7 +119,7 @@ async def load_workspace(workspace_id: str):
 
 @router.post("/{workspace_id}/reorder")
 async def reorder_workspace(workspace_id: str, payload: ReorderRequest):
-    session_dir = WORKSPACES_DIR / workspace_id
+    session_dir = store.session_dir(workspace_id)
     state_file_path = session_dir / "chapter_data.json"
 
     if not state_file_path.exists():
@@ -148,7 +147,7 @@ async def reorder_workspace(workspace_id: str, payload: ReorderRequest):
 
 @router.delete("/{workspace_id}/page/{page_id}")
 async def delete_page(workspace_id: str, page_id: str):
-    session_dir = WORKSPACES_DIR / workspace_id
+    session_dir = store.session_dir(workspace_id)
     state_file_path = session_dir / "chapter_data.json"
 
     if not state_file_path.exists():
@@ -191,6 +190,7 @@ async def delete_page(workspace_id: str, page_id: str):
             inpainted_file_path = session_dir / "inpainted" / inpainted_filename
             if inpainted_file_path.exists():
                 inpainted_file_path.unlink()
+        store.delete_extras(workspace_id, deleted_page)
     except Exception as e:
         print(f"Error deleting page files from disk: {e}")
 

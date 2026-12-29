@@ -66,8 +66,8 @@ Most wrong meanings start as misread Japanese. The translator only gets the text
 
 ## 4. Cleaning
 
-- [ ] **Magic Eraser** — Brush over a sound effect that automatic removal missed. Use the letter segmentation model to isolate the lettering within the brushed area. Keep the surrounding artwork intact and use LaMa to reconstruct the background behind the letters.
-- [ ] **Magic Restore** — Brush over artwork that cleaning removed by mistake. Use letter segmentation on the original page to restore only the artwork, leaving the sound effect out. Keep the cleaned background under the letters or use LaMa to fill any gaps.
+- [x] **Magic Eraser** — Brush over a sound effect that automatic removal missed. Use the letter segmentation model to isolate the lettering within the brushed area. Keep the surrounding artwork intact and use LaMa to reconstruct the background behind the letters.
+- [x] **Magic Restore** — Brush over artwork that cleaning removed by mistake. Use letter segmentation on the original page to restore only the artwork, leaving the sound effect out. Keep the cleaned background under the letters or use LaMa to fill any gaps.
 - [x] **Train the letter-finding model** on Kaggle or Colab ([instructions](Backend/letter_segmentation/README.md)), for lettering over busy artwork
   - [x] Rehearse the whole notebook on stand-in pages, and let it fetch the code, pages and fonts by itself
   - [x] Ask for access to [Manga109-s](https://huggingface.co/datasets/hal-utokyo/Manga109-s) on Hugging Face (the 2026 release; masks do not fit older ones)
@@ -106,17 +106,15 @@ Most wrong meanings start as misread Japanese. The translator only gets the text
 - [ ] Open these new layers in desktop Photoshop, and compare the same pages with an export from Koharu
 - [ ] Revisit editable vertical text later. The first sample failed visually after Update. Test upright letters and centring after editing and reopening before enabling it.
 - [ ] Open a PSD or import a page cleaned in another program
-- [ ] **Export larger pages without AI**, so nothing in the art is invented. A trial on 6 pages of 800 × 1137 showed that enlarged art looks smoother but gains no detail, while lettering drawn at twice the size is clearly sharper
-  - [ ] Choose Original size or 2× in the export window, for PNG and Photoshop files. Original size stays the default, and the choice is remembered
-  - [ ] Draw dialogue, sound effects and bubble edges at the larger size instead of enlarging them. Line breaks and places must stay the same as in the editor
-  - [ ] Clean and redraw at the original size, then enlarge the art with an ordinary resize (Lanczos), corrected so that shrinking it again gives almost the same page. No added sharpening
-  - [ ] Suggest 2× only for small pages, and show the new size in pixels. Files get about 3 to 4 times larger
-  - [ ] Check on real pages: screentone without new patterns, no bright edges around lines, layers that match the PNG, and time and memory for a whole chapter
-- [ ] **AI upscaling of the art**, as an extra choice for larger exports, after the plain 2× works. A trial with waifu2x (`swin_unet/art`, light noise removal, MIT, 17 MB, ONNX) rebuilt shrunken pages much closer to the real ones than a resize did (29.1 against 24.2 dB on 3 pages). Lines and screentone dots came back clean, and no changed faces or invented lines were seen
-  - [ ] Off by default. Run it on this computer, only on the art and never on our lettering, and keep the enlarged page so that exporting again is quick
-  - [ ] Compare each result, shrunk again, with the page it was made from. Use the plain resize for that page and say so when they differ too much
-  - [ ] Try more art before offering it: fine grain (it got softer or slightly wormy in the trial), thin dark lines (a little jagged very close up), coloured pages, noisy scans, very small and already large pages
-  - [ ] Make it faster than the 15 seconds a page measured on the processor, for example with the graphics card. Show progress and allow stopping
+- [x] **Export pages at twice the size**, as PNG and Photoshop files. Original size stays the default, and the choice is remembered
+  - [x] Lay out dialogue and sound effects as in the editor, then draw them at the larger size. Line breaks and places stay the same
+  - [x] **AI upscaling of the art** with waifu2x (`swin_unet/art`, light noise removal, MIT, 17 MB) on this computer, or an ordinary resize. Shrunken pages came out much closer to the real ones than with a resize: 25 to 30 against 20 to 22 dB on 5 manga pages, 35.0 against 34.2 on a coloured one
+  - [x] Overlap the pieces a page is enlarged in by 20 pixels. With 8, dotted strips showed on black where they met
+  - [x] Keep the larger pages, so that exporting again takes under a second a page. Show the time left, and stop the work when the user stops the export
+  - [x] Leave pages alone that are over 2400 pixels already
+  - [ ] Make the first time faster than the 20 seconds a small page takes on the processor, for example with the graphics card
+  - [ ] Try more art: fine grain, thin dark lines (a little jagged very close up), and noisy scans
+  - [ ] Open a larger Photoshop file in desktop Photoshop
   - [ ] Try waifu2x's newer model from August 2026. MangaJaNai is made for manga, but its licence forbids commercial use, so don't include it
 - [ ] Find panels better on pages without clear borders, for example with a model of our own from Manga109-s
 - [ ] Use the panels elsewhere too: a better reading order, captions that stop at a panel's edge, and working out who is speaking (section 8)

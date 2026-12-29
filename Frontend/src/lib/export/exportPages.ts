@@ -1,6 +1,8 @@
 /** Saves rendered pages to the user's machine. */
 import { layers } from '$lib/stores/Layers.svelte';
+import { ModelsNotReady } from '$lib/stores/EditorApi';
 import type { MangaPage } from '$lib/stores/EditorTypes';
+import { enlargerFor, type Art } from './enlarge';
 import { toFileName } from './fileName';
 import { drawPageLayers, type DrawnPage } from './pageLayers';
 import type { PsdOptions } from './psdLayouts';
@@ -43,6 +45,8 @@ interface ExportOptions {
 	onpage: (index: number) => void;
 	signal: AbortSignal;
 	psd: PsdOptions;
+	/** How the art is made twice as large, or null to keep the size of the pages. */
+	larger: Art | null;
 }
 
 /** Saves one file as it is, and more as a zip file. Returns the pages that failed. */
@@ -50,17 +54,20 @@ export async function exportPages(
 	workspaceId: string | null,
 	pages: MangaPage[],
 	products: Product[],
-	{ name, onpage, signal, psd }: ExportOptions
+	{ name, onpage, signal, psd, larger }: ExportOptions
 ): Promise<MangaPage[]> {
 	const zip = new Zip();
 	const failed: MangaPage[] = [];
+	// Lettering on its own has no art that would need the model.
+	const art = larger === 'ai' && products.every((p) => p === 'text') ? 'plain' : larger;
 	let made = 0;
 	for (const [i, page] of pages.entries()) {
 		if (signal.aborted) return [];
 		onpage(i);
 		try {
 			if (products.includes('psd') && page.detected) await layers.find(page);
-			const drawn = await drawPageLayers(workspaceId, page);
+			const enlarger = art ? enlargerFor(workspaceId, page.pageId, art, signal) : undefined;
+			const drawn = await drawPageLayers(workspaceId, page, enlarger);
 			const base = toFileName(page.originalFilename.replace(/\.[^.]*$/, '')) || `page_${i + 1}`;
 			for (const product of products) {
 				const blob = await make(drawn, product, psd);
@@ -74,6 +81,8 @@ export async function exportPages(
 				made++;
 			}
 		} catch (error) {
+			if (signal.aborted) return [];
+			if (error instanceof ModelsNotReady) throw error; // no page would work
 			console.error(`Failed to export page ${page.pageId}:`, error);
 			failed.push(page);
 		}

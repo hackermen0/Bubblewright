@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { BACKEND_URL } from '$lib/config';
 	import { editorState, historyManager, layers } from '$lib';
 	import {
 		cloneAt,
@@ -7,9 +6,14 @@
 		drawStrokes,
 		healAt,
 		keepChanges,
+		loadImage,
+		loadPatches,
 		type StrokeSources
 	} from '$lib/export/strokes';
+	import type { MagicTool, Point } from '$lib/stores/EditorTypes';
 	import { toasts } from '$lib/stores/Toasts.svelte';
+	import Loader from '$lib/components/ui/Loader.svelte';
+	import { untrack } from 'svelte';
 
 	let { intrinsicWidth, intrinsicHeight } = $props<{
 		intrinsicWidth: number;
@@ -42,6 +46,18 @@
 	let showCursor = $state(false);
 	let strokePoints: { x: number; y: number }[] = [];
 
+	const MAGIC_COLORS: Record<MagicTool, string> = {
+		'magic-eraser': '#f43f5e',
+		'magic-restore': '#3b82f6'
+	};
+	/** The stroke of a magic brush, while it is drawn and until its result is there. */
+	let magicStroke = $state<{ type: MagicTool; points: Point[]; brushSize: number } | null>(null);
+	let magicTool = $derived(asMagic(editorState.activeRedrawingTool));
+
+	function asMagic(tool: string): MagicTool | null {
+		return tool in MAGIC_COLORS ? (tool as MagicTool) : null;
+	}
+
 	let cloneDeltaX = 0;
 	let cloneDeltaY = 0;
 
@@ -56,7 +72,7 @@
 	);
 	let isActive = $derived(
 		editorState.activeSession === 'redrawing' &&
-			(editorState.activeRedrawingTool === 'heal' || editorState.activeRedrawingTool === 'clone') &&
+			(['heal', 'clone'].includes(editorState.activeRedrawingTool) || magicTool !== null) &&
 			layers.canRedraw
 	);
 
@@ -72,7 +88,8 @@
 		if (!imageUrls) return;
 		let current = true; // another page may be opened before the images arrive
 		const [, original, clean] = JSON.parse(imageUrls) as string[];
-		Promise.all([loadImage(original), loadImage(clean)])
+		const strokes = untrack(() => $state.snapshot(editorState.activePage?.redrawingStrokes ?? []));
+		Promise.all([loadImage(original), loadImage(clean), loadPatches(strokes)])
 			.then(([originalImage, cleanImage]) => {
 				if (!current) return;
 				const { naturalWidth: width, naturalHeight: height } = cleanImage;
@@ -91,16 +108,6 @@
 			});
 		return () => (current = false);
 	});
-
-	function loadImage(url: string): Promise<HTMLImageElement> {
-		return new Promise((resolve, reject) => {
-			const img = new Image();
-			img.crossOrigin = 'anonymous';
-			img.onload = () => resolve(img);
-			img.onerror = () => reject(new Error(`Could not load ${url}`));
-			img.src = `${BACKEND_URL}${url}`;
-		});
-	}
 
 	function drawImage(img: HTMLImageElement, width: number, height: number) {
 		const ctx = createStrokeCanvas(width, height);
@@ -156,7 +163,13 @@
 		const r = editorState.brushSize / 2;
 		const lineW = Math.max(1, intrinsicWidth * 0.001);
 
-		if (tool === 'heal') {
+		if (magicTool) {
+			ctx.beginPath();
+			ctx.arc(cursorX, cursorY, r, 0, Math.PI * 2);
+			ctx.strokeStyle = MAGIC_COLORS[magicTool];
+			ctx.lineWidth = lineW;
+			ctx.stroke();
+		} else if (tool === 'heal') {
 			ctx.beginPath();
 			ctx.arc(cursorX, cursorY, r, 0, Math.PI * 2);
 			ctx.strokeStyle = '#10b981';
@@ -319,14 +332,57 @@
 		renderDisplay();
 	}
 
+	/** Has the server work out what the magic brush changes, and adds that to the page. */
+	async function useMagic(
+		stroke: { type: MagicTool; points: Point[]; brushSize: number },
+		lettersOnly: boolean
+	) {
+		const [canvas, page] = [editOverlayCanvas, editorState.activePage];
+		if (!canvas || !page) return;
+		magicStroke = stroke;
+		const picture = new Promise<Blob>((resolve, reject) =>
+			canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('No picture'))))
+		);
+		const isDone = await editorState.useMagicBrush(picture, stroke, lettersOnly);
+		magicStroke = null;
+		if (isDone) return;
+
+		const [text, label, run] =
+			stroke.type === 'magic-eraser'
+				? ([
+						'No letters were found under the brush.',
+						'Erase everything there',
+						() => useMagic(stroke, false)
+					] as const)
+				: ([
+						'Only lettering was found under the brush, no artwork to bring back.',
+						'Bring back everything',
+						() => restoreAll(stroke)
+					] as const);
+		toasts.info(text, {
+			id: 'magic brush',
+			action: { label, run: () => editorState.activePage === page && layers.canRedraw && run() }
+		});
+	}
+
+	function restoreAll({ points, brushSize }: { points: Point[]; brushSize: number }) {
+		const page = editorState.activePage!;
+		historyManager.recordState(page.pageId);
+		page.redrawingStrokes.push({ type: 'restore', points, brushSize, brushColor: '#ffffff' });
+		editorState.saveRedrawingStrokes();
+	}
+
 	function handlePointerDown(e: PointerEvent) {
-		if (!isActive || !isReady) return;
+		if (!isActive || !isReady || editorState.isUsingMagic) return;
 		if (e.target instanceof Element) e.target.setPointerCapture(e.pointerId);
 
 		const coords = getIntrinsicCoordinates(e.clientX, e.clientY);
 		const tool = editorState.activeRedrawingTool;
 
-		if (tool === 'heal') {
+		if (magicTool) {
+			isDrawing = true;
+			magicStroke = { type: magicTool, points: [coords], brushSize: editorState.brushSize };
+		} else if (tool === 'heal') {
 			if (e.ctrlKey) {
 				editorState.healSourceMode = 'manual';
 				editorState.healSourceAnchor = { x: coords.x, y: coords.y };
@@ -409,6 +465,10 @@
 		renderCursorHUD();
 
 		if (!isDrawing) return;
+		if (magicStroke) {
+			magicStroke.points.push(coords);
+			return;
+		}
 
 		const lastPoint = strokePoints[strokePoints.length - 1];
 		const dx = coords.x - lastPoint.x;
@@ -430,6 +490,12 @@
 		if (!isDrawing) return;
 		if (e.target instanceof Element && e.target.hasPointerCapture(e.pointerId)) {
 			e.target.releasePointerCapture(e.pointerId);
+		}
+
+		if (magicStroke) {
+			isDrawing = false;
+			useMagic($state.snapshot(magicStroke), editorState.erasesLettersOnly);
+			return;
 		}
 
 		const tool = editorState.activeRedrawingTool;
@@ -522,6 +588,35 @@
 			class="absolute top-0 left-0 h-full w-full"
 			style="pointer-events: none; image-rendering: auto;"
 		></canvas>
+	{/if}
+
+	{#if magicStroke}
+		{@const [end] = magicStroke.points.slice(-1)}
+		<svg
+			viewBox="0 0 {intrinsicWidth} {intrinsicHeight}"
+			class="pointer-events-none absolute top-0 left-0 h-full w-full {editorState.isUsingMagic
+				? 'animate-pulse'
+				: ''}"
+		>
+			<!-- The first point twice, as a single one would not show. -->
+			<polyline
+				points={[magicStroke.points[0], ...magicStroke.points].map((p) => `${p.x},${p.y}`).join(' ')}
+				fill="none"
+				stroke={MAGIC_COLORS[magicStroke.type]}
+				stroke-opacity="0.35"
+				stroke-width={magicStroke.brushSize}
+				stroke-linecap="round"
+				stroke-linejoin="round"
+			></polyline>
+		</svg>
+		{#if editorState.isUsingMagic}
+			<div
+				class="pointer-events-none absolute flex -translate-x-1/2 -translate-y-1/2 rounded-full bg-surface p-1.5 text-accent-ink shadow-md"
+				style="left: {(100 * end.x) / intrinsicWidth}%; top: {(100 * end.y) / intrinsicHeight}%;"
+			>
+				<Loader />
+			</div>
+		{/if}
 	{/if}
 
 	{#if isActive}

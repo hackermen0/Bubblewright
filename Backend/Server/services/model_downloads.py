@@ -13,6 +13,7 @@ PARTS = {
     "Japanese reader": ["japanese_reader.onnx", "japanese_reader_letters.json"],
     "Sound effect finder": ["text_detector.onnx"],
     "Artwork cleaner": ["letter_segmentation.onnx", "lama_manga_dynamic.onnx"],
+    "Page enlarger": ["page_enlarger.onnx"],
 }
 SPARE_BYTES = 100_000_000  # left free on the drive
 

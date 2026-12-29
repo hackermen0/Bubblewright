@@ -17,8 +17,16 @@ import {
 import { fonts } from '$lib/stores/Fonts.svelte';
 import { letteringSize } from '$lib/stores/LetteringSize.svelte';
 import { layoutBubble } from './bubbleLayout';
+import {
+	LARGE_PAGE,
+	scaledLettering,
+	scaledSfx,
+	scaledStyle,
+	type Art,
+	type Enlarger
+} from './enlarge';
 import { fontsOf } from './pageFonts';
-import { createStrokeCanvas, drawStrokes, keepChanges } from './strokes';
+import { createStrokeCanvas, drawStrokes, keepChanges, loadPatches } from './strokes';
 import {
 	fontOf,
 	getBBox,
@@ -75,41 +83,62 @@ export interface DrawnPage {
 	bubbles: MangaBubble[];
 }
 
+/** With `enlarger` everything comes out larger, unless the page is large already. */
 export async function drawPageLayers(
 	workspaceId: string | null,
-	page: MangaPage
+	page: MangaPage,
+	enlarger?: Enlarger
 ): Promise<DrawnPage> {
 	const pageUrl = `/api/workspace/${workspaceId}/page/${page.pageId}`;
 	const [originalImage, cleanedImage] = await Promise.all([
 		fetchImage(`${pageUrl}/original-base64`),
 		fetchImage(`${pageUrl}/inpainted-base64`),
+		loadPatches(page.redrawingStrokes),
 		// Text measured before its font is there is laid out with a replacement.
 		fonts.ready(fontsOf(page.bubbles))
 	]);
 	await document.fonts.ready;
 
-	const [width, height] = [originalImage.naturalWidth, originalImage.naturalHeight];
-	const sized = (image?: CanvasImageSource) => {
+	const small = { width: originalImage.naturalWidth, height: originalImage.naturalHeight };
+	const isLarge = Math.max(small.width, small.height) > LARGE_PAGE;
+	const scale = enlarger && !isLarge ? enlarger.scale : 1;
+	const sized = (image?: CanvasImageSource, { width, height } = small) => {
 		const ctx = createStrokeCanvas(width, height);
 		if (image) ctx.drawImage(image, 0, 0, width, height);
 		return ctx;
 	};
-	const original = sized(originalImage).canvas;
-	const cleaned = sized(cleanedImage);
-	const clean = cleaned.getImageData(0, 0, width, height).data;
-	const redrawn = sized(cleaned.canvas);
-	drawStrokes(redrawn, { original, clean }, page.redrawingStrokes);
+	const scanned = sized(originalImage).canvas;
+	const erased = sized(cleanedImage);
+	const painted = sized(erased.canvas);
+	if (page.redrawingStrokes.length) {
+		const clean = erased.getImageData(0, 0, small.width, small.height).data;
+		drawStrokes(painted, { original: scanned, clean }, page.redrawingStrokes);
+	}
+
+	const inSize = async (canvas: HTMLCanvasElement, art: Art) =>
+		scale === 1 ? canvas : enlarger!.enlarge(canvas, art);
+	const cleaned = await inSize(erased.canvas, 'ai');
+	const redrawn = page.redrawingStrokes.length ? await inSize(painted.canvas, 'ai') : cleaned;
+	// Under a cleaned page, the scan only shows where something is hidden.
+	const scanArt = page.layers.hidden.length ? 'ai' : 'plain';
+	const original = page.inpaintedUrl ? await inSize(scanned, scanArt) : cleaned;
+	const { width, height } = cleaned;
 
 	const tree = layerTree(page);
 	const showsStrokes = !tree.find((n) => n.kind === 'redrawing')?.isHidden;
-	const under = showsStrokes ? redrawn.canvas : cleaned.canvas;
-	const words = new Map(
-		page.bubbles.map((b) => [b.id, drawText(b, page, { width, height })] as const)
-	);
+	const under = showsStrokes ? redrawn : cleaned;
+	const words = new Map(page.bubbles.map((b) => [b.id, drawText(b, page, small, scale)] as const));
+	const bubbles =
+		scale === 1
+			? page.bubbles
+			: page.bubbles.map((b) => ({
+					...b,
+					points: b.points.map(({ x, y }) => ({ x: x * scale, y: y * scale }))
+				}));
 	const insides = new Map<number, Picture>();
 	let without: HTMLCanvasElement | undefined;
 	if (page.inpaintedUrl && page.bubbles.some((b) => !b.is_sfx)) {
-		without = drawInsides(tree, page.bubbles, words, under, insides);
+		without = drawInsides(tree, bubbles, words, under, insides);
 	}
 
 	const parts: Record<LayerKind, (node: LayerNode) => Partial<DrawnLayer>> = {
@@ -120,13 +149,15 @@ export async function drawPageLayers(
 		sfx: ({ id }) => words.get(id)!,
 		inside: ({ id }) => ({ picture: insides.get(id) }),
 		redrawing: () => {
-			const strokes = redrawn.getImageData(0, 0, width, height);
-			keepChanges(strokes.data, clean);
-			const only = sized();
+			const pixelsOf = (canvas: HTMLCanvasElement) =>
+				canvas.getContext('2d')!.getImageData(0, 0, width, height);
+			const strokes = pixelsOf(redrawn);
+			keepChanges(strokes.data, pixelsOf(cleaned).data);
+			const only = sized(undefined, cleaned);
 			only.putImageData(strokes, 0, 0);
 			return { picture: { canvas: only.canvas, x: 0, y: 0 }, without };
 		},
-		cleaned: () => ({ picture: { canvas: cleaned.canvas, x: 0, y: 0 }, without }),
+		cleaned: () => ({ picture: { canvas: cleaned, x: 0, y: 0 }, without }),
 		original: () => ({ picture: { canvas: original, x: 0, y: 0 } })
 	};
 	const draw = (node: LayerNode): DrawnLayer => ({
@@ -134,7 +165,7 @@ export async function drawPageLayers(
 		children: node.children.map(draw),
 		...parts[node.kind](node)
 	});
-	return { width, height, layers: tree.map(draw), original, bubbles: page.bubbles };
+	return { width, height, layers: tree.map(draw), original, bubbles };
 }
 
 /** Puts the layers that show on top of each other. `wanted` leaves out other kinds. */
@@ -256,7 +287,8 @@ export function cutOut(
 function drawText(
 	bubble: MangaBubble,
 	page: MangaPage,
-	size: { width: number; height: number }
+	size: { width: number; height: number },
+	scale: number
 ): Partial<DrawnLayer> {
 	const box = getBBox(bubble.points);
 	if (!bubble.en_text?.trim() || box.width <= 0 || box.height <= 0) return {};
@@ -265,29 +297,37 @@ function drawText(
 	if (style.sfx) {
 		const sfx = renderSfx(bubble);
 		if (!sfx) return {};
-		const [left, top] = [sfx.x + (style.offsetX ?? 0), sfx.y + (style.offsetY ?? 0)];
+		const [moveX, moveY] = [style.offsetX ?? 0, style.offsetY ?? 0];
+		const [left, top] = [(sfx.x + moveX) * scale, (sfx.y + moveY) * scale];
 		const [x, y] = [Math.floor(left), Math.floor(top)];
-		const ctx = createStrokeCanvas(sfx.width + 1, sfx.height + 1);
+		const { letters, canvas } = sfx;
+		const [width, height] = [sfx.width * scale, sfx.height * scale];
+		const ctx = createStrokeCanvas(width + 1, height + 1);
 		ctx.imageSmoothingQuality = 'high';
-		ctx.drawImage(sfx.canvas, left - x, top - y, sfx.width, sfx.height);
-		const { letters, canvas, width, height } = sfx;
-		const moved = { ...letters, x: letters.x - sfx.x + left, y: letters.y - sfx.y + top };
+		ctx.drawImage(canvas, left - x, top - y, width, height);
+		const moved = scaledSfx({ ...letters, x: letters.x + moveX, y: letters.y + moveY }, scale);
 		return {
 			picture: { canvas: ctx.canvas, x, y },
 			sharp: { canvas, x: left, y: top, width, height },
-			sfx: { letters: moved, fontFamily: style.fontFamily, ...coloursOf(style.sfx) }
+			sfx: { letters: moved, fontFamily: style.fontFamily, ...coloursOf(style.sfx, scale) }
 		};
 	}
 
-	const lettering = layoutBubble(bubble, page.bubbles, size, letteringSize.scale);
+	// Laid out at the size of the editor, so that lines break where they do there.
+	const layout = layoutBubble(bubble, page.bubbles, size, letteringSize.scale);
+	const lettering = scale === 1 ? layout : scaledLettering(layout, scale);
+	const drawn = scale === 1 ? style : scaledStyle(style, scale);
 	const ctx = document.createElement('canvas').getContext('2d')!;
 	ctx.font = fontOf(style, 100);
 	const ascent = (ctx.measureText('d').actualBoundingBoxAscent * lettering.fontSize) / 100;
-	return { picture: drawLettering(lettering, style), text: { style, lettering, ascent } };
+	return {
+		picture: drawLettering(lettering, drawn),
+		text: { style: drawn, lettering, ascent }
+	};
 }
 
 /** The closest that letters of one colour with one border come to this style. */
-function coloursOf(style: SfxStyle): Pick<PlainSfx, 'color' | 'opacity' | 'border'> {
+function coloursOf(style: SfxStyle, scale: number): Pick<PlainSfx, 'color' | 'opacity' | 'border'> {
 	const { fill, tone, outline, edge } = style;
 	const tint = style.tint ?? 0;
 	const isClear = fill === 'clear';
@@ -295,8 +335,8 @@ function coloursOf(style: SfxStyle): Pick<PlainSfx, 'color' | 'opacity' | 'borde
 	// Half of a border is behind the letters.
 	const border =
 		fill === 'solid' || !outline
-			? { outline: edge >= 1, outlineColor: '#ffffff', outlineWidth: 2 * edge }
-			: { outline: true, outlineColor: '#000000', outlineWidth: 2 * outline };
+			? { outline: edge >= 1, outlineColor: '#ffffff', outlineWidth: 2 * edge * scale }
+			: { outline: true, outlineColor: '#000000', outlineWidth: 2 * outline * scale };
 	const color = `#${grey.toString(16).padStart(2, '0').repeat(3)}`;
 	return { color, opacity: isClear ? Math.abs(tint) : 1, border };
 }

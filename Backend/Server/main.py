@@ -23,6 +23,7 @@ from routers.story import router as story_router
 from routers.workspace import router as workspace_router
 from routers.page import router as page_router
 from routers.detection import router as detection_router
+from routers.enlarging import router as enlarging_router
 from routers.inpainting import router as inpainting_router
 from routers.text import router as text_router
 from routers.sfx import router as sfx_router
@@ -94,6 +95,7 @@ app.include_router(workspace_router)
 app.include_router(page_router)
 app.include_router(detection_router)
 app.include_router(inpainting_router)
+app.include_router(enlarging_router)
 app.include_router(sfx_router)
 app.include_router(text_router)
 app.include_router(settings_router)

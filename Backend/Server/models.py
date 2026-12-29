@@ -258,6 +258,14 @@ class ReorderRequest(BaseModel):
     new_order: List[str]
 
 
+class PatchModel(BaseModel):
+    """A picture that a magic brush made, and where it goes on the page."""
+
+    url: str
+    x: int
+    y: int
+
+
 class StrokeModel(BaseModel):
     points: List[PointModel]
     brushSize: float
@@ -268,6 +276,14 @@ class StrokeModel(BaseModel):
     sourceAnchor: PointModel | None = None
     deltaX: float | None = None
     deltaY: float | None = None
+    patch: PatchModel | None = None
+
+
+class MagicStroke(BaseModel):
+    type: Literal["magic-eraser", "magic-restore"]
+    points: List[PointModel] = Field(min_length=1)
+    brushSize: float = Field(gt=0)
+    letters_only: bool = True  # or everything under the eraser
 
 
 class StrokesPayload(BaseModel):

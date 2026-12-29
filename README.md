@@ -30,7 +30,7 @@ Open a Japanese page, and Bubblewright finds the speech bubbles and sound effect
 - **Erases letters, not artwork.** A model trained for this project marks the exact pixels of the lettering. Plain paper is filled with its own colour, and artwork behind the letters is redrawn with LaMa.
 - **Letters sound effects like the original.** The fill, outline, tilt and curve are measured from the page, and a font is chosen to match. Letters can also be see-through, so that the art shows inside them.
 - **Fits the text to the bubble.** Lines are shaped to each bubble and sized to fill it. There are 18 free fonts, or add your own, plus vertical text, outlines and dragging to reposition.
-- **Retouches by hand.** Healing, clone, restore and eraser brushes run right in the browser, and every stroke can be undone.
+- **Retouches by hand.** The magic eraser takes out lettering that was missed and keeps the art around it. Magic restore brings back art that was erased, without the lettering. There are healing, clone, restore and eraser brushes too, and every stroke can be undone.
 - **Keeps your work.** Running detection again only adds what is missing. Your outlines and texts stay.
 - **Shows every page as layers.** Panels are found by themselves, with their bubbles and sound effects inside. Hide, lock, rename or move any of them.
 
@@ -74,7 +74,7 @@ Install the fonts listed in the export window before you open an editable file. 
 ### And the rest
 
 - **Compare with the original** by split screen or onion skin.
-- **Export** a page or a whole chapter as finished pages, cleaned pages, lettering on its own, or Photoshop files.
+- **Export** a page or a whole chapter as finished pages, cleaned pages, lettering on its own, or Photoshop files. Small pages can come out at twice the size: the lettering is drawn again, and waifu2x sharpens the art on your computer.
 - **Keyboard shortcuts** for every tool, which you can change, export and import.
 - **Light and dark mode**, and six colour themes.
 
@@ -94,7 +94,7 @@ Today, Bubblewright translates Japanese into English with Google Gemini. Next up
 Download **`Bubblewright-Setup.exe`** from the [latest release](https://github.com/hackermen0/Bubblewright/releases/latest). It has everything inside, Python included, and needs no administrator password. You need 64-bit Windows 10 or 11 and 1.5 GB of free space.
 
 1. Run the installer. Windows may warn about an unknown publisher, because the installer isn't signed yet. Choose **More info**, then **Run anyway**.
-2. Bubblewright opens a small window, and the editor in your default browser. Leave the window open while you work. The first time, the editor downloads about 609 MB of models.
+2. Bubblewright opens a small window, and the editor in your default browser. Leave the window open while you work. The first time, the editor downloads about 626 MB of models.
 3. To use Gemini, add your own key in Settings. When you are done, close the editor tab and choose **Quit** in the window.
 
 Open **Bubblewright** from the Start menu next time. To update, run a newer installer. To remove it, use **Installed apps** in Windows Settings, or **Programs and Features** in Control Panel. It asks whether to delete the models, and your projects and settings, too. What you keep stays in `%LOCALAPPDATA%\Bubblewright`. If the editor doesn't start, choose **Show the log**. Remove any personal information before sharing it.
@@ -111,7 +111,7 @@ cd Bubblewright
 python -m venv .venv
 source .venv/bin/activate            # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-python Backend/download_models.py    # fetches any missing models (609 MB in all)
+python Backend/download_models.py    # fetches any missing models (626 MB in all)
 
 # Frontend
 cd Frontend
@@ -270,6 +270,7 @@ See the [original chapter review and remaining issues](TODO.md) for details.
 | `letter_segmentation.onnx` | Finding the letters to erase | [Trained for this project](https://huggingface.co/bubblewright/manga-letter-segmentation) |
 | `lama_manga_dynamic.onnx` | Redrawing artwork behind lettering | [ogkalu/lama-manga-onnx-dynamic](https://huggingface.co/ogkalu/lama-manga-onnx-dynamic) |
 | `japanese_reader*` (2 files) | Reading Japanese text | [muscgab/manga-ocr-charspot-v2-base](https://huggingface.co/muscgab/manga-ocr-charspot-v2-base) |
+| `page_enlarger.onnx` | Enlarging the art for exports at twice the size | [waifu2x](https://github.com/nagadomi/nunif) by nagadomi, from [deepghs/waifu2x_onnx](https://huggingface.co/deepghs/waifu2x_onnx) |
 
 One more model is optional and not in the table: [Magi v2](https://huggingface.co/ragavsachdeva/magiv2), which finds characters and speakers. **Characters > Find on the pages** shows its licence and downloads it from its author's page (522 MB, kept as 263 MB). It is for personal, research, non-commercial and not-for-profit use, so don't use it for paid work. On 39 test pages, 89% of the speakers it named were right. Bubbles without a tail are left for you.
 

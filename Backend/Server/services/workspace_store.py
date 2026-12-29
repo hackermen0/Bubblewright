@@ -1,17 +1,24 @@
 """Reading and writing the chapter_data.json file that backs each workspace."""
 
+import hashlib
 import json
 import os
 import threading
+import uuid
 from contextlib import contextmanager
 from pathlib import Path
 
+# pyrefly: ignore [missing-import]
+import cv2
+# pyrefly: ignore [missing-import]
+import numpy as np
 # pyrefly: ignore [missing-import]
 from fastapi import HTTPException
 
 import config
 
 STATE_FILENAME = "chapter_data.json"
+ENLARGED_KEPT = 3
 
 # Held from loading to saving, because translations are saved from another thread.
 _lock = threading.RLock()
@@ -71,3 +78,36 @@ def inpainted_image_path(workspace_id: str, page: dict) -> Path:
     """Where the cleaned version of a page is written."""
     stem = Path(page["original_url"]).stem
     return session_dir(workspace_id) / "inpainted" / f"{stem}_inpainted.png"
+
+
+def new_patch_path(workspace_id: str, page: dict) -> Path:
+    """Where the result of a magic brush is written. Each has its own, as it can be undone."""
+    stem = Path(page["original_url"]).stem
+    return session_dir(workspace_id) / "patches" / f"{stem}_{uuid.uuid4().hex[:12]}.png"
+
+
+def enlarged_path(workspace_id: str, page: dict, picture: np.ndarray) -> Path:
+    """Where this picture of a page is kept at twice its size. It changes with the picture."""
+    stem = Path(page["original_url"]).stem
+    content = hashlib.sha256(picture.tobytes()).hexdigest()[:12]
+    return session_dir(workspace_id) / "enlarged" / f"{stem}_{content}.png"
+
+
+def save_enlarged(path: Path, picture: np.ndarray) -> None:
+    """Keeps the newest few of a page: as cleaned, as redrawn, and the original."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    draft = path.with_suffix(".tmp")
+    draft.write_bytes(cv2.imencode(".png", picture)[1].tobytes())
+    os.replace(draft, path)  # so a crash never leaves half a page
+    stem = path.stem.rpartition("_")[0]
+    others = sorted(path.parent.glob(f"{stem}_*.png"), key=lambda p: p.stat().st_mtime)
+    for old in others[:-ENLARGED_KEPT]:
+        old.unlink()
+
+
+def delete_extras(workspace_id: str, page: dict) -> None:
+    """Removes what the magic brushes and larger exports left behind for a page."""
+    stem = Path(page["original_url"]).stem
+    for folder in ("patches", "enlarged"):
+        for path in (session_dir(workspace_id) / folder).glob(f"{stem}_*.png"):
+            path.unlink()

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { Component } from 'svelte';
 	import type { IconProps } from '@lucide/svelte';
+	import Sparkle from '@lucide/svelte/icons/sparkle';
 	import { nameOf, type ShortcutId } from '$lib/shortcuts/keys';
 	import { shortcuts } from '$lib/stores/Shortcuts.svelte';
 
@@ -8,6 +9,8 @@
 		/** Gives the button its name, and the keys that do the same as a click. */
 		id: ShortcutId;
 		icon: Component<IconProps, {}, ''>;
+		/** Adds a sparkle, for tools that find out by themselves what to change. */
+		isMagic?: boolean;
 		/** Only for tools: whether this one is in use. */
 		isActive?: boolean;
 		tone?: keyof typeof TONES;
@@ -23,6 +26,7 @@
 	let {
 		id,
 		icon: Icon,
+		isMagic = false,
 		isActive,
 		tone = 'accent',
 		text,
@@ -62,6 +66,11 @@
 		? TONES[tone].on
 		: `text-muted ${disabled ? '' : TONES[tone].off}`}"
 >
-	<Icon class="h-5 w-5 {iconClass}" />
+	<span class="relative">
+		<Icon class="h-5 w-5 {iconClass}" />
+		{#if isMagic}
+			<Sparkle class="absolute -top-1.5 -right-1.5 h-3 w-3 fill-current" />
+		{/if}
+	</span>
 	{text}
 </button>
