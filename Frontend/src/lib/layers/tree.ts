@@ -4,7 +4,7 @@
  */
 import type { MangaBubble, MangaPage } from '$lib/stores/EditorTypes';
 import { getBBox } from '$lib/export/textLayout';
-import { panelHolding } from './panels';
+import { contains, panelHolding } from './panels';
 
 /** What the user changed. Everything else follows from the page. */
 export interface LayerSettings {
@@ -149,6 +149,20 @@ export function byKey(tree: LayerNode[]): Map<string, LayerNode> {
 /** The layer with a bubble's lettering, and the one with the bubble itself. */
 export const textKey = ({ id, is_sfx }: MangaBubble) => `${is_sfx ? 'bubble' : 'text'}-${id}`;
 export const insideKey = ({ id, is_sfx }: MangaBubble) => `${is_sfx ? 'bubble' : 'inside'}-${id}`;
+
+/**
+ * The bubbles that show the original again, because they are hidden. Not those the user painted
+ * in: the original would cover that work.
+ */
+export function bubblesShowingOriginal(page: MangaPage, nodes: Map<string, LayerNode>) {
+	const strokes = nodes.get('redrawing')?.isHidden ? [] : page.redrawingStrokes;
+	const isPainted = (bubble: MangaBubble) =>
+		strokes.some(({ points }) => points.some((point) => contains(bubble.points, point)));
+	const shown = page.bubbles.filter(
+		(b) => !b.is_sfx && nodes.get(insideKey(b))?.isHidden && !isPainted(b)
+	);
+	return new Set(shown.map((b) => b.id));
+}
 
 export function renameLayer(settings: LayerSettings, key: string, name: string) {
 	const { [key]: _, ...others } = settings.names;

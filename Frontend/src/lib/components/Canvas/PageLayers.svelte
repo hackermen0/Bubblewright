@@ -2,13 +2,14 @@
 <script lang="ts">
 	import { editorState, layers } from '$lib';
 	import { BACKEND_URL } from '$lib/config';
+	import { bubblesShowingOriginal } from '$lib/layers/tree';
 	import type { MangaBubble } from '$lib/stores/EditorTypes';
 
 	interface Props {
 		width: number;
 		height: number;
 		cleaned: boolean;
-		/** Only what lies over the brush strokes: the original where a bubble is hidden. */
+		/** Only what lies over the brush strokes: the original in hidden bubbles. */
 		isOnTop?: boolean;
 	}
 
@@ -27,8 +28,8 @@
 			.filter((n) => n.kind === 'inside')
 			.map((n) => ({ bubble: byId.get(n.id)!, isHidden: n.isHidden }));
 	});
-	let hasHidden = $derived(insides.some((i) => i.isHidden));
-	let hasShown = $derived(insides.some((i) => !i.isHidden));
+	let withOriginal = $derived(bubblesShowingOriginal(page, layers.nodes));
+	let notHidden = $derived(new Set(insides.filter((i) => !i.isHidden).map((i) => i.bubble.id)));
 
 	const corners = (bubble: MangaBubble) => bubble.points.map((p) => `${p.x},${p.y}`).join(' ');
 	const FILL = 'pointer-events-none absolute top-0 left-0 h-full w-full max-w-none';
@@ -39,12 +40,12 @@
 	<img src={`${BACKEND_URL}${url}`} alt={alt} draggable="false" class={FILL} />
 {/snippet}
 
-<!-- A picture, or white, in the bubbles that are hidden or in those that aren't. -->
-{#snippet inBubbles(url: string | null, areHidden: boolean)}
+<!-- A picture, or white, in these bubbles. -->
+{#snippet inBubbles(url: string | null, wanted: Set<number>)}
 	<svg viewBox="0 0 {width} {height}" class={FILL} style={isOnTop ? 'z-index: 42' : ''}>
 		<mask id="{id}-bubbles" maskUnits="userSpaceOnUse" x="0" y="0" width={width} height={height}>
-			{#each insides as { bubble, isHidden } (bubble.id)}
-				<polygon points={corners(bubble)} fill={isHidden === areHidden ? 'white' : 'black'}
+			{#each insides as { bubble } (bubble.id)}
+				<polygon points={corners(bubble)} fill={wanted.has(bubble.id) ? 'white' : 'black'}
 				></polygon>
 			{/each}
 		</mask>
@@ -64,16 +65,16 @@
 {/snippet}
 
 {#if isOnTop}
-	{#if cleanedUrl && hasHidden}
-		{@render inBubbles(showsOriginal ? page.originalUrl : null, true)}
+	{#if cleanedUrl && withOriginal.size}
+		{@render inBubbles(showsOriginal ? page.originalUrl : null, withOriginal)}
 	{/if}
 {:else}
 	{#if showsOriginal}{@render picture(page.originalUrl, 'Original page')}{/if}
 	{#if cleanedUrl}
 		{#if !layers.isHidden('cleaned')}
 			{@render picture(cleanedUrl, 'Cleaned page')}
-		{:else if hasShown}
-			{@render inBubbles(cleanedUrl, false)}
+		{:else if notHidden.size}
+			{@render inBubbles(cleanedUrl, notHidden)}
 		{/if}
 	{/if}
 {/if}

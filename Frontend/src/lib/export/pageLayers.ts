@@ -3,7 +3,13 @@
  * files are these layers as they are, so both show the same page.
  */
 import { BACKEND_URL } from '$lib/config';
-import { layerTree, type LayerKind, type LayerNode } from '$lib/layers/tree';
+import {
+	bubblesShowingOriginal,
+	byKey,
+	layerTree,
+	type LayerKind,
+	type LayerNode
+} from '$lib/layers/tree';
 import type { SfxText } from '$lib/sfx/asText';
 import { renderSfx } from '$lib/sfx/renderSfx';
 import {
@@ -139,7 +145,8 @@ export async function drawPageLayers(
 	const insides = new Map<number, Picture>();
 	let without: HTMLCanvasElement | undefined;
 	if (page.inpaintedUrl && page.bubbles.some((b) => !b.is_sfx)) {
-		without = drawInsides(tree, bubbles, words, under, insides);
+		const withOriginal = bubblesShowingOriginal(page, byKey(tree));
+		without = drawInsides(tree, bubbles, words, under, insides, withOriginal);
 	}
 
 	const parts: Record<LayerKind, (node: LayerNode) => Partial<DrawnLayer>> = {
@@ -206,20 +213,22 @@ async function fetchImage(endpoint: string): Promise<HTMLImageElement> {
 
 /**
  * Cuts out the inside of every bubble, and returns where they are. Where bubbles overlap, the
- * lower one has the page. None covers the lettering of a layer below it.
+ * lower one has the page. None covers the lettering of a layer below it. Hidden bubbles that don't
+ * show the original stay part of the page.
  */
 function drawInsides(
 	tree: LayerNode[],
 	bubbles: MangaBubble[],
 	words: Map<number, { picture?: Picture }>,
 	source: HTMLCanvasElement,
-	insides: Map<number, Picture>
+	insides: Map<number, Picture>,
+	withOriginal: Set<number>
 ): HTMLCanvasElement {
 	const { width, height } = source;
 	const taken = createStrokeCanvas(width, height);
 	const covered = createStrokeCanvas(width, height);
 	const bottomUp = tree.flatMap((n) => [n, ...n.children.flatMap((c) => [c, ...c.children])]);
-	for (const { kind, id } of bottomUp.reverse()) {
+	for (const { kind, id, isHidden } of bottomUp.reverse()) {
 		if (kind === 'text' || kind === 'sfx') {
 			const picture = words.get(id)?.picture;
 			if (!picture) continue;
@@ -230,6 +239,10 @@ function drawInsides(
 		} else if (kind === 'inside') {
 			const shape = shapeOf(bubbles.find((b) => b.id === id)!.points, { width, height });
 			if (!shape) continue;
+			if (isHidden && !withOriginal.has(id)) {
+				taken.drawImage(shape.canvas, shape.x, shape.y);
+				continue;
+			}
 			const ctx = createStrokeCanvas(shape.canvas.width, shape.canvas.height);
 			ctx.drawImage(shape.canvas, 0, 0);
 			ctx.globalCompositeOperation = 'destination-out';

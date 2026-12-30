@@ -45,6 +45,10 @@
 	};
 
 	let Icon = $derived(ICONS[node.kind]);
+	/** Hiding it brings back what was cleaned. */
+	let showsOriginal = $derived(
+		['bubble', 'inside'].includes(node.kind) && !!editorState.activePage?.inpaintedUrl
+	);
 	let isBubble = $derived(['bubble', 'sfx', 'text', 'inside'].includes(node.kind));
 	let isSelected = $derived(
 		node.kind === 'panel'
@@ -150,7 +154,9 @@
 			? 'Show'
 			: node.isHidden
 				? 'Hidden, because what it is in is hidden'
-				: 'Hide on the page and in what you export'}
+				: showsOriginal
+					? 'Hide, and show the original here unless you painted over it'
+					: 'Hide on the page and in what you export'}
 		class="hover:bg-control text-muted hover:text-ink rounded p-1.5"
 	>
 		{#if node.hidden}

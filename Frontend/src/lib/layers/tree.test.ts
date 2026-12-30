@@ -3,6 +3,7 @@ import type { MangaBubble, MangaPage, Point } from '$lib/stores/EditorTypes';
 import { crosses, cutPanel, insertPanel, panelHolding } from './panels';
 import {
 	bubbleName,
+	bubblesShowingOriginal,
 	byKey,
 	forgetBubbles,
 	layerTree,
@@ -53,6 +54,32 @@ function newPage(): MangaPage {
 
 const outline = (nodes: LayerNode[]): unknown[] =>
 	nodes.map((n) => (n.children.length ? [n.name, outline(n.children)] : n.name));
+
+describe('bubblesShowingOriginal', () => {
+	const shownOn = (page: MangaPage) => [...bubblesShowingOriginal(page, byKey(layerTree(page)))];
+	const stroke = (x: number, y: number): MangaPage['redrawingStrokes'][number] => ({
+		points: [{ x, y }],
+		brushSize: 9,
+		brushColor: '#ffffff',
+		type: 'magic-eraser'
+	});
+
+	it('is where a bubble is hidden, also with its panel, but not where only its text is', () => {
+		const page = newPage();
+		expect(shownOn(page)).toEqual([]);
+		page.layers.hidden = ['bubble-4', 'panel-1', 'text-2', 'bubble-3'];
+		expect(shownOn(page)).toEqual([1, 2, 4]);
+	});
+
+	it('never covers what the user painted in a hidden bubble, unless the strokes are hidden', () => {
+		const page = newPage();
+		page.layers.hidden = ['bubble-1', 'bubble-4'];
+		page.redrawingStrokes = [stroke(230, 220)];
+		expect(shownOn(page)).toEqual([4]);
+		page.layers.hidden.push('redrawing');
+		expect(shownOn(page)).toEqual([1, 4]);
+	});
+});
 
 describe('layerTree', () => {
 	it('puts bubbles in the panel that holds them, in reading order', () => {
