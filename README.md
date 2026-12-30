@@ -28,8 +28,8 @@ Open a Japanese page, and Bubblewright finds the speech bubbles and sound effect
 </picture>
 
 - **Erases letters, not artwork.** A model trained for this project marks the exact pixels of the lettering. Plain paper is filled with its own colour, and artwork behind the letters is redrawn with LaMa.
-- **Letters sound effects like the original.** The fill, outline, tilt and curve are measured from the page, and a font is chosen to match. Letters can also be see-through, so that the art shows inside them.
-- **Fits the text to the bubble.** Lines are shaped to each bubble and sized to fill it. There are 18 free fonts, or add your own, plus vertical text, outlines and dragging to reposition.
+- **Letters sound effects like the original.** The fill, outline, tilt and curve are measured from the page, and a font is chosen to match. Edges can be torn or brushed. Letters can also be see-through, so that the art shows inside them.
+- **Fits the text to the bubble.** Lines are shaped to each bubble and sized to fill it. There are 20 free fonts, or add your own, plus vertical text, outlines and dragging to reposition.
 - **Retouches by hand.** The magic eraser takes out lettering that was missed and keeps the art around it. Magic restore brings back art that was erased, without the lettering. There are healing, clone, restore and eraser brushes too, and every stroke can be undone.
 - **Keeps your work.** Running detection again only adds what is missing. Your outlines and texts stay.
 - **Shows every page as layers.** Panels are found by themselves, with their bubbles and sound effects inside. Hide, lock, rename or move any of them.
@@ -143,7 +143,7 @@ Open <http://localhost:5173> and choose **New series** to name your manga, then 
 
 ### Your own fonts
 
-Bubblewright comes with 18 free fonts, 16 of them suited to sound effects. The usual manga lettering fonts, such as Wild Words, Anime Ace and Komika, may not be passed on with the app, so get those from their makers and add them yourself: in the Typesetting panel, choose **Add Fonts** and pick your `.ttf` or `.otf` files. They are copied to your user settings folder, outside the project, and stay on your computer. **Load System Fonts** lists the ones already installed (Chrome and Edge only).
+Bubblewright comes with 20 free fonts, 18 of them suited to sound effects. The usual manga lettering fonts, such as Wild Words, Anime Ace and Komika, may not be passed on with the app, so get those from their makers and add them yourself: in the Typesetting panel, choose **Add Fonts** and pick your `.ttf` or `.otf` files. They are copied to your user settings folder, outside the project, and stay on your computer. **Load System Fonts** lists the ones already installed (Chrome and Edge only).
 
 If a chapter uses a font that isn't there, the panel says so and the text is shown in another font until you add it.
 

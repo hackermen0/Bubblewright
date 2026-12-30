@@ -56,7 +56,8 @@ export function renderSfx(bubble: MangaBubble): SfxImage | null {
 	}));
 	if (placed.length === 0) return null;
 
-	const margin = style.edge + 2 * style.outline + 4;
+	// Torn edges reach further out in places.
+	const margin = style.edge * (1 + 1.2 * style.roughness) + 2 * style.outline + 4;
 	// Small letters such as g reach below the line.
 	const share = style.capitals === 'first' ? 1 : 0.6;
 	const reach = placed.map((p) => Math.hypot(p.width, p.height) * share + margin);

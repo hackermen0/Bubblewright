@@ -8,6 +8,7 @@ import {
 	matchedTypeset,
 	pickSfxFont,
 	withCapitals,
+	withEdges,
 	withFill,
 	withLookOf
 } from './style';
@@ -212,11 +213,18 @@ describe('choosing a style', () => {
 		expect(matchedTypeset(lettered, measured('sfx'), false).sfx).toEqual(STYLE);
 	});
 
+	it('makes new edges rough enough to see, and keeps an amount that was set', () => {
+		expect(withEdges(STYLE, 'torn')).toEqual({ edges: 'torn', roughness: 0.4 });
+		expect(withEdges({ ...STYLE, roughness: 0.9 }, 'brush').roughness).toBe(0.9);
+		expect(withEdges({ ...STYLE, roughness: 0.1 }, 'wavy').roughness).toBe(0.1);
+	});
+
 	it('copies the look without the place or shape', () => {
 		const own = { ...DEFAULT_TYPESET_STYLE, offsetX: 5, sfx: { ...STYLE, tilt: 9 } };
-		const source = { ...DEFAULT_TYPESET_STYLE, fontFamily: 'X', sfx: { ...STYLE, edge: 7, spine: [] } };
+		const source = { ...DEFAULT_TYPESET_STYLE, fontFamily: 'X', sfx: { ...STYLE, edge: 7, edges: 'torn' as const, spine: [] }
+		};
 		const copied = withLookOf(own, source);
-		expect(copied).toMatchObject({ offsetX: 5, fontFamily: 'X', sfx: { edge: 7, tilt: 9 } });
+		expect(copied).toMatchObject({ offsetX: 5, fontFamily: 'X', sfx: { edge: 7, edges: 'torn', tilt: 9 } });
 		expect(copied.sfx!.spine).toEqual(STYLE.spine);
 	});
 
@@ -326,6 +334,36 @@ describe('paintSfx', () => {
 
 	it('leaves out the outline of dotted letters that have none', () => {
 		expect(at({ fill: 'tone', tone: 140, outline: 0 })(21)[0]).toBe(140);
+	});
+
+	it.each(['wavy', 'torn', 'brush'] as const)('roughens %s edges the same way every time', (edges) => {
+		const paint = (roughness: number, seed = 1) =>
+			paintSfx(bar(), { ...STYLE, edge: 4, edges, roughness }, 1, seed);
+		const clean = paintSfx(bar(), { ...STYLE, edge: 4 }, 1, 1);
+		expect(paint(0)).toEqual(clean);
+		expect(paint(0.5)).toEqual(paint(0.5));
+		expect(paint(0.5)).not.toEqual(paint(0.5, 2));
+		const changed = (roughness: number) =>
+			paint(roughness).filter((value, i) => Math.abs(value - clean[i]) > 60).length;
+		expect(changed(1)).toBeGreaterThan(changed(0.2));
+	});
+
+	it('tears the white around the letters too, and leaves gaps where a brush runs dry', () => {
+		const count = (style: Partial<SfxStyle>, is: (grey: number, alpha: number) => boolean) => {
+			const pixels = paintSfx(bar(), { ...STYLE, edge: 4, roughness: 0.8, ...style }, 1, 1);
+			let found = 0;
+			for (let y = 14; y < 46; y++) {
+				for (let x = 0; x < 60; x++) {
+					const i = (y * 60 + x) * 4;
+					// Left of the letter for the white edge, or well inside it for the ink
+					if ((style.edges === 'brush') === (x >= 25 && x < 35) && is(pixels[i], pixels[i + 3])) found++;
+				}
+			}
+			return found;
+		};
+		const isSeen = (_: number, alpha: number) => alpha > 128;
+		expect(count({ edges: 'torn' }, isSeen)).not.toBe(count({ roughness: 0 }, isSeen));
+		expect(count({ edges: 'brush' }, (grey) => grey > 128)).toBeGreaterThan(0);
 	});
 
 	it('still shows the fill when the outline is wider than the strokes', () => {

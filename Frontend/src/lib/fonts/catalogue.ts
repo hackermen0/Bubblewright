@@ -78,6 +78,18 @@ export const INCLUDED: FontInfo[] = [
 		tone: 'Restless / Street'
 	},
 	{
+		name: 'Finger Paint',
+		styleType: 'Streaky Brush',
+		purpose: 'Hand-painted Sound Effects',
+		tone: 'Loose / Uneven'
+	},
+	{
+		name: 'East Sea Dokdo',
+		styleType: 'Dry Brush',
+		purpose: 'Brushed Sound Effects',
+		tone: 'Bold / Hand-painted'
+	},
+	{
 		name: 'Knewave',
 		styleType: 'Slanted Brush',
 		purpose: 'Fast Movement / Impacts',
@@ -141,6 +153,8 @@ export const FOR_SFX = [
 	'Damn Noisy Kids',
 	'Sedgwick Ave Display',
 	'Protest Revolution',
+	'Finger Paint',
+	'East Sea Dokdo',
 	'Whiz Bang',
 	'Shojumaru',
 	'Creepster',
@@ -268,6 +282,8 @@ export const INCLUDED_FILES: Record<string, FontFile[]> = {
 	'Caveat Brush': only('CaveatBrush-Regular'),
 	'Protest Revolution': only('ProtestRevolution-Regular'),
 	'Sedgwick Ave Display': only('SedgwickAveDisplay-Regular'),
+	'Finger Paint': only('FingerPaint-Regular'),
+	'East Sea Dokdo': only('EastSeaDokdo-Regular'),
 	Knewave: only('Knewave-Regular'),
 	Chewy: only('Chewy-Regular'),
 	'Londrina Solid': only('LondrinaSolid-Black'),

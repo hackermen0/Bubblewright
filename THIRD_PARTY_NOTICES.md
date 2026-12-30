@@ -45,6 +45,8 @@ The fonts in `Frontend/static/fonts/` keep their own licences, which allow passi
 | Patrick Hand, by Patrick Wagesreiter | [SIL Open Font License 1.1](Frontend/static/fonts/PatrickHand-OFL.txt) |
 | Caveat Brush | [SIL Open Font License 1.1](Frontend/static/fonts/CaveatBrush-OFL.txt) |
 | Creepster, by Font Diner | [SIL Open Font License 1.1](Frontend/static/fonts/Creepster-OFL.txt) |
+| East Sea Dokdo, by YoonDesign, without its Korean letters | [SIL Open Font License 1.1](Frontend/static/fonts/EastSeaDokdo-OFL.txt) |
+| Finger Paint, by Ralph du Carrois | [SIL Open Font License 1.1](Frontend/static/fonts/FingerPaint-OFL.txt) |
 | Gochi Hand, by Juan Pablo del Peral | [SIL Open Font License 1.1](Frontend/static/fonts/GochiHand-OFL.txt) |
 | Knewave, by Tyler Finck | [SIL Open Font License 1.1](Frontend/static/fonts/Knewave-OFL.txt) |
 | Londrina Solid | [SIL Open Font License 1.1](Frontend/static/fonts/LondrinaSolid-OFL.txt) |

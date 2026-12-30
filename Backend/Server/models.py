@@ -28,6 +28,7 @@ class SfxStyleModel(BaseModel):
     edge: float = 2
     stroke: float = 6
     roughness: float = 0
+    edges: str | None = None
     tilt: float = 0
     vertical: bool = True
     spine: List[SfxSpinePointModel] = []

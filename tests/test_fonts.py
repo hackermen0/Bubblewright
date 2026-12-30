@@ -6,8 +6,8 @@ import pytest
 
 BUNDLED = Path(__file__).resolve().parent.parent / "Frontend" / "static" / "fonts"
 FREE = {
-    "Bangers", "CaveatBrush", "Chewy", "ComicNeue", "CoveredByYourGrace", "Creepster", "GochiHand",
-    "Knewave", "LondrinaSolid", "LuckiestGuy", "PatrickHand", "PermanentMarker", "ProtestRevolution",
+    "Bangers", "CaveatBrush", "Chewy", "ComicNeue", "CoveredByYourGrace", "Creepster",
+    "EastSeaDokdo", "FingerPaint", "GochiHand", "Knewave", "LondrinaSolid", "LuckiestGuy", "PatrickHand", "PermanentMarker", "ProtestRevolution",
     "ReenieBeanie", "SedgwickAveDisplay", "Shojumaru", "Sniglet", "TitanOne",
 }
 

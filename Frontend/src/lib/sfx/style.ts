@@ -19,6 +19,7 @@ export interface MeasuredSfx {
 /** A sound has fewer words than this; more are a sentence set over the artwork. */
 const SENTENCE = 6;
 
+export type SfxEdges = NonNullable<SfxStyle['edges']>;
 export type SfxFill = 'black' | 'dots' | 'grey' | 'white' | 'clear';
 
 /** Up to which thickness of strokes, as a share of the letters' size, fonts suit an effect. */
@@ -89,6 +90,11 @@ export function withFill(style: SfxStyle, fill: SfxFill): Partial<SfxStyle> {
 	return { fill: 'tone', tone, outline, dotPitch: fill === 'dots' ? style.dotPitch || 4 : 0 };
 }
 
+/** The changes that give a style other edges, rough enough to see them. */
+export function withEdges(style: SfxStyle, edges: SfxEdges): Partial<SfxStyle> {
+	return { edges, roughness: edges === 'wavy' ? style.roughness : Math.max(style.roughness, 0.4) };
+}
+
 /**
  * The typesetting that matches a measured sound effect. Captions get plain text
  * with a white border, and sentences stay as they are, unless the user asked for this
@@ -116,10 +122,10 @@ export function withLookOf(typeset: TypesetStyle | undefined, source: TypesetSty
 	if (!source.sfx || !typeset?.sfx) {
 		return { ...source, offsetX: typeset?.offsetX ?? 0, offsetY: typeset?.offsetY ?? 0 };
 	}
-	const { fill, tone, dotPitch, tint, outline, edge, roughness, capitals } = source.sfx;
+	const { fill, tone, dotPitch, tint, outline, edge, roughness, edges, capitals } = source.sfx;
 	return {
 		...typeset,
 		fontFamily: source.fontFamily,
-		sfx: { ...typeset.sfx, fill, tone, dotPitch, tint, outline, edge, roughness, capitals }
+		sfx: { ...typeset.sfx, fill, tone, dotPitch, tint, outline, edge, roughness, edges, capitals }
 	};
 }

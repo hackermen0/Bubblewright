@@ -28,6 +28,8 @@ export interface SfxStyle {
     stroke: number;
     /** 0 clean to 1 ragged. */
     roughness: number;
+    /** What rough edges look like. */
+    edges?: 'wavy' | 'torn' | 'brush';
     /** Degrees, clockwise. */
     tilt: number;
     vertical: boolean;

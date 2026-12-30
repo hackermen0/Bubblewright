@@ -3,7 +3,14 @@
 	import Sparkles from '@lucide/svelte/icons/sparkles';
 	import { Button, editorState, historyManager } from '$lib';
 	import { FOR_SFX } from '$lib/fonts/catalogue';
-	import { currentFill, withCapitals, withFill, type SfxFill } from '$lib/sfx/style';
+	import {
+		currentFill,
+		withCapitals,
+		withEdges,
+		withFill,
+		type SfxEdges,
+		type SfxFill
+	} from '$lib/sfx/style';
 	import { fonts } from '$lib/stores/Fonts.svelte';
 	import SfxSwitch from '../SfxSwitch.svelte';
 	import type { SfxStyle } from '$lib/stores/EditorTypes';
@@ -15,6 +22,11 @@
 		{ value: 'grey', label: 'Grey' },
 		{ value: 'white', label: 'White' },
 		{ value: 'clear', label: 'Clear' }
+	];
+	const EDGES: { value: SfxEdges; label: string }[] = [
+		{ value: 'wavy', label: 'Wavy' },
+		{ value: 'torn', label: 'Torn' },
+		{ value: 'brush', label: 'Brush' }
 	];
 	const CAPITALS: { value: NonNullable<SfxStyle['capitals']>; label: string }[] = [
 		{ value: 'all', label: 'All' },
@@ -195,6 +207,9 @@
 				}))}
 			{/if}
 			{@render slider('White edge', sfx.edge, [0, 12, 0.1], `${sfx.edge}px`, (v) => ({ edge: v }))}
+			{@render choices('Rough edges', EDGES, sfx.edges ?? 'wavy', (edges) =>
+				choose(withEdges(sfx, edges))
+			)}
 			{@render slider(
 				'Roughness',
 				sfx.roughness,

@@ -53,14 +53,20 @@ export function edgeDistance(shape: Shape): Float32Array {
 	return outside.map((d, i) => (d > 0 ? Math.sqrt(d) - 0.5 : 0.5 - Math.sqrt(inside[i])));
 }
 
-/** Smooth noise from -1 to 1 that wanders over about `wavelength` pixels. */
-function wander(random: () => number, width: number, height: number, wavelength: number) {
+/** Noise from -1 to 1 that wanders over about `wavelength` pixels, with sharp turns or without. */
+function wander(
+	random: () => number,
+	width: number,
+	height: number,
+	wavelength: number,
+	isSharp = false
+) {
 	const columns = Math.ceil(width / wavelength) + 2;
 	const knots = Float32Array.from(
 		{ length: columns * (Math.ceil(height / wavelength) + 2) },
 		() => random() * 2 - 1
 	);
-	const ease = (t: number) => t * t * (3 - 2 * t);
+	const ease = (t: number) => (isSharp ? t : t * t * (3 - 2 * t));
 	return (x: number, y: number) => {
 		const [gx, gy] = [x / wavelength, y / wavelength];
 		const [ix, iy] = [Math.floor(gx), Math.floor(gy)];
@@ -69,6 +75,67 @@ function wander(random: () => number, width: number, height: number, wavelength:
 		const top = at(0, 0) + (at(1, 0) - at(0, 0)) * fx;
 		const bottom = at(0, 1) + (at(1, 1) - at(0, 1)) * fx;
 		return top + (bottom - top) * fy;
+	};
+}
+
+/** How rough lettering strays at a place, in pixels: above 0 takes away from it. */
+interface Rough {
+	/** Moves the edge of the letters. */
+	letter: (x: number, y: number) => number;
+	/** Moves the edge of the white around them. */
+	rim: (x: number, y: number) => number;
+	/** How much paper shows through the ink, from 0 to 1. */
+	bare: (x: number, y: number) => number;
+}
+
+const NONE = () => 0;
+const BRUSH_ANGLE = -0.3; // radians: up to the right, as a hand draws
+
+function roughOf(style: SfxStyle, shape: Shape, stroke: number, seed: number, edge: number): Rough {
+	const { width, height } = shape;
+	const amount = style.roughness;
+	if (!amount) return { letter: NONE, rim: NONE, bare: NONE };
+	const random = seeded(seed);
+	const noise = (share: number, isSharp = false) =>
+		wander(random, width, height, Math.max(2, share * stroke), isSharp);
+
+	if (style.edges === 'torn') {
+		const [bites, teeth, rimTeeth] = [noise(0.45, true), noise(0.16, true), noise(0.2, true)];
+		const deep = 0.16 * amount ** 0.8;
+		return {
+			letter: (x, y) => deep * stroke * (bites(x, y) + teeth(x, y) + 0.2),
+			rim: (x, y) => 3 * deep * edge * (bites(x, y) + 1.4 * rimTeeth(x, y)),
+			bare: NONE
+		};
+	}
+	if (style.edges === 'brush') {
+		// The hairs of the brush draw long lines, so they fray the ends of strokes that
+		// run along with them, and leave gaps where the brush runs dry.
+		const dry = noise(1.3);
+		const across = 0.055 * stroke;
+		const along = 2.2 * stroke;
+		const [cos, sin] = [Math.cos(BRUSH_ANGLE), Math.sin(BRUSH_ANGLE)];
+		const reach = width + height;
+		const lines = wander(random, reach / along + 2, (2 * reach) / across + 2, 1, true);
+		const hairs = (x: number, y: number) =>
+			lines((x * cos + y * sin + height) / along, (y * cos - x * sin + reach) / across);
+		return {
+			letter: (x, y) =>
+				amount * stroke * (0.13 * hairs(x, y) * (1 + dry(x, y)) + 0.1 * dry(x, y) + 0.02),
+			rim: NONE,
+			bare: (x, y) =>
+				Math.min(Math.max(5 * (0.8 * hairs(x, y) + 1.3 * dry(x, y) + 0.6 * amount - 1.05), 0), 1)
+		};
+	}
+	const [coarse, fine] = [
+		wander(random, width, height, Math.max(3, 0.9 * stroke)),
+		wander(random, width, height, Math.max(2, 0.3 * stroke))
+	];
+	const swing = amount * 0.12 * stroke;
+	return {
+		letter: (x, y) => swing * (0.7 * coarse(x, y) + 0.3 * fine(x, y)),
+		rim: NONE,
+		bare: NONE
 	};
 }
 
@@ -98,14 +165,14 @@ export function paintSfx(
 		outlined && style.outline > 0
 			? Math.max(Math.min(style.outline * scale, 0.4 * deepest), 0.8 * scale)
 			: 0;
-	const grow = outlined ? Math.max(0, 2.2 * outline - deepest) : 0;
+	// Torn and brushed edges need more room, and less of them goes into the fill.
+	const isRagged = style.roughness > 0 && !!style.edges && style.edges !== 'wavy';
+	const room = isRagged ? 2.2 + style.roughness : 2.2;
+	const inwards = isRagged ? 0.4 : 1;
+	const grow = outlined ? Math.max(0, room * outline - deepest) : 0;
 	const edge = style.edge * scale;
 
-	const random = seeded(seed);
-	const stroke = Math.max(2 * deepest, 4);
-	const swing = style.roughness * 0.12 * stroke;
-	const coarse = wander(random, width, height, Math.max(3, 0.9 * stroke));
-	const fine = wander(random, width, height, Math.max(2, 0.3 * stroke));
+	const rough = roughOf(style, shape, Math.max(2 * deepest, 4), seed, edge);
 
 	// Strokes too narrow for a few dots get the grey those dots would make.
 	const inner = 2 * (deepest + grow - outline);
@@ -118,10 +185,11 @@ export function paintSfx(
 	for (let y = 0; y < height; y++) {
 		for (let x = 0; x < width; x++) {
 			const i = y * width + x;
-			const rough = swing ? swing * (0.7 * coarse(x, y) + 0.3 * fine(x, y)) : 0;
-			const d = distance[i] + rough - grow;
-			const inEdge = edge > 0 ? step(distance[i] - grow - edge) : 0;
-			const inLetter = step(d);
+			const stray = rough.letter(x, y);
+			const d = distance[i] + stray - grow;
+			const toFill = distance[i] + inwards * stray - grow + outline;
+			const inEdge = edge > 0 ? step(distance[i] + rough.rim(x, y) - grow - edge) : 0;
+			const inLetter = d < 1 ? step(d) * (1 - rough.bare(x, y)) : 0;
 			const alpha = Math.max(inEdge, inLetter);
 			if (alpha <= 0) continue;
 
@@ -134,7 +202,7 @@ export function paintSfx(
 				return step(Math.hypot(u - Math.round(u), v - Math.round(v)) * pitch - dot);
 			};
 			if (style.fill === 'clear') {
-				const open = inLetter * step(d + outline);
+				const open = inLetter * step(toFill);
 				const veil = open * (tint > 0 && pitch > 0 ? dots() : Math.abs(tint));
 				const white = Math.max(inEdge - inLetter, 0) + (tint < 0 ? veil : 0);
 				const total = inLetter - open + (tint > 0 ? veil : 0) + white;
@@ -148,7 +216,7 @@ export function paintSfx(
 			if (outlined) {
 				let fill = 255;
 				if (style.fill === 'tone') fill = pitch > 0 ? 255 * (1 - dots()) : style.tone;
-				grey = fill * step(d + outline);
+				grey = fill * step(toFill);
 			}
 			const value = grey * inLetter + 255 * (1 - inLetter);
 			pixels[i * 4] = pixels[i * 4 + 1] = pixels[i * 4 + 2] = value;

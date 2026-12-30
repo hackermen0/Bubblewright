@@ -90,10 +90,12 @@ Most wrong meanings start as misread Japanese. The translator only gets the text
   - [ ] **Hyphenation detection** — Flag unnecessarily split words when alternative layouts are possible.
 - [x] Match original recognises white letters on coloured and dark art, also with a heavy shadow, without turning black, grey or see-through ones white
 - [ ] **Rough and brush lettering for sound effects.** Asked for on Reddit: the tilt, curve and outline match the original, but the letters come from a clean font, so a drawn look is lost
-  - [ ] Rough or torn edges and uneven strokes, as strong as in the original and adjustable by hand. No AI needed
-  - [ ] More free brush fonts, chosen when the original looks brushed
-  - [ ] It looks the same in the editor, PNG and Photoshop files
-  - [ ] Compare with the originals on several pages, then show a before and after
+  - [x] Torn and brushed edges, as strong as the user wants. No AI needed
+  - [x] Two more free brush fonts: East Sea Dokdo and Finger Paint
+  - [x] It looks the same in the editor, PNG and Photoshop files
+  - [x] Compared with 8 originals
+  - [ ] Recognise torn and brushed originals. Three ways of measuring their edges rated clean, angular letters as rough as torn ones, so the user chooses for now
+  - [ ] A shadow to one side, which many originals have and ours lack
 - [ ] "Match all on page" leaves sound effects it is unsure about as plain text without saying so (2 of 9 on a test page). Say how many were left, and let the user match those anyway
 - [ ] **Shape sound effects on the page itself.** Today they can only be dragged there, and everything else is a slider. In this order:
   - [ ] **Handles:** drag an end to turn and stretch the word, the middle to bend it, and a corner to resize it. A separate handle makes one end larger, so that the word grows along its length. All handles are visible, with no keys to remember. Start from the place and style of the Japanese, and keep the sliders for exact values
