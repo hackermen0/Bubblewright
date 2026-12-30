@@ -89,6 +89,11 @@ Most wrong meanings start as misread Japanese. The translator only gets the text
   - [ ] **Contrast detection** — Flag dark lettering against dark artwork.
   - [ ] **Hyphenation detection** — Flag unnecessarily split words when alternative layouts are possible.
 - [x] Match original recognises white letters on coloured and dark art, also with a heavy shadow, without turning black, grey or see-through ones white
+- [ ] **Rough and brush lettering for sound effects.** Asked for on Reddit: the tilt, curve and outline match the original, but the letters come from a clean font, so a drawn look is lost
+  - [ ] Rough or torn edges and uneven strokes, as strong as in the original and adjustable by hand. No AI needed
+  - [ ] More free brush fonts, chosen when the original looks brushed
+  - [ ] It looks the same in the editor, PNG and Photoshop files
+  - [ ] Compare with the originals on several pages, then show a before and after
 - [ ] "Match all on page" leaves sound effects it is unsure about as plain text without saying so (2 of 9 on a test page). Say how many were left, and let the user match those anyway
 - [ ] **Shape sound effects on the page itself.** Today they can only be dragged there, and everything else is a slider. In this order:
   - [ ] **Handles:** drag an end to turn and stretch the word, the middle to bend it, and a corner to resize it. A separate handle makes one end larger, so that the word grows along its length. All handles are visible, with no keys to remember. Start from the place and style of the Japanese, and keep the sliders for exact values
@@ -219,6 +224,10 @@ Under a Bubblewright organisation, so people who find the models find the app to
 
 From comparing Bubblewright with other tools on 25 December 2026. Feature lists only.
 
+- [ ] **Read French, Italian and Spanish comics.** Asked for on Reddit. The reader only knows Japanese
+  - [ ] Compare free readers for these languages, and add the best one, used by the language of the series
+  - [ ] Tell the translation prompt which language it gets, instead of always Japanese
+  - [ ] Test the bubble and letter models on European comics. They were trained on Japanese manga
 - [ ] **Translate into more languages.** Gemini already knows them, so the prompt is the small part
   - [ ] A language for each project, passed to the prompt, with sound effect examples that fit it
   - [ ] Keep saved translations separate for each language

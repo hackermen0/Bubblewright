@@ -163,8 +163,10 @@ class Launcher:
         self.note = tk.Label(window, **label)
         self.title.place(x=px(28), y=px(24))
         self.note.place(x=px(28), y=px(68))
-        if not MAC:
-            style = ttk.Style(window)
+        style = ttk.Style(window)
+        if MAC:  # or the buttons stand on grey boxes
+            style.configure("TButton", background=PAPER)
+        else:
             style.theme_use("clam")
             style.configure("TProgressbar", background=ACCENT, troughcolor="#e9e7f2", borderwidth=0,
                             bordercolor="#e9e7f2", lightcolor=ACCENT, darkcolor=ACCENT)
