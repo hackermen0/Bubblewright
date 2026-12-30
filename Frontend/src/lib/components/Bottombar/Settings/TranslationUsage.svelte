@@ -113,7 +113,7 @@
 					The usage could not be loaded. Is the Bubblewright server running?
 				</p>
 			{:else}
-				<Loader class="mx-auto size-10" label="Loading" />
+				<Loader class="mx-auto size-6" label="Loading" />
 			{/if}
 
 			<div class="flex justify-end">

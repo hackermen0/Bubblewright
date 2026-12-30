@@ -95,7 +95,7 @@
 					onclick={find}
 					disabled={isFinding}
 				>
-					{#if isFinding}<Loader class="size-5" />{:else}<ScanFace />{/if}Find speakers
+					{#if isFinding}<Loader />{:else}<ScanFace />{/if}Find speakers
 				</Button>
 			{/if}
 		</div>

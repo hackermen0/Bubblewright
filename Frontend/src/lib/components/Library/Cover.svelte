@@ -38,7 +38,7 @@
 		{/if}
 		{#if isOpening}
 			<span class="bg-surface/70 absolute inset-0 flex items-center justify-center">
-				<Loader class="size-12" label="Opening" />
+				<Loader class="size-6" label="Opening" />
 			</span>
 		{/if}
 	</span>

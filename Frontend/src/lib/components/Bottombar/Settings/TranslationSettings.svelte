@@ -396,7 +396,7 @@
 					{/if}
 				</section>
 			{:else if !result}
-				<Loader class="mx-auto size-10" label="Loading" />
+				<Loader class="mx-auto size-6" label="Loading" />
 			{/if}
 
 			{#if result}

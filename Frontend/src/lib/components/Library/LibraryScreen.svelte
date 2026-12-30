@@ -57,7 +57,7 @@
 				role="status"
 				class="text-soft flex h-full flex-col items-center justify-center gap-3 px-6 text-center text-sm"
 			>
-				<Loader class="size-16" />
+				<Loader class="size-6" />
 				{#if failedAttempts < ATTEMPTS_BEFORE_WARNING}
 					<p>
 						{failedAttempts === 0 ? 'Loading your series...' : 'Waiting for the server to start...'}
