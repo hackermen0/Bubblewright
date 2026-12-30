@@ -11,7 +11,6 @@
 	import type { MangaBubble } from '$lib/stores/Editor.svelte';
 	import SfxHandles from './SfxHandles.svelte';
 	import SfxLetters from './SfxLetters.svelte';
-	import TextTilt from './TextTilt.svelte';
 	let { intrinsicWidth, intrinsicHeight, interactive = true } = $props<{
 		intrinsicWidth: number;
 		intrinsicHeight: number;
@@ -85,15 +84,6 @@
 			const sfx = placeSfx(bubble);
 			return sfx ? [{ bubble, sfx }] : [];
 		});
-	});
-
-	/** The selected bubble, if its text can be tilted now. */
-	let tiltable = $derived.by(() => {
-		if (!interactive || !['select', 'drag'].includes(editorState.activeTypesettingTool)) return null;
-		const bubble = bubbles.find((b) => b.id === editorState.activeBubbleId);
-		if (!bubble?.typeset || bubble.typeset.sfx || !bubble.en_text?.trim()) return null;
-		if (layers.isHidden(textKey(bubble)) || layers.isTextLocked(bubble)) return null;
-		return { bubble, lettering: layOut(bubble) };
 	});
 
 	const placeOf = (e: PointerEvent) => getIntrinsicCoordinates(e.clientX, e.clientY);
@@ -498,7 +488,7 @@
 	{/if}
 </svg>
 
-{#if shapeable.length > 0 || tiltable}
+{#if shapeable.length > 0}
 	<!-- Not cut off at the edge of the page, where many sound effects are. -->
 	<svg
 		viewBox="0 0 {intrinsicWidth} {intrinsicHeight}"
@@ -514,8 +504,5 @@
 				onshaping={(isShaping) => (shapingId = isShaping ? bubble.id : null)}
 			/>
 		{/each}
-		{#if tiltable}
-			<TextTilt {...tiltable} pixel={pixel} placeOf={placeOf} />
-		{/if}
 	</svg>
 {/if}
