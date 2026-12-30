@@ -233,6 +233,7 @@ describe('choosing a style', () => {
 		const moved = { ...DEFAULT_TYPESET_STYLE, fontFamily: 'X', fontSize: 30, offsetX: 49, offsetY: 2 };
 		const own = { ...DEFAULT_TYPESET_STYLE, offsetX: -5, offsetY: 3 };
 		expect(withLookOf(own, moved)).toEqual({ ...moved, offsetX: -5, offsetY: 3 });
+		expect(withLookOf({ ...own, tilt: 8 }, { ...moved, tilt: 20 }).tilt).toBe(8);
 		expect(withLookOf(undefined, moved)).toEqual({ ...moved, offsetX: 0, offsetY: 0 });
 		expect(withLookOf(moved, moved)).toEqual(moved);
 	});

@@ -16,6 +16,20 @@ export interface Lettering {
 	fontSize: number;
 	pieces: LetteringPiece[];
 	box: { x: number; y: number; width: number; height: number };
+	/** Everything above is level, and then turned by this around this place. */
+	turn: Turn;
+}
+
+/** Radians, clockwise. */
+export interface Turn extends Point {
+	angle: number;
+}
+
+export function turnAround(point: Point, { x, y, angle }: Turn): Point {
+	if (!angle) return point;
+	const [cos, sin] = [Math.cos(angle), Math.sin(angle)];
+	const [right, down] = [point.x - x, point.y - y];
+	return { x: x + right * cos - down * sin, y: y + right * sin + down * cos };
 }
 
 /** What may follow a part of the text when a line ends there. */
@@ -327,6 +341,7 @@ function setAt(
  * Places the text in the shape at the style's size, or the best automatic one up to `normal`.
  * `scale` then makes automatic text smaller, to leave more space around it. The line breaks stay,
  * unless it now fits on one line of a flat shape. `cutEasily` splits words sooner than looks good.
+ * Without `inShape`, tilting the text only turns it, wherever that leads.
  */
 export function layoutLettering(
 	typed: string,
@@ -335,9 +350,14 @@ export function layoutLettering(
 	page: { width: number; height: number },
 	normal = normalFontSize(page),
 	scale = 1,
-	cutEasily = false
+	{ cutEasily = false, inShape = true } = {}
 ): Lettering {
 	const vertical = style.writingMode === 'vertical';
+	const dx = style.offsetX ?? 0;
+	const dy = style.offsetY ?? 0;
+	// Tilted text is laid out level in a shape that is tilted the other way.
+	const middle: Turn = { ...centreOf(shape), angle: ((style.tilt ?? 0) * Math.PI) / 180 };
+	if (inShape) shape = shape.map((p) => turnAround(p, { ...middle, angle: -middle.angle }));
 	// Lettering is always drawn in capitals, which are wider than the typed text.
 	const text = toFontText(typed, style.fontFamily).toUpperCase().trim();
 	// Vertical text is laid out on its side: its lines are columns, from right to left.
@@ -388,7 +408,8 @@ export function layoutLettering(
 
 	let size = style.fontSize;
 	let block: Block | null = null;
-	if (!text) return { fontSize: size, pieces: [], box: getBBox(shape) };
+	const turn = { ...middle, x: middle.x + dx, y: middle.y + dy };
+	if (!text) return { fontSize: size, pieces: [], box: getBBox(shape), turn };
 	if (style.autoFit) {
 		const smallest = normal * SMALLEST;
 		let chosen = largest(whole, normal, smallest);
@@ -441,14 +462,13 @@ export function layoutLettering(
 		});
 	});
 
-	const dx = style.offsetX ?? 0;
-	const dy = style.offsetY ?? 0;
 	const tall = lines.length * pitch;
 	return {
 		fontSize: size,
 		pieces: pieces.map(({ text, x, y }) => ({ text, x: x + dx, y: y + dy })),
 		box: vertical
 			? { x: -centre.y - tall / 2 + dx, y: centre.x - width / 2 + dy, width: tall, height: width }
-			: { x: centre.x - width / 2 + dx, y: centre.y - tall / 2 + dy, width, height: tall }
+			: { x: centre.x - width / 2 + dx, y: centre.y - tall / 2 + dy, width, height: tall },
+		turn
 	};
 }

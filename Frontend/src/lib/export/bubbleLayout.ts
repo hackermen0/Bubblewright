@@ -80,15 +80,20 @@ export function layoutBubble(
 ): Lettering {
 	const style = bubble.typeset ?? DEFAULT_TYPESET_STYLE;
 	const normal = normalFontSize(page);
+	// A caption has no bubble to stay in when it is tilted.
+	const inShape = !maySpread(style);
 	const layOut = (points: Point[], upTo: number, scale = 1) =>
-		layoutLettering(bubble.en_text, points, style, page, upTo, scale);
-	if (!maySpread(style)) return layOut(bubble.points, normal, scale);
+		layoutLettering(bubble.en_text, points, style, page, upTo, scale, { inShape });
+	if (inShape) return layOut(bubble.points, normal, scale);
 	const plain = layOut(bubble.points, normal);
 	if (plain.pieces.length === 0) return plain;
 
 	const room = roomBeside(bubble, bubbles, page);
 	// How small the original was, which one long English word must not decide.
-	const { fontSize } = layoutLettering(bubble.en_text, bubble.points, style, page, normal, 1, true);
+	const { fontSize } = layoutLettering(bubble.en_text, bubble.points, style, page, normal, 1, {
+		cutEasily: true,
+		inShape
+	});
 	const largest = Math.max(
 		fontSize,
 		Math.floor(2 * Math.min(fontSize * MOST_GROWTH, normal * GROWN_SIZE)) / 2

@@ -48,7 +48,7 @@ export const scaledStyle = (style: TypesetStyle, scale: number): TypesetStyle =>
 });
 
 export const scaledLettering = (
-	{ fontSize, pieces, box }: Lettering,
+	{ fontSize, pieces, box, turn }: Lettering,
 	scale: number
 ): Lettering => ({
 	fontSize: fontSize * scale,
@@ -58,7 +58,8 @@ export const scaledLettering = (
 		y: box.y * scale,
 		width: box.width * scale,
 		height: box.height * scale
-	}
+	},
+	turn: { ...turn, x: turn.x * scale, y: turn.y * scale }
 });
 
 /** The stretch and the angle stay what they are. */

@@ -5,7 +5,7 @@ import {
 	type TypesetStyle
 } from '$lib/stores/EditorTypes';
 import { layoutBubble, maySpread, roomBeside } from './bubbleLayout';
-import { layoutLettering } from './textLayout';
+import { layoutLettering, turnAround } from './textLayout';
 
 const PAGE = { width: 1128, height: 800 };
 const CAPTION: TypesetStyle = { ...DEFAULT_TYPESET_STYLE, letterSpacing: 0, outline: true };
@@ -99,6 +99,36 @@ describe('layoutBubble', () => {
 		const { box } = layoutBubble(caption, bubbles, PAGE, 1);
 		expect(box.x).toBeGreaterThanOrEqual(480);
 		expect(box.x + box.width).toBeLessThanOrEqual(560);
+	});
+
+	it('tilts text in a bubble without leaving it', () => {
+		const flat = [100, 300, 260, 60];
+		const at = (tilt?: number) =>
+			layoutBubble(region(1, flat, text, { ...DEFAULT_TYPESET_STYLE, tilt, offsetX: 9 }), [], PAGE, 1);
+		expect(at(0)).toEqual(at());
+		for (const tilt of [-90, -20, 15, 45, 90]) {
+			const { pieces, fontSize, turn } = at(tilt);
+			expect(turn).toMatchObject({ x: 239, y: 330 });
+			for (const { text, x, y } of pieces) {
+				for (const right of [x, x + text.length * 0.6 * fontSize]) {
+					for (const up of [y, y - 0.7 * fontSize]) {
+						const corner = turnAround({ x: right, y: up }, turn);
+						expect(corner.x - 9).toBeGreaterThanOrEqual(99);
+						expect(corner.x - 9).toBeLessThanOrEqual(361);
+						expect(corner.y).toBeGreaterThanOrEqual(299);
+						expect(corner.y).toBeLessThanOrEqual(361);
+					}
+				}
+			}
+		}
+		expect(at(90).pieces.length).toBeGreaterThan(at(0).pieces.length);
+	});
+
+	it('only turns a caption, which has no bubble to stay in', () => {
+		const [level, tilted] = [0, 30].map((tilt) =>
+			layoutBubble(region(1, narrow, text, { ...CAPTION, tilt }), [], PAGE, 1)
+		);
+		expect(tilted).toEqual({ ...level, turn: { ...level.turn, angle: Math.PI / 6 } });
 	});
 
 	it('leaves a caption alone that already looks good, and all other text', () => {

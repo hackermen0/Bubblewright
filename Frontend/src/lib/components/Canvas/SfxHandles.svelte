@@ -3,10 +3,10 @@
 	import { frameOf, pullCorner, pullEnd, pullMiddle, pullTip, type Pulled } from '$lib/sfx/handles';
 	import { placeSfx, type PlacedSfx } from '$lib/sfx/renderSfx';
 	import type { MangaBubble, Point, SfxStyle } from '$lib/stores/EditorTypes';
-	import { dragSfx, type SfxDrag } from './dragSfx.svelte';
-	import SfxHandle from './SfxHandle.svelte';
+	import { dragTypeset, withPull, type TypesetDrag } from './dragTypeset.svelte';
+	import Handle from './Handle.svelte';
 
-	interface Props extends Pick<SfxDrag, 'placeOf' | 'onshaping'> {
+	interface Props extends Pick<TypesetDrag, 'placeOf' | 'onshaping'> {
 		bubble: MangaBubble;
 		sfx: PlacedSfx;
 		/** Page pixels in one pixel of the screen. */
@@ -52,11 +52,15 @@
 	type Pull = (style: SfxStyle, place: (style: SfxStyle) => PlacedSfx | null, by: Point) => Pulled;
 
 	const drag = (pull: Pull) => (e: PointerEvent) =>
-		dragSfx(e, {
+		dragTypeset(e, {
 			bubble,
 			placeOf,
 			onshaping,
-			pull: (style, by) => pull(style, (changed) => placeSfx(bubble, changed), by)
+			change: (style, by) =>
+				withPull(
+					style,
+					pull(style.sfx!, (changed) => placeSfx(bubble, changed), by)
+				)
 		});
 </script>
 
@@ -80,7 +84,7 @@
 		class="stroke-indigo-500"
 	></line>
 	{#each frame.corners as corner, i}
-		<SfxHandle
+		<Handle
 			at={corner}
 			pixel={pixel}
 			shape="square"
@@ -91,7 +95,7 @@
 		/>
 	{/each}
 	{#each ['start', 'end'] as const as end}
-		<SfxHandle
+		<Handle
 			at={frame[end]}
 			pixel={pixel}
 			shape="circle"
@@ -99,7 +103,7 @@
 			onpointerdown={drag((style, place, by) => pullEnd(style, place, end, by))}
 		/>
 	{/each}
-	<SfxHandle
+	<Handle
 		at={frame.middle}
 		pixel={pixel}
 		shape="diamond"
@@ -108,7 +112,7 @@
 		title="Drag to bend"
 		onpointerdown={drag(pullMiddle)}
 	/>
-	<SfxHandle
+	<Handle
 		at={frame.tip}
 		pixel={pixel}
 		shape="arrows"

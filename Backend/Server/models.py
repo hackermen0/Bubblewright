@@ -67,6 +67,7 @@ class TypesetStyleModel(BaseModel):
     autoFit: bool = True
     fontStyle: str | None = "normal"
     writingMode: str | None = "horizontal"
+    tilt: float | None = None
     outline: bool | None = False
     outlineColor: str | None = "#ffffff"
     outlineWidth: float | None = 2.0

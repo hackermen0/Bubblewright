@@ -627,6 +627,32 @@
 						</button>
 					</div>
 				</div>
+				<!-- Tilt -->
+				<div class="flex flex-col gap-2 px-1">
+					<div class="flex items-center justify-between">
+						<p class="text-sm font-semibold text-ink">Tilt</p>
+						<span class="text-accent-ink text-sm font-bold">{Math.round(typeset.tilt ?? 0)}°</span>
+					</div>
+					<input
+						type="range"
+						aria-label="Tilt"
+						min="-180"
+						max="180"
+						step="1"
+						value={typeset.tilt ?? 0}
+						onpointerdown={startStyleChange}
+						onchange={endStyleChange}
+						oninput={(e) => {
+							const { typeset } = activeBubble;
+							activeBubble.typeset = {
+								...(typeset ?? DEFAULT_TYPESET_STYLE),
+								tilt: Number(e.currentTarget.value)
+							};
+							handleStyleChange();
+						}}
+						class="accent-accent w-full"
+					/>
+				</div>
 				<!-- Line Height -->
 				<div class="flex flex-col gap-2 px-1">
 					<div class="flex items-center justify-between">

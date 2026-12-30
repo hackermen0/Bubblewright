@@ -128,7 +128,11 @@ export function resizeLetter(letter: Letter, from: Point, to: Point): Partial<Le
 	return { scale: within((letter.scale * dot(from, to)) / dot(from, from), LETTER_SCALES) };
 }
 
+/** Degrees after turning along from one place to another, both relative to the middle. */
+export function turnedBy(turn: number, from: Point, to: Point): number {
+	return level(turn + degrees(Math.atan2(to.y, to.x) - Math.atan2(from.y, from.x)));
+}
+
 export function turnLetter(letter: Letter, from: Point, to: Point): Partial<Letter> {
-	const by = Math.atan2(to.y, to.x) - Math.atan2(from.y, from.x);
-	return { turn: level(letter.turn + degrees(by)) };
+	return { turn: turnedBy(letter.turn, from, to) };
 }

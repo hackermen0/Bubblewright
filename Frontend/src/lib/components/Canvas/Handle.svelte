@@ -1,4 +1,4 @@
-<!-- One handle of a sound effect. It stays as large on the screen at every zoom. -->
+<!-- A handle of some lettering on the page. It stays as large on the screen at every zoom. -->
 <script lang="ts">
 	import type { Point } from '$lib/stores/EditorTypes';
 

@@ -117,10 +117,15 @@ export function matchedTypeset(
 	return { ...typeset, sfx, fontFamily: pickSfxFont(sfx) };
 }
 
-/** One text's look on another, which stays where it is. Sound effects also keep their shape. */
+/** One text's look on another, which stays where it is and as tilted as it is. Sound effects also keep their shape. */
 export function withLookOf(typeset: TypesetStyle | undefined, source: TypesetStyle): TypesetStyle {
 	if (!source.sfx || !typeset?.sfx) {
-		return { ...source, offsetX: typeset?.offsetX ?? 0, offsetY: typeset?.offsetY ?? 0 };
+		return {
+			...source,
+			offsetX: typeset?.offsetX ?? 0,
+			offsetY: typeset?.offsetY ?? 0,
+			tilt: typeset?.tilt
+		};
 	}
 	const { fill, tone, dotPitch, tint, outline, edge, roughness, edges, capitals } = source.sfx;
 	return {

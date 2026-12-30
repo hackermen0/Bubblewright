@@ -14,7 +14,8 @@ const lettering = {
 	pieces: [
 		{ text: "LET'S", x: 110, y: 218 },
 		{ text: 'GO!', x: 122, y: 242 }
-	]
+	],
+	turn: { x: 140, y: 224, angle: 0 }
 };
 const style: TypesetStyle = { ...DEFAULT_TYPESET_STYLE, fontFamily: 'Comic Neue' };
 
@@ -50,6 +51,13 @@ describe('textOf', () => {
 		expect(made.style).toMatchObject({ font: { name: 'Bangers-Regular' }, fauxBold: true });
 	});
 
+	it('turns tilted text around its middle', () => {
+		const turn = { ...lettering.turn, angle: Math.PI / 2 };
+		const { transform } = textOf({ style, lettering: { ...lettering, turn } });
+		// Its first line was 6 above the middle, which is to the right of it now.
+		[0, 1, -1, 0, 146, 224].forEach((n, i) => expect(transform![i]).toBeCloseTo(n));
+	});
+
 	it('has the colour', () => {
 		const { style: made } = textOf({ style: { ...style, fontColor: '#ff8000' }, lettering });
 		expect(made!.fillColor).toEqual({ r: 255, g: 128, b: 0 });
@@ -80,6 +88,17 @@ describe('boxedTextOf', () => {
 			boxBounds: [0, 0, 120, 70],
 			transform: [1, 0, 0, 1, 80, 200]
 		});
+	});
+
+	it('is as wide as the bubble is in the direction of tilted text', () => {
+		const turn = { ...lettering.turn, angle: Math.PI / 2 };
+		const { boxBounds, transform } = boxedTextOf(
+			{ style: { ...style, letterSpacing: 0 }, lettering: { ...lettering, turn }, ascent: 18 },
+			square(80, 124, 140, 200)
+		);
+		// The bubble is 200 high, and the text runs down.
+		[0, 0, 200, 84].forEach((n, i) => expect(boxBounds![i]).toBeCloseTo(n));
+		[0, 1, -1, 0, 164, 124].forEach((n, i) => expect(transform![i]).toBeCloseTo(n));
 	});
 
 	it('is never too narrow or low for its lines', () => {

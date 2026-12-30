@@ -88,6 +88,7 @@ Most wrong meanings start as misread Japanese. The translator only gets the text
   - [ ] Warn about text overflow and missing translations
   - [ ] **Contrast detection** — Flag dark lettering against dark artwork.
   - [ ] **Hyphenation detection** — Flag unnecessarily split words when alternative layouts are possible.
+- [x] **Tilt the text in speech bubbles**, with a slider or a handle on the page. It is laid out again for its angle, so it stays inside the bubble, and it stays editable in Photoshop
 - [x] Match original recognises white letters on coloured and dark art, also with a heavy shadow, without turning black, grey or see-through ones white
 - [ ] **Rough and brush lettering for sound effects.** Asked for on Reddit: the tilt, curve and outline match the original, but the letters come from a clean font, so a drawn look is lost
   - [x] Torn and brushed edges, as strong as the user wants. No AI needed

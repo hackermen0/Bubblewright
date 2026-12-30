@@ -188,7 +188,7 @@ def test_styles_are_read_without_saving_and_survive_a_save(client, workspace, re
     assert 45 < found["style"]["spine"][0]["x"] < 85  # relative to the region
 
     letters = {"word": list("GULP"), "changes": [{"at": 2, "x": 4.5, "y": -3, "turn": 20, "scale": 1.2}]}
-    bubble["typeset"] = {"sfx": {
+    bubble["typeset"] = {"tilt": -12, "sfx": {
         **found["style"], "arrange": "stacked", "turn": 15, "curve": -0.5,
         "fill": "clear", "tint": -0.4, "capitals": "first",
         "edges": "torn", "stretch": 1.5, "grow": -0.25, "letters": letters,
@@ -201,4 +201,5 @@ def test_styles_are_read_without_saving_and_survive_a_save(client, workspace, re
     assert (sfx["fill"], sfx["tint"], sfx["capitals"]) == ("clear", -0.4, "first")
     assert (sfx["edges"], sfx["stretch"], sfx["grow"]) == ("torn", 1.5, -0.25)
     assert sfx["letters"] == letters
+    assert saved["typeset"]["tilt"] == -12
     assert saved["typeset"]["sfx"]["spine"] == found["style"]["spine"]

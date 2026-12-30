@@ -5,10 +5,10 @@
 	import { changeOf, withLetter } from '$lib/sfx/letters';
 	import type { PlacedSfx } from '$lib/sfx/renderSfx';
 	import type { MangaBubble, Point, SfxLetterChange, SfxStyle } from '$lib/stores/EditorTypes';
-	import { dragSfx, type SfxDrag } from './dragSfx.svelte';
-	import SfxHandle from './SfxHandle.svelte';
+	import { dragTypeset, type TypesetDrag } from './dragTypeset.svelte';
+	import Handle from './Handle.svelte';
 
-	interface Props extends Pick<SfxDrag, 'placeOf' | 'onshaping'> {
+	interface Props extends Pick<TypesetDrag, 'placeOf' | 'onshaping'> {
 		bubble: MangaBubble;
 		sfx: PlacedSfx;
 		/** Page pixels in one pixel of the screen. */
@@ -48,14 +48,14 @@
 		const { word, letters } = sfx;
 		const start = placeOf(e);
 		const from = { x: start.x - offset.x - letters[at].x, y: start.y - offset.y - letters[at].y };
-		dragSfx(e, {
+		dragTypeset(e, {
 			bubble,
 			placeOf,
 			onshaping,
-			pull: (style, by) => {
+			change: ({ sfx: style }, by) => {
 				const to = { x: from.x + by.x, y: from.y + by.y };
-				const change = pull(changeOf(style, word, at), from, to, style);
-				return { style: withLetter(style, word, at, change), move: { x: 0, y: 0 } };
+				const change = pull(changeOf(style!, word, at), from, to, style!);
+				return { sfx: { ...style!, ...withLetter(style!, word, at, change) } };
 			}
 		});
 	}
@@ -101,7 +101,7 @@
 			class="stroke-indigo-500"
 		></line>
 		{#each corners as corner, i}
-			<SfxHandle
+			<Handle
 				at={corner}
 				pixel={pixel}
 				shape="square"
@@ -111,7 +111,7 @@
 				onpointerdown={(e) => drag(e, at, resizeLetter)}
 			/>
 		{/each}
-		<SfxHandle
+		<Handle
 			at={knob}
 			pixel={pixel}
 			shape="circle"

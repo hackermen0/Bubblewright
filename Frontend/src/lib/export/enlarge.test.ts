@@ -9,7 +9,8 @@ const lettering = {
 		{ text: 'Wait', x: 50, y: 30 },
 		{ text: 'for me!', x: 50, y: 54 }
 	],
-	box: { x: 20, y: 10, width: 60, height: 48 }
+	box: { x: 20, y: 10, width: 60, height: 48 },
+	turn: { x: 50, y: 34, angle: 0.2 }
 };
 
 describe('lettering at twice the size', () => {
@@ -17,6 +18,7 @@ describe('lettering at twice the size', () => {
 		const larger = scaledLettering(lettering, 2);
 		expect(larger.pieces.map((p) => p.text)).toEqual(['Wait', 'for me!']);
 		expect(larger.pieces[1]).toMatchObject({ x: 100, y: 108 });
+		expect(larger.turn).toEqual({ x: 100, y: 68, angle: 0.2 });
 		expect(larger).toMatchObject({ fontSize: 40, box: { x: 40, y: 20, width: 120, height: 96 } });
 	});
 

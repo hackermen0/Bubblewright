@@ -2,7 +2,7 @@ import type { LayerEffectsInfo, LayerTextData } from 'ag-psd';
 import type { Point } from '$lib/stores/EditorTypes';
 import { fonts } from '$lib/stores/Fonts.svelte';
 import type { Dialogue, PlainSfx } from './pageLayers';
-import { getBBox } from './textLayout';
+import { getBBox, turnAround, type Turn } from './textLayout';
 import { sfxFamily } from './pageFonts';
 
 function colorOf(hex: string) {
@@ -10,17 +10,27 @@ function colorOf(hex: string) {
 	return { r, g, b };
 }
 
+/** Puts a place in level text where it is once the text is turned. */
+function turned(x: number, y: number, turn: Turn): number[] {
+	const [cos, sin] = [Math.cos(turn.angle), Math.sin(turn.angle)];
+	const at = turnAround({ x, y }, turn);
+	return [cos, sin, -sin || 0, cos, at.x, at.y];
+}
+
+/** Where aligned text starts, before it is turned. */
+function anchorOf({ style, lettering: { pieces, box } }: Omit<Dialogue, 'ascent'>): number {
+	const { textAlign } = style;
+	if (textAlign === 'left') return pieces.reduce((least, p) => Math.min(least, p.x), Infinity);
+	if (textAlign === 'right') return box.x + box.width - (style.letterSpacing ?? 0) / 2;
+	return box.x + box.width / 2;
+}
+
 /** The text as lines that Photoshop breaks and places where the editor does. */
-export function textOf({ style, lettering }: Omit<Dialogue, 'ascent'>): LayerTextData {
-	const { fontSize, pieces, box } = lettering;
+export function textOf(dialogue: Omit<Dialogue, 'ascent'>): LayerTextData {
+	const { style, lettering } = dialogue;
+	const { fontSize, pieces, turn } = lettering;
 	const spacing = style.letterSpacing ?? 0;
 	const { textAlign } = style;
-	const x =
-		textAlign === 'left'
-			? pieces.reduce((least, p) => Math.min(least, p.x), Infinity)
-			: textAlign === 'right'
-				? box.x + box.width - spacing / 2
-				: box.x + box.width / 2;
 	const face = fonts.faceOf(
 		style.fontFamily,
 		Number(style.fontWeight) || (style.fontWeight === 'bold' ? 700 : 400),
@@ -28,7 +38,7 @@ export function textOf({ style, lettering }: Omit<Dialogue, 'ascent'>): LayerTex
 	);
 	return {
 		text: pieces.map((p) => p.text).join('\n'),
-		transform: [1, 0, 0, 1, x, pieces[0].y],
+		transform: turned(anchorOf(dialogue), pieces[0].y, turn),
 		antiAlias: 'smooth',
 		style: {
 			font: { name: face.postscript },
@@ -53,10 +63,10 @@ export function textOf({ style, lettering }: Omit<Dialogue, 'ascent'>): LayerTex
 export function boxedTextOf(dialogue: Dialogue, points: Point[]): LayerTextData {
 	const { lettering, style, ascent } = dialogue;
 	const text = textOf(dialogue);
-	const { pieces, box, fontSize } = lettering;
-	const x = text.transform![4];
+	const { pieces, box, fontSize, turn } = lettering;
+	const x = anchorOf(dialogue);
 	const top = pieces[0].y - ascent;
-	const bubble = getBBox(points);
+	const bubble = getBBox(points.map((p) => turnAround(p, { ...turn, angle: -turn.angle })));
 	const [toLeft, toRight] = [x - bubble.x, bubble.x + bubble.width - x];
 	const least = box.width + fontSize / 2;
 	const half = Math.max(Math.min(toLeft, toRight), least / 2);
@@ -68,7 +78,7 @@ export function boxedTextOf(dialogue: Dialogue, points: Point[]): LayerTextData 
 	const bottom = Math.max(bubble.y + bubble.height, pieces[pieces.length - 1].y + fontSize / 2);
 	return {
 		...text,
-		transform: [1, 0, 0, 1, x + left, top],
+		transform: turned(x + left, top, turn),
 		shapeType: 'box',
 		// Photopea puts the text in the wrong place if this doesn't start at 0.
 		boxBounds: [0, 0, right - left, bottom - top]

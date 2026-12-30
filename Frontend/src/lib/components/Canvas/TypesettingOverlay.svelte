@@ -3,7 +3,7 @@
 	import { DEFAULT_TYPESET_STYLE } from '$lib/stores/Editor.svelte';
 	import { layoutBubble } from '$lib/export/bubbleLayout';
 	import { letteringSize } from '$lib/stores/LetteringSize.svelte';
-	import { fontOf, KERNING } from '$lib/export/textLayout';
+	import { fontOf, getBBox, KERNING } from '$lib/export/textLayout';
 	import { fontsOf } from '$lib/export/pageFonts';
 	import { fonts } from '$lib/stores/Fonts.svelte';
 	import { placeSfx, renderSfx } from '$lib/sfx/renderSfx';
@@ -11,6 +11,7 @@
 	import type { MangaBubble } from '$lib/stores/Editor.svelte';
 	import SfxHandles from './SfxHandles.svelte';
 	import SfxLetters from './SfxLetters.svelte';
+	import TextTilt from './TextTilt.svelte';
 	let { intrinsicWidth, intrinsicHeight, interactive = true } = $props<{
 		intrinsicWidth: number;
 		intrinsicHeight: number;
@@ -29,10 +30,11 @@
 
 	// Bumped once fonts finish loading: text measured with a fallback font is the wrong size.
 	let fontsVersion = $state(0);
+	// As one text, so that it only counts as changed when a font does.
+	let usedFonts = $derived([...fontsOf(editorState.activePage?.bubbles ?? [])].join('\n'));
 	$effect(() => {
 		fonts.added;
-		const { bubbles = [] } = editorState.activePage ?? {};
-		fonts.ready(fontsOf(bubbles)).then(() => fontsVersion++);
+		fonts.ready(usedFonts.split('\n')).then(() => fontsVersion++);
 	});
 
 	function layOut(bubble: MangaBubble) {
@@ -44,10 +46,28 @@
 	/** The sound effect that is being shaped, which is drawn less finely to keep up. */
 	let shapingId = $state<number | null>(null);
 
+	type SfxPicture = { url: string; x: number; y: number; width: number; height: number };
+	/** The last picture of each sound effect. Undo replaces every bubble, and drawing them all again is slow. */
+	const drawnSfx = new Map<number, { look: string; picture: SfxPicture | null }>();
+
 	function drawSfx(bubble: MangaBubble) {
-		fontsVersion;
-		const sfx = shapingId === bubble.id ? renderSfx(bubble, 1) : renderSfx(bubble);
-		return sfx && { ...sfx, url: sfx.canvas.toDataURL() };
+		const isShaping = shapingId === bubble.id;
+		const { fontFamily, sfx: style } = bubble.typeset!;
+		const { x, y } = getBBox(bubble.points);
+		const look = JSON.stringify([fontsVersion, isShaping, bubble.en_text, fontFamily, style, x, y]);
+		const last = drawnSfx.get(bubble.id);
+		if (last?.look === look) return last.picture;
+
+		const sfx = isShaping ? renderSfx(bubble, 1) : renderSfx(bubble);
+		const picture = sfx && {
+			url: sfx.canvas.toDataURL(),
+			x: sfx.x,
+			y: sfx.y,
+			width: sfx.width,
+			height: sfx.height
+		};
+		drawnSfx.set(bubble.id, { look, picture });
+		return picture;
 	}
 
 	let shownWidth = $state(0);
@@ -65,6 +85,15 @@
 			const sfx = placeSfx(bubble);
 			return sfx ? [{ bubble, sfx }] : [];
 		});
+	});
+
+	/** The selected bubble, if its text can be tilted now. */
+	let tiltable = $derived.by(() => {
+		if (!interactive || !['select', 'drag'].includes(editorState.activeTypesettingTool)) return null;
+		const bubble = bubbles.find((b) => b.id === editorState.activeBubbleId);
+		if (!bubble?.typeset || bubble.typeset.sfx || !bubble.en_text?.trim()) return null;
+		if (layers.isHidden(textKey(bubble)) || layers.isTextLocked(bubble)) return null;
+		return { bubble, lettering: layOut(bubble) };
 	});
 
 	const placeOf = (e: PointerEvent) => getIntrinsicCoordinates(e.clientX, e.clientY);
@@ -401,12 +430,13 @@
 						></image>
 					{/if}
 				{:else if bubble.en_text?.trim()}
-					{@const { fontSize, pieces, box } = layOut(bubble)}
+					{@const { fontSize, pieces, box, turn } = layOut(bubble)}
 					{@const dragging = interactive && editorState.activeTypesettingTool === 'drag'}
 					{@const lettering = `font: ${fontOf(style, fontSize)}; font-kerning: ${KERNING}; letter-spacing: ${style.letterSpacing ?? 0}px;`}
 					<g
 						style="cursor: {dragging ? 'move' : interactive && editorState.activeTypesettingTool === 'edit' ? 'default' : 'pointer'};"
 						class="{interactive ? 'pointer-events-auto' : 'pointer-events-none'} select-none"
+						transform={turn.angle ? `rotate(${style.tilt} ${turn.x} ${turn.y})` : undefined}
 						onpointerdown={interactive ? (e) => handleTextPointerDown(e, bubble.id) : null}
 						ondblclick={interactive ? (e) => handleBubbleDblClick(e, bubble.id) : null}
 						onpointerenter={() => {
@@ -468,7 +498,7 @@
 	{/if}
 </svg>
 
-{#if shapeable.length > 0}
+{#if shapeable.length > 0 || tiltable}
 	<!-- Not cut off at the edge of the page, where many sound effects are. -->
 	<svg
 		viewBox="0 0 {intrinsicWidth} {intrinsicHeight}"
@@ -484,5 +514,8 @@
 				onshaping={(isShaping) => (shapingId = isShaping ? bubble.id : null)}
 			/>
 		{/each}
+		{#if tiltable}
+			<TextTilt {...tiltable} pixel={pixel} placeOf={placeOf} />
+		{/if}
 	</svg>
 {/if}

@@ -32,6 +32,7 @@ import {
 	getBBox,
 	KERNING,
 	sfxFontOf,
+	turnAround,
 	type Lettering,
 	type LetteringPiece
 } from './textLayout';
@@ -368,18 +369,30 @@ export function drawSfxText({ letters, fontFamily, color }: PlainSfx): Picture {
 
 /** Draws dialogue on a canvas just large enough for it. */
 export function drawLettering(
-	{ fontSize, pieces, box }: Lettering,
+	{ fontSize, pieces, box, turn }: Lettering,
 	style: TypesetStyle
 ): Picture | undefined {
 	if (!pieces.length) return undefined;
 	// Letters may reach out of their line, and borders out of the letters.
 	const margin = fontSize + (style.outline ? (style.outlineWidth ?? 2) : 0);
-	const [x, y] = [Math.floor(box.x - margin), Math.floor(box.y - margin)];
-	const ctx = createStrokeCanvas(
-		Math.ceil(box.x + box.width + margin) - x,
-		Math.ceil(box.y + box.height + margin) - y
+	const [left, top] = [box.x - margin, box.y - margin];
+	const [right, bottom] = [box.x + box.width + margin, box.y + box.height + margin];
+	const around = getBBox(
+		[
+			{ x: left, y: top },
+			{ x: right, y: top },
+			{ x: right, y: bottom },
+			{ x: left, y: bottom }
+		].map((corner) => turnAround(corner, turn))
 	);
-	ctx.translate(-x, -y);
+	const [x, y] = [Math.floor(around.x), Math.floor(around.y)];
+	const ctx = createStrokeCanvas(
+		Math.ceil(around.x + around.width) - x,
+		Math.ceil(around.y + around.height) - y
+	);
+	ctx.translate(turn.x - x, turn.y - y);
+	ctx.rotate(turn.angle);
+	ctx.translate(-turn.x, -turn.y);
 	ctx.font = fontOf(style, fontSize);
 	ctx.fontKerning = KERNING;
 	ctx.letterSpacing = `${style.letterSpacing ?? 0}px`;

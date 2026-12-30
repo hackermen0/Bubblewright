@@ -78,6 +78,8 @@ export interface TypesetStyle {
     autoFit: boolean;
     fontStyle?: 'normal' | 'italic';
     writingMode?: 'horizontal' | 'vertical';
+    /** Degrees the text is turned by, clockwise. Sound effects have their own. */
+    tilt?: number | null;
     outline?: boolean;
     outlineColor?: string;
     outlineWidth?: number;
