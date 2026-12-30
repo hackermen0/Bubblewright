@@ -42,6 +42,7 @@ export const SHORTCUT_GROUPS = [
 		shortcuts: [
 			{ id: 'typesetting.select', name: 'Select bubble', keys: 'A' },
 			{ id: 'typesetting.drag', name: 'Move text', keys: 'V' },
+			{ id: 'typesetting.letters', name: 'Move single letters', keys: 'L' },
 			{ id: 'typesetting.text', name: 'Add text box', keys: 'T' },
 			{ id: 'typesetting.edit', name: 'Edit bubble outline', keys: 'P' },
 			{ id: 'typesetting.delete', name: 'Delete bubble or text box', keys: 'D' },

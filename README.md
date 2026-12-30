@@ -28,7 +28,7 @@ Open a Japanese page, and Bubblewright finds the speech bubbles and sound effect
 </picture>
 
 - **Erases letters, not artwork.** A model trained for this project marks the exact pixels of the lettering. Plain paper is filled with its own colour, and artwork behind the letters is redrawn with LaMa.
-- **Letters sound effects like the original.** The fill, outline, tilt and curve are measured from the page, and a font is chosen to match. Edges can be torn or brushed. Letters can also be see-through, so that the art shows inside them.
+- **Letters sound effects like the original.** The fill, outline, tilt and curve are measured from the page, and a font is chosen to match. Edges can be torn or brushed. Shape the word on the page: drag its handles to turn, stretch, bend or resize it, or move single letters. Letters can also be see-through, so that the art shows inside them.
 - **Fits the text to the bubble.** Lines are shaped to each bubble and sized to fill it. There are 20 free fonts, or add your own, plus vertical text, outlines and dragging to reposition.
 - **Retouches by hand.** The magic eraser takes out lettering that was missed and keeps the art around it. Magic restore brings back art that was erased, without the lettering. There are healing, clone, restore and eraser brushes too, and every stroke can be undone.
 - **Keeps your work.** Running detection again only adds what is missing. Your outlines and texts stay.
@@ -68,7 +68,7 @@ Select **Photoshop files** in Export. Bubblewright remembers your choices for ne
 - **By panel** keeps the editor's folders and individual bubble layers. Hide a bubble group to reveal the original lettering, or hide just its text to leave an empty bubble. Each bubble also has a hidden **Outline** shape.
 - **Fixed lines** lets you shape lines by hand. **Text boxes** lets added words wrap at the edge of the bubble.
 
-Install the fonts listed in the export window before you open an editable file. Vertical dialogue is exported as a picture. The plain copy of a sound effect has the same font, size, colour and tilt, but no bends.
+Install the fonts listed in the export window before you open an editable file. Vertical dialogue is exported as a picture. The plain copy of a sound effect has the same font, size, colour and tilt, but no bends, and no letters that were moved one by one.
 </details>
 
 ### And the rest

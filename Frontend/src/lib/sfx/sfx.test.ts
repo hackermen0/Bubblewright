@@ -30,10 +30,11 @@ const STYLE: SfxStyle = {
 };
 const word = (text: string): Letter[][] =>
 	text.split('\n').map((line) => [...line].map((char) => ({ char, ratio: 0.8 })));
+const lettersOf = (...args: Parameters<typeof layoutSfx>) => layoutSfx(...args)!.letters;
 
 describe('layoutSfx', () => {
 	it.each(['stacked', 'rotated'] as const)('keeps %s letters in the original area, in order', (arrange) => {
-		const placed = layoutSfx(word('GULP'), { ...STYLE, arrange }, 1);
+		const placed = lettersOf(word('GULP'), { ...STYLE, arrange }, 1);
 		expect(placed.map((p) => p.char).join('')).toBe('GULP');
 		for (const [i, p] of placed.entries()) {
 			const [across, down] = arrange === 'stacked' ? [p.width, p.height] : [p.height, p.width];
@@ -50,13 +51,13 @@ describe('layoutSfx', () => {
 			{ x: 0, y: 0, size: 60 },
 			{ x: 80, y: 200, size: 20 }
 		];
-		const placed = layoutSfx(word('GULP'), { ...STYLE, spine, arrange: 'stacked' }, 1);
+		const placed = lettersOf(word('GULP'), { ...STYLE, spine, arrange: 'stacked' }, 1);
 		expect(placed[0].height).toBeGreaterThan(1.5 * placed[3].height);
 		expect(placed[3].x).toBeGreaterThan(placed[0].x + 40);
 	});
 
 	it('leaves short words upright and turns long ones in a narrow space', () => {
-		const turned = (text: string) => Math.abs(layoutSfx(word(text), STYLE, 1)[0].angle) > 1;
+		const turned = (text: string) => Math.abs(lettersOf(word(text), STYLE, 1)[0].angle) > 1;
 		expect(turned('GULP')).toBe(false);
 		expect(turned('KERRRRPLUNKKK')).toBe(true);
 	});
@@ -68,7 +69,7 @@ describe('layoutSfx', () => {
 			{ x: 200, y: 20, size: 40 }
 		];
 		const place = (arrange: SfxStyle['arrange']) => {
-			const placed = layoutSfx(word('GULP'), { ...STYLE, vertical: false, spine, arrange }, 1);
+			const placed = lettersOf(word('GULP'), { ...STYLE, vertical: false, spine, arrange }, 1);
 			const [first, last] = [placed[0], placed[3]];
 			const [x, y] = [last.x - first.x, last.y - first.y].map(Math.round);
 			return { x, y, turned: Math.abs(first.angle) > 1, size: placed[1].height };
@@ -84,16 +85,16 @@ describe('layoutSfx', () => {
 	});
 
 	it('is the same every time for one sound effect, and scales on request', () => {
-		expect(layoutSfx(word('GULP'), STYLE, 7)).toEqual(layoutSfx(word('GULP'), STYLE, 7));
-		const height = (scale: number) => layoutSfx(word('GULP'), { ...STYLE, scale }, 7)[0].height;
+		expect(lettersOf(word('GULP'), STYLE, 7)).toEqual(lettersOf(word('GULP'), STYLE, 7));
+		const height = (scale: number) => lettersOf(word('GULP'), { ...STYLE, scale }, 7)[0].height;
 		expect(height(1.5)).toBeCloseTo(1.5 * height(1));
 	});
 });
 
 describe('letter spacing', () => {
 	it.each(['stacked', 'across', 'rotated'] as const)('spreads %s letters, all the same size', (arrange) => {
-		const plain = layoutSfx(word('PHEW'), { ...STYLE, arrange }, 1);
-		const wide = layoutSfx(word('PHEW'), { ...STYLE, arrange, spacing: 0.5 }, 1);
+		const plain = lettersOf(word('PHEW'), { ...STYLE, arrange }, 1);
+		const wide = lettersOf(word('PHEW'), { ...STYLE, arrange, spacing: 0.5 }, 1);
 		const step = (l: typeof plain) => Math.hypot(l[1].x - l[0].x, l[1].y - l[0].y);
 		const tallest = Math.max(...plain.map((p) => p.height));
 		expect(step(wide) - step(plain)).toBeGreaterThan(0.45 * tallest);
@@ -107,7 +108,7 @@ describe('line breaks', () => {
 	const mean = (l: { x: number; y: number }[], k: 'x' | 'y') =>
 		l.reduce((sum, p) => sum + p[k], 0) / l.length;
 	const split = (arrange: SfxStyle['arrange'], extra: Partial<SfxStyle> = {}) => {
-		const placed = layoutSfx(word('GLANCE\nAWAY'), { ...STYLE, arrange, ...extra }, 1);
+		const placed = lettersOf(word('GLANCE\nAWAY'), { ...STYLE, arrange, ...extra }, 1);
 		expect(placed.map((p) => p.char).join('')).toBe('GLANCEAWAY');
 		return [placed.slice(0, 6), placed.slice(6)];
 	};
@@ -121,7 +122,7 @@ describe('line breaks', () => {
 	});
 
 	it('makes the letters larger than on one line', () => {
-		const one = layoutSfx(word('GLANCE AWAY'), { ...STYLE, arrange: 'across' }, 1);
+		const one = lettersOf(word('GLANCE AWAY'), { ...STYLE, arrange: 'across' }, 1);
 		expect(split('across')[0][0].width).toBeGreaterThan(1.5 * one[0].width);
 	});
 
@@ -141,7 +142,7 @@ describe('line breaks', () => {
 	});
 
 	it('ignores empty lines', () => {
-		expect(layoutSfx(word('GULP\n'), STYLE, 1)).toEqual(layoutSfx(word('GULP'), STYLE, 1));
+		expect(lettersOf(word('GULP\n'), STYLE, 1)).toEqual(lettersOf(word('GULP'), STYLE, 1));
 	});
 });
 
@@ -152,8 +153,8 @@ describe('tilt and curve', () => {
 
 	it('turns every arrangement around its middle', () => {
 		for (const arrange of ['stacked', 'across', 'rotated'] as const) {
-			const plain = layoutSfx(word('GULP'), { ...STYLE, arrange }, 1);
-			const turned = layoutSfx(word('GULP'), { ...STYLE, arrange, turn: 30 }, 1);
+			const plain = lettersOf(word('GULP'), { ...STYLE, arrange }, 1);
+			const turned = lettersOf(word('GULP'), { ...STYLE, arrange, turn: 30 }, 1);
 			expect(turned[0].angle - plain[0].angle).toBeCloseTo(Math.PI / 6);
 			expect(middle(turned)[0]).toBeCloseTo(middle(plain)[0]);
 			expect(middle(turned)[1]).toBeCloseTo(middle(plain)[1]);
@@ -161,10 +162,10 @@ describe('tilt and curve', () => {
 	});
 
 	it('turns a word upside down, the same in both directions', () => {
-		const plain = layoutSfx(word('GULP'), level, 1);
+		const plain = lettersOf(word('GULP'), level, 1);
 		const [x, y] = middle(plain);
 		for (const turn of [180, -180]) {
-			layoutSfx(word('GULP'), { ...level, turn }, 1).forEach((p, i) => {
+			lettersOf(word('GULP'), { ...level, turn }, 1).forEach((p, i) => {
 				expect(p.x).toBeCloseTo(2 * x - plain[i].x);
 				expect(p.y).toBeCloseTo(2 * y - plain[i].y);
 				expect(Math.cos(p.angle - plain[i].angle)).toBeCloseTo(-1);
@@ -173,15 +174,15 @@ describe('tilt and curve', () => {
 	});
 
 	it('bows a level word into an arch, and back the other way', () => {
-		const arch = layoutSfx(word('CRASH'), { ...level, curve: 0.5 }, 1);
+		const arch = lettersOf(word('CRASH'), { ...level, curve: 0.5 }, 1);
 		expect(arch[0].y).toBeGreaterThan(arch[2].y);
 		expect(arch[0].angle).toBeLessThan(arch[4].angle);
-		const bowl = layoutSfx(word('CRASH'), { ...level, curve: -0.5 }, 1);
+		const bowl = lettersOf(word('CRASH'), { ...level, curve: -0.5 }, 1);
 		expect(bowl[0].y).toBeLessThan(bowl[2].y);
 	});
 
 	it('leaves a single letter where it is', () => {
-		expect(layoutSfx(word('A'), { ...level, curve: 1 }, 1)).toEqual(layoutSfx(word('A'), level, 1));
+		expect(lettersOf(word('A'), { ...level, curve: 1 }, 1)).toEqual(lettersOf(word('A'), level, 1));
 	});
 });
 

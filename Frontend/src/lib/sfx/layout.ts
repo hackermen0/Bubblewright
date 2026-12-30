@@ -1,5 +1,6 @@
 /** Places the letters of an English sound effect where the Japanese ones stood. */
-import type { SfxSpinePoint, SfxStyle } from '$lib/stores/EditorTypes';
+import type { Point, SfxSpinePoint, SfxStyle } from '$lib/stores/EditorTypes';
+import { changesFor, withChanges } from './letters';
 
 /** A letter's advance width, as a share of the font's capital height. */
 export interface Letter {
@@ -16,6 +17,21 @@ export interface PlacedLetter extends Letter {
 	height: number;
 	/** Radians, clockwise. */
 	angle: number;
+}
+
+/** A sound effect with its letters in place, and the points that handles hold on to. */
+export interface SfxShape {
+	letters: PlacedLetter[];
+	/** Where the word starts and ends, and the middle between, all halfway up the letters. */
+	start: Point;
+	middle: Point;
+	end: Point;
+	/** Above `end`, or to the right of it in a stack, as far out as the letters go there. */
+	tip: Point;
+	/** Radians, clockwise, by which a level frame has to be turned to fit the word. */
+	angle: number;
+	/** The letters are below each other. */
+	isStacked: boolean;
 }
 
 const MOST_STRETCH = 1.6; // lettering is often drawn taller or wider, up to a point
@@ -210,9 +226,9 @@ function legibleSize(placed: PlacedLetter[]): number {
 }
 
 /** Places the letters of every line, in reading order. */
-export function layoutSfx(lines: Letter[][], style: SfxStyle, seed: number): PlacedLetter[] {
+export function layoutSfx(lines: Letter[][], style: SfxStyle, seed: number): SfxShape | null {
 	lines = lines.filter((line) => line.length > 0);
-	if (lines.length === 0 || style.spine.length < 2) return [];
+	if (lines.length === 0 || style.spine.length < 2) return null;
 	const spine = scaledSpine(style.spine, style.scale ?? 1);
 	const tilt = (style.tilt * Math.PI) / 180;
 
@@ -248,17 +264,45 @@ export function layoutSfx(lines: Letter[][], style: SfxStyle, seed: number): Pla
 		upright = best === options[0];
 	}
 
-	const bow = bent(placed, style.curve ?? 0, upright);
-	const word = turned(bow, ((style.turn ?? 0) * Math.PI) / 180);
+	const axis = axisOf(placed, upright);
+	const sized = sizedAlong(placed, axis, style.stretch ?? 1, style.grow ?? 0, upright);
+	const bend = bending(placed, axis, style.stretch ?? 1, style.curve ?? 0);
+	const bow = sized.lines.flat().map((p) => {
+		const { x, y, angle } = bend(p);
+		return { ...p, x, y, angle: p.angle + (upright ? 0 : angle) };
+	});
+	const changes = changesFor(
+		style,
+		bow.map((p) => p.char)
+	);
+	const angle = ((style.turn ?? 0) * Math.PI) / 180;
+	const turn = turning(middleOf(bow), angle);
+	const word = withChanges(bow, changes, style.scale ?? 1).map((p) => ({
+		...p,
+		...turn(p),
+		angle: p.angle + angle
+	}));
 
 	// A little unevenness, as in anything lettered by hand.
 	const random = seeded(seed);
 	const loose = 0.35 + 0.65 * style.roughness;
-	return word.map((p) => ({
+	const letters = word.map((p) => ({
 		...p,
 		angle: p.angle + (random() - 0.5) * 0.14 * loose,
 		height: p.height * (1 - random() * 0.1 * loose)
 	}));
+
+	const { half } = axis;
+	const guide = (along: number, across: number) => turn(bend(sized.at(along, across)));
+	return {
+		letters,
+		start: guide(-half, 0),
+		middle: guide(0, axis.acrossMiddle),
+		end: guide(half, 0),
+		tip: guide(half, -axis.reach),
+		angle: angle + (upright ? tilt : Math.atan2(axis.uy, axis.ux)),
+		isStacked: upright
+	};
 }
 
 function middleOf(points: { x: number; y: number }[]) {
@@ -268,41 +312,121 @@ function middleOf(points: { x: number; y: number }[]) {
 	};
 }
 
-/** Bows the word into an arc around its middle. */
-function bent(lines: PlacedLetter[][], curve: number, upright: boolean): PlacedLetter[] {
-	const placed = lines.flat();
-	const ends = lines.map((line) => ({ first: line[0], last: line[line.length - 1] }));
+/** The straight line from where a word starts to where it ends, through its middle. */
+interface Axis extends Point {
+	/** Which way it runs. */
+	ux: number;
+	uy: number;
+	/** Half its length. */
+	half: number;
+	/** How far the letters go to its sides. */
+	reach: number;
+	/** How far beside it the middle of the word is, if the original was curved. */
+	acrossMiddle: number;
+}
+
+function longestOf(lines: PlacedLetter[][]) {
+	const ends = lines.map((line) => ({ line, first: line[0], last: line[line.length - 1] }));
 	const lengthOf = ({ first, last }: (typeof ends)[number]) =>
 		Math.hypot(last.x - first.x, last.y - first.y);
 	const longest = ends.reduce((a, b) => (lengthOf(b) > lengthOf(a) ? b : a));
-	const { first, last } = longest;
-	const length = lengthOf(longest);
-	if (!curve || length === 0) return placed;
-	const [ux, uy] = [(last.x - first.x) / length, (last.y - first.y) / length];
-	const middle = middleOf(placed);
-	return placed.map((p) => {
-		const t = (2 * ((p.x - middle.x) * ux + (p.y - middle.y) * uy)) / length;
-		const shift = curve * 0.25 * length * (t * t - 1 / 3);
-		return {
-			...p,
-			x: p.x - shift * uy,
-			y: p.y + shift * ux,
-			angle: p.angle + (upright ? 0 : Math.atan(curve * t))
-		};
-	});
+	return { ...longest, length: lengthOf(longest) };
 }
 
-/** Turns the whole word around its middle. */
-function turned(placed: PlacedLetter[], angle: number): PlacedLetter[] {
-	if (!angle) return placed;
-	const middle = middleOf(placed);
+function axisOf(lines: PlacedLetter[][], upright: boolean): Axis {
+	const { line, first, last } = longestOf(lines);
+	/** The outer side of the first or last letter. */
+	const side = (p: PlacedLetter, way: number) => {
+		const angle = p.angle + (upright ? Math.PI / 2 : 0);
+		const reach = (way * (upright ? p.height : p.width)) / 2;
+		return { x: p.x + reach * Math.cos(angle), y: p.y + reach * Math.sin(angle) };
+	};
+	const [start, end] = [side(first, -1), side(last, 1)];
+	const length = Math.hypot(end.x - start.x, end.y - start.y) || 1;
+	const [ux, uy] = [(end.x - start.x) / length, (end.y - start.y) / length];
+
+	// Several lines are as good as one, halfway between them.
+	const all = lines.flat();
+	const [here, middle] = [middleOf(line), middleOf(all)];
+	const [x, y] = [
+		(start.x + end.x) / 2 + middle.x - here.x,
+		(start.y + end.y) / 2 + middle.y - here.y
+	];
+	const across = (p: Point) => (p.y - y) * ux - (p.x - x) * uy;
+	const reach = Math.max(
+		...all.map((p) => Math.abs(across(p)) + (upright ? p.width : p.height) / 2)
+	);
+	const inner = line[Math.floor((line.length - 1) / 2)];
+	const other = line[Math.ceil((line.length - 1) / 2)];
+	const acrossMiddle = (across(inner) + across(other)) / 2 - across(here) + across(middle);
+	return { x, y, ux, uy, half: length / 2, reach, acrossMiddle };
+}
+
+/** Makes the word longer along its axis, and its letters larger towards the end. */
+function sizedAlong(
+	lines: PlacedLetter[][],
+	{ x, y, ux, uy, half }: Axis,
+	stretch: number,
+	grow: number,
+	upright: boolean
+) {
+	const at = (along: number, across: number): Point => {
+		const t = along / half;
+		const a = stretch * (along + (grow * half * (t * t - 1)) / 2);
+		const c = across * (1 + grow * t);
+		return { x: x + a * ux - c * uy, y: y + a * uy + c * ux };
+	};
+	if (stretch === 1 && !grow) return { lines, at };
+	const place = (p: PlacedLetter): PlacedLetter => {
+		const along = (p.x - x) * ux + (p.y - y) * uy;
+		const across = (p.y - y) * ux - (p.x - x) * uy;
+		const size = Math.max(1 + (grow * along) / half, 0.1);
+		return {
+			...p,
+			...at(along, across),
+			width: p.width * size * (upright ? 1 : stretch),
+			height: p.height * size * (upright ? stretch : 1),
+			// Lines above and below the middle fan out as the word grows.
+			angle: p.angle + (upright ? 0 : Math.atan2((grow * across) / half, stretch * size))
+		};
+	};
+	return { lines: lines.map((line) => line.map(place)), at };
+}
+
+/**
+ * Bows the word into an arc around its middle. The angle is that of the arc at each place.
+ * `lines` are the letters before they are sized, so that a growing word keeps its arc.
+ */
+function bending(
+	lines: PlacedLetter[][],
+	axis: Axis,
+	stretch: number,
+	curve: number
+): (p: Point) => Point & { angle: number } {
+	const longest = longestOf(lines);
+	const { first, last } = longest;
+	if (!curve || longest.length === 0) return ({ x, y }) => ({ x, y, angle: 0 });
+	const [ux, uy] = [(last.x - first.x) / longest.length, (last.y - first.y) / longest.length];
+	const middle = middleOf(lines.flat());
+	const length = longest.length * stretch;
+	const further = (stretch - 1) * ((middle.x - axis.x) * axis.ux + (middle.y - axis.y) * axis.uy);
+	middle.x += further * axis.ux;
+	middle.y += further * axis.uy;
+	return ({ x, y }) => {
+		const t = (2 * ((x - middle.x) * ux + (y - middle.y) * uy)) / length;
+		const shift = curve * 0.25 * length * (t * t - 1 / 3);
+		return { x: x - shift * uy, y: y + shift * ux, angle: Math.atan(curve * t) };
+	};
+}
+
+/** Turns points around this one. */
+function turning(middle: Point, angle: number): (p: Point) => Point {
+	if (!angle) return ({ x, y }) => ({ x, y });
 	const [cos, sin] = [Math.cos(angle), Math.sin(angle)];
-	return placed.map((p) => ({
-		...p,
-		x: middle.x + (p.x - middle.x) * cos - (p.y - middle.y) * sin,
-		y: middle.y + (p.x - middle.x) * sin + (p.y - middle.y) * cos,
-		angle: p.angle + angle
-	}));
+	return ({ x, y }) => ({
+		x: middle.x + (x - middle.x) * cos - (y - middle.y) * sin,
+		y: middle.y + (x - middle.x) * sin + (y - middle.y) * cos
+	});
 }
 
 function scaledSpine(spine: SfxSpinePoint[], scale: number): SfxSpinePoint[] {

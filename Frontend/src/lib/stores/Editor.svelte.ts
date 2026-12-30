@@ -9,6 +9,7 @@ import {
     type MagicTool,
     type RedrawingStroke,
     type RedrawingTool,
+    type TypesettingTool,
     type MangaPage
 } from './EditorTypes';
 import {
@@ -68,7 +69,9 @@ class EditorState {
     healBrushHardness = $state(0.75);
     healSourceMode = $state<'auto' | 'manual'>('auto');
     healSourceAnchor = $state<{ x: number; y: number } | null>(null);
-    activeTypesettingTool = $state<'select' | 'drag' | 'text' | 'edit' | 'delete'>('select');
+    activeTypesettingTool = $state<TypesettingTool>('select');
+    /** The letter of a sound effect that is being changed on its own. */
+    activeLetter = $state<{ bubbleId: number; at: number } | null>(null);
     brushSize = $state(20);
     brushColor = $state('#ffffff');
 
@@ -119,8 +122,9 @@ class EditorState {
         }
     }
 
-    setTypesettingTool(tool: 'select' | 'drag' | 'text' | 'edit' | 'delete') {
+    setTypesettingTool(tool: TypesettingTool) {
         this.activeTypesettingTool = tool;
+        this.activeLetter = null;
     }
 
     setBrushSize(size: number) {

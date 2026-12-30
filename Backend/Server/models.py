@@ -17,6 +17,17 @@ class SfxSpinePointModel(PointModel):
     size: float
 
 
+class SfxLetterChangeModel(PointModel):
+    at: int
+    turn: float = 0
+    scale: float = 1
+
+
+class SfxLettersModel(BaseModel):
+    word: List[str]
+    changes: List[SfxLetterChangeModel]
+
+
 class SfxStyleModel(BaseModel):
     """How a sound effect is drawn; see SfxStyle in the editor's EditorTypes.ts."""
 
@@ -37,6 +48,9 @@ class SfxStyleModel(BaseModel):
     spacing: float | None = 0
     turn: float | None = 0
     curve: float | None = 0
+    stretch: float | None = None
+    grow: float | None = None
+    letters: SfxLettersModel | None = None
     capitals: str | None = "all"
 
 

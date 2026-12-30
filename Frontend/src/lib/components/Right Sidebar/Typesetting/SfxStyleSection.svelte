@@ -1,5 +1,7 @@
 <script lang="ts">
 	import Loader from '$lib/components/ui/Loader.svelte';
+	import MoveLetter from '@lucide/svelte/icons/a-large-small';
+	import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
 	import Sparkles from '@lucide/svelte/icons/sparkles';
 	import { Button, editorState, historyManager } from '$lib';
 	import { FOR_SFX } from '$lib/fonts/catalogue';
@@ -11,6 +13,9 @@
 		type SfxEdges,
 		type SfxFill
 	} from '$lib/sfx/style';
+	import { CURVES, GROWTHS, LETTER_SCALES, SCALES, STRETCHES } from '$lib/sfx/handles';
+	import { changeOf, changesFor, withLetter } from '$lib/sfx/letters';
+	import { placeSfx } from '$lib/sfx/renderSfx';
 	import { fonts } from '$lib/stores/Fonts.svelte';
 	import SfxSwitch from '../SfxSwitch.svelte';
 	import type { SfxStyle } from '$lib/stores/EditorTypes';
@@ -47,6 +52,26 @@
 	);
 	let marked = $derived(page?.bubbles.filter((b) => b.is_sfx) ?? []);
 
+	let word = $derived((bubble && placeSfx(bubble)?.word) ?? []);
+	let changedLetters = $derived(sfx ? changesFor(sfx, word).length : 0);
+	/** The letter that was clicked on the page. */
+	let letter = $derived.by(() => {
+		const active = editorState.activeLetter;
+		if (!sfx || !bubble || active?.bubbleId !== bubble.id || !word[active.at]) return null;
+		const { at } = active;
+		const isChanged = changesFor(sfx, word).some((c) => c.at === at);
+		return { at, char: word[at], isChanged, ...changeOf(sfx, word, at) };
+	});
+	/** What the handles and sliders change about the whole word. */
+	const FIRST_SHAPE = { scale: 1, spacing: 0, turn: 0, curve: 0, stretch: 1, grow: 0 };
+	let isShaped = $derived.by(() => {
+		if (!sfx || !bubble?.typeset) return false;
+		const { offsetX, offsetY } = bubble.typeset;
+		const keys = Object.keys(FIRST_SHAPE) as (keyof typeof FIRST_SHAPE)[];
+		const isChanged = keys.some((key) => (sfx[key] ?? FIRST_SHAPE[key]) !== FIRST_SHAPE[key]);
+		return isChanged || !!offsetX || !!offsetY;
+	});
+
 	// Taken at the first movement of a slider, so that a whole drag is one undo step.
 	let before: PageSnapshot | null = null;
 
@@ -67,11 +92,22 @@
 		finish();
 	}
 
+	function resetShape() {
+		change(FIRST_SHAPE);
+		Object.assign(bubble!.typeset!, { offsetX: 0, offsetY: 0 });
+		finish();
+	}
+
 	function useFont(family: string) {
 		if (!page || !bubble?.typeset) return;
 		historyManager.recordState(page.pageId);
 		bubble.typeset.fontFamily = family;
 		editorState.saveTypesetting();
+	}
+
+	function growthName(grow: number): string {
+		const percent = Math.round(100 * Math.abs(grow));
+		return percent ? `${percent}% to the ${grow > 0 ? 'end' : 'start'}` : 'Even';
 	}
 
 	function tintName(tint: number): string {
@@ -174,7 +210,10 @@
 			{#if !bubble.en_text?.trim()}
 				<p class="text-warn text-xs">Type the English sound above to see it on the page.</p>
 			{:else}
-				<p class="text-muted text-xs">Press Enter in the text above to start a new line.</p>
+				<p class="text-muted text-xs">
+					Press Enter in the text above to start a new line. Drag the handles on the page to shape
+					the word.
+				</p>
 			{/if}
 			{@render choices('Fill', FILLS, currentFill(sfx), (fill) => choose(withFill(sfx, fill)))}
 			{#if sfx.fill === 'tone'}
@@ -246,7 +285,7 @@
 			{@render slider(
 				'Size',
 				sfx.scale ?? 1,
-				[0.4, 2.5, 0.05],
+				[...SCALES, 0.05],
 				`${Math.round(100 * (sfx.scale ?? 1))}%`,
 				(v) => ({ scale: v })
 			)}
@@ -257,16 +296,86 @@
 				`${Math.round(100 * (sfx.spacing ?? 0))}%`,
 				(v) => ({ spacing: v })
 			)}
-			{@render slider('Tilt', sfx.turn ?? 0, [-180, 180, 1], `${sfx.turn ?? 0}°`, (v) => ({
+			{@render slider(
+				'Length',
+				sfx.stretch ?? 1,
+				[...STRETCHES, 0.05],
+				`${Math.round(100 * (sfx.stretch ?? 1))}%`,
+				(v) => ({ stretch: v })
+			)}
+			{@render slider('Growing', sfx.grow ?? 0, [...GROWTHS, 0.05], growthName(sfx.grow ?? 0), (v) => ({
+				grow: v
+			}))}
+			{@render slider('Tilt', sfx.turn ?? 0, [-180, 180, 1], `${Math.round(sfx.turn ?? 0)}°`, (v) => ({
 				turn: v
 			}))}
 			{@render slider(
 				'Curve',
 				sfx.curve ?? 0,
-				[-1, 1, 0.05],
+				[...CURVES, 0.05],
 				`${Math.round(100 * (sfx.curve ?? 0))}%`,
 				(v) => ({ curve: v })
 			)}
+			{#if isShaped}
+				<Button variant="outline" class="border-primary-border w-full border-2" onclick={resetShape}>
+					<RotateCcw />
+					Reset size, shape and place
+				</Button>
+			{/if}
+			<div class="border-line-soft flex flex-col gap-3 border-t pt-3" role="group" aria-label="Single letters">
+				<p class="text-ink text-sm font-semibold">
+					{letter ? `Letter ${letter.char}` : 'Single letters'}
+				</p>
+				{#if letter}
+					{@const { at } = letter}
+					{@render slider(
+						'Letter size',
+						letter.scale,
+						[...LETTER_SCALES, 0.05],
+						`${Math.round(100 * letter.scale)}%`,
+						(v) => withLetter(sfx, word, at, { scale: v })
+					)}
+					{@render slider(
+						'Letter tilt',
+						letter.turn,
+						[-180, 180, 1],
+						`${Math.round(letter.turn)}°`,
+						(v) => withLetter(sfx, word, at, { turn: v })
+					)}
+					<Button
+						variant="outline"
+						class="border-primary-border w-full border-2"
+						onclick={() => choose(withLetter(sfx, word, at, null))}
+						disabled={!letter.isChanged}
+					>
+						<RotateCcw />
+						Reset this letter
+					</Button>
+				{:else if editorState.activeTypesettingTool === 'letters'}
+					<p class="text-muted text-xs">
+						Drag a letter on the page to move it. Click it to turn or resize it.
+					</p>
+				{:else}
+					<Button
+						variant="outline"
+						class="border-primary-border w-full border-2"
+						onclick={() => editorState.setTypesettingTool('letters')}
+					>
+						<MoveLetter />
+						Move single letters
+					</Button>
+				{/if}
+				{#if changedLetters > 0}
+					<Button
+						variant="outline"
+						class="border-primary-border w-full border-2"
+						onclick={() => choose({ letters: null })}
+					>
+						<RotateCcw />
+						Reset all letters ({changedLetters})
+					</Button>
+				{/if}
+			</div>
 			<Button
 				variant="outline"
 				class="border-primary-border w-full border-2"

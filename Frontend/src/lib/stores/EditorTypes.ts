@@ -13,6 +13,18 @@ export interface SfxSpinePoint {
     size: number;
 }
 
+/** One letter of a sound effect that the user moved, turned or resized. */
+export interface SfxLetterChange {
+    /** Which letter of the word it is, counted from 0. */
+    at: number;
+    /** How far it was moved, in page pixels while the word has its first size and is not turned. */
+    x: number;
+    y: number;
+    /** Degrees, clockwise. */
+    turn: number;
+    scale: number;
+}
+
 /** How a sound effect is drawn, as measured from the Japanese one. Lengths in page pixels. */
 export interface SfxStyle {
     fill: 'solid' | 'tone' | 'hollow' | 'clear';
@@ -43,6 +55,12 @@ export interface SfxStyle {
     turn?: number;
     /** Bend of the word, from -1 to 1; above 0 the ends of a level word drop. */
     curve?: number;
+    /** Length of the word compared to its usual one. */
+    stretch?: number | null;
+    /** How much larger the last letter is than the middle of the word: 0.5 is half as large again, below 0 it is smaller. */
+    grow?: number | null;
+    /** Letters changed by hand, and the word they were in, to find them again after it was edited. */
+    letters?: { word: string[]; changes: SfxLetterChange[] } | null;
     /** Whether all letters are capitals, or only the first of each word. */
     capitals?: 'all' | 'first';
 }
@@ -101,6 +119,7 @@ export interface MangaBubble {
     speaker?: string | null;
 }
 
+export type TypesettingTool = 'select' | 'drag' | 'letters' | 'text' | 'edit' | 'delete';
 export type MagicTool = 'magic-eraser' | 'magic-restore';
 export type RedrawingTool = 'pan' | 'eraser' | 'restore' | 'heal' | 'clone' | MagicTool;
 

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import Scissors from '@lucide/svelte/icons/scissors';
+	import MoveLetter from '@lucide/svelte/icons/a-large-small';
 	import MousePointer2 from '@lucide/svelte/icons/mouse-pointer-2';
 	import Move from '@lucide/svelte/icons/move';
 	import Type from '@lucide/svelte/icons/type';
@@ -24,6 +25,10 @@
 		editorState.activePage?.bubbles.find((b) => b.id === editorState.activeBubbleId)
 	);
 
+	let hasSfx = $derived(
+		editorState.activePage?.bubbles.some((b) => b.typeset?.sfx && b.en_text?.trim()) ?? false
+	);
+
 	function handleStartSplit() {
 		if (!activeBubble) return;
 		if (isSplitting) {
@@ -42,6 +47,8 @@
 		historyManager.recordState(page.pageId);
 		const [points1, points2] = splitShape(activeBubble.points, splitDirection);
 
+		// A copy for each half, so that changing one leaves the other alone.
+		const style = () => $state.snapshot(activeBubble.typeset) ?? { ...DEFAULT_TYPESET_STYLE };
 		const originalId = activeBubble.id;
 		const newId = Math.max(...page.bubbles.map((b) => b.id), 0) + 1;
 
@@ -51,7 +58,7 @@
 			ja_text: activeBubble.ja_text,
 			en_text: splitText1,
 			is_sfx: activeBubble.is_sfx,
-			typeset: activeBubble.typeset ? { ...activeBubble.typeset } : { ...DEFAULT_TYPESET_STYLE }
+			typeset: style()
 		};
 
 		const bubble2: MangaBubble = {
@@ -60,7 +67,7 @@
 			ja_text: '',
 			en_text: splitText2,
 			is_sfx: activeBubble.is_sfx,
-			typeset: activeBubble.typeset ? { ...activeBubble.typeset } : { ...DEFAULT_TYPESET_STYLE }
+			typeset: style()
 		};
 
 		const index = page.bubbles.findIndex((b) => b.id === originalId);
@@ -182,6 +189,14 @@
 	icon={Move}
 	isActive={tool === 'drag'}
 	onclick={() => editorState.setTypesettingTool('drag')}
+/>
+<ToolButton
+	id="typesetting.letters"
+	icon={MoveLetter}
+	hint={hasSfx ? 'also turn or resize them' : 'style a sound effect on this page first'}
+	isActive={tool === 'letters'}
+	disabled={!hasSfx && tool !== 'letters'}
+	onclick={() => editorState.setTypesettingTool('letters')}
 />
 <ToolButton
 	id="typesetting.text"

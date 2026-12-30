@@ -6,9 +6,11 @@
 	import { fontOf, KERNING } from '$lib/export/textLayout';
 	import { fontsOf } from '$lib/export/pageFonts';
 	import { fonts } from '$lib/stores/Fonts.svelte';
-	import { renderSfx } from '$lib/sfx/renderSfx';
+	import { placeSfx, renderSfx } from '$lib/sfx/renderSfx';
 	import { textKey } from '$lib/layers/tree';
 	import type { MangaBubble } from '$lib/stores/Editor.svelte';
+	import SfxHandles from './SfxHandles.svelte';
+	import SfxLetters from './SfxLetters.svelte';
 	let { intrinsicWidth, intrinsicHeight, interactive = true } = $props<{
 		intrinsicWidth: number;
 		intrinsicHeight: number;
@@ -39,14 +41,40 @@
 		return layoutBubble(bubble, editorState.activePage!.bubbles, page, letteringSize.scale);
 	}
 
+	/** The sound effect that is being shaped, which is drawn less finely to keep up. */
+	let shapingId = $state<number | null>(null);
+
 	function drawSfx(bubble: MangaBubble) {
 		fontsVersion;
-		const sfx = renderSfx(bubble);
+		const sfx = shapingId === bubble.id ? renderSfx(bubble, 1) : renderSfx(bubble);
 		return sfx && { ...sfx, url: sfx.canvas.toDataURL() };
 	}
 
+	let shownWidth = $state(0);
+	/** Page pixels in one pixel of the screen, so that handles stay as large at every zoom. */
+	let pixel = $derived(intrinsicWidth / (shownWidth || intrinsicWidth));
+
+	/** The sound effects that have handles now: the selected one, or the letters of all. */
+	let shapeable = $derived.by(() => {
+		fontsVersion;
+		const tool = editorState.activeTypesettingTool;
+		if (!interactive || !['select', 'drag', 'letters'].includes(tool)) return [];
+		return bubbles.flatMap((bubble) => {
+			if (tool !== 'letters' && bubble.id !== editorState.activeBubbleId) return [];
+			if (layers.isHidden(textKey(bubble)) || layers.isTextLocked(bubble)) return [];
+			const sfx = placeSfx(bubble);
+			return sfx ? [{ bubble, sfx }] : [];
+		});
+	});
+
+	const placeOf = (e: PointerEvent) => getIntrinsicCoordinates(e.clientX, e.clientY);
+
 	// Dragging state
 	let dragBubbleId: number | null = $state(null);
+	/** A click moves nothing; screen pixels. */
+	const DRAG_STARTS_AT = 3;
+	let pressedAt = { x: 0, y: 0 };
+	let hasMoved = false;
 	let dragStartX = 0;
 	let dragStartY = 0;
 	let dragStartOffsetX = 0;
@@ -66,10 +94,14 @@
 		const svgPt = pt.matrixTransform(inverseCTM);
 		return { x: svgPt.x, y: svgPt.y };
 	}
-	function handleTextPointerDown(e: PointerEvent, bubbleId: number) {
-		if (handleBubbleAction(e, bubbleId)) return;
+	const hasHandles = (id: number) => shapeable.some(({ bubble }) => bubble.id === id);
 
-		if (editorState.activeTypesettingTool !== 'drag') return;
+	function handleTextPointerDown(e: PointerEvent, bubbleId: number) {
+		const wasSelected = editorState.activeBubbleId === bubbleId;
+		if (handleBubbleAction(e, bubbleId) || e.button !== 0) return;
+
+		const tool = editorState.activeTypesettingTool;
+		if (tool !== 'drag' && !(tool === 'select' && wasSelected && hasHandles(bubbleId))) return;
 
 		const bubble = editorState.activePage?.bubbles.find((b) => b.id === bubbleId);
 		if (!bubble || layers.isTextLocked(bubble)) return;
@@ -81,6 +113,8 @@
 		}
 
 		dragBubbleId = bubbleId;
+		pressedAt = { x: e.clientX, y: e.clientY };
+		hasMoved = false;
 		const coords = getIntrinsicCoordinates(e.clientX, e.clientY);
 		dragStartX = coords.x;
 		dragStartY = coords.y;
@@ -92,6 +126,8 @@
 	function handleDragMove(e: PointerEvent) {
 		if (dragBubbleId === null || !editorState.activePage) return;
 		e.preventDefault();
+		hasMoved ||= Math.hypot(e.clientX - pressedAt.x, e.clientY - pressedAt.y) >= DRAG_STARTS_AT;
+		if (!hasMoved) return;
 		const bubble = editorState.activePage.bubbles.find((b) => b.id === dragBubbleId);
 		if (!bubble || !bubble.typeset) return;
 		const coords = getIntrinsicCoordinates(e.clientX, e.clientY);
@@ -118,6 +154,7 @@
 		e.stopPropagation();
 		e.preventDefault();
 		editorState.activeBubbleId = bubbleId;
+		editorState.activeLetter = null;
 
 		if (editorState.activeTypesettingTool === 'delete') {
 			editorState.deleteBubble(bubbleId);
@@ -277,9 +314,12 @@
 	}
 </script>
 
+<svelte:window onkeydown={(e) => e.key === 'Escape' && (editorState.activeLetter = null)} />
+
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <svg
 	bind:this={svgElement}
+	bind:clientWidth={shownWidth}
 	data-typesetting-overlay-interactive={interactive}
 	viewBox="0 0 {intrinsicWidth} {intrinsicHeight}"
 	class="typesetting-overlay-svg {interactive ? 'pointer-events-auto' : 'pointer-events-none'} absolute top-0 left-0 z-50 h-full w-full"
@@ -311,6 +351,8 @@
 		{#each bubbles as bubble (bubble.id)}
 			{@const style = bubble.typeset ?? DEFAULT_TYPESET_STYLE}
 			{@const isSelected = editorState.activeBubbleId === bubble.id}
+			<!-- One with handles has a frame of its own. -->
+			{@const isMarked = isSelected && interactive && !hasHandles(bubble.id)}
 			{@const pointsString = bubble.points.map((p) => `${p.x},${p.y}`).join(' ')}
 			<g>
 				<!-- Bubble boundary outline -->
@@ -318,12 +360,12 @@
 					points={pointsString}
 					fill={interactive && editorState.activeTypesettingTool === 'delete' && hoveredBubbleId === bubble.id
 						? 'rgba(239, 68, 68, 0.15)'
-						: (isSelected && interactive ? 'rgba(99, 102, 241, 0.08)' : 'transparent')}
+						: (isMarked ? 'rgba(99, 102, 241, 0.08)' : 'transparent')}
 					stroke={interactive && editorState.activeTypesettingTool === 'delete' && hoveredBubbleId === bubble.id
 						? '#ef4444'
-						: (isSelected && interactive ? '#6366f1' : 'rgba(156, 163, 175, 0.4)')}
-					stroke-width={intrinsicWidth * (isSelected && interactive ? 0.002 : 0.0012)}
-					stroke-dasharray={isSelected && interactive ? 'none' : `${intrinsicWidth * 0.005}`}
+						: (isMarked ? '#6366f1' : 'rgba(156, 163, 175, 0.4)')}
+					stroke-width={intrinsicWidth * (isMarked ? 0.002 : 0.0012)}
+					stroke-dasharray={isMarked ? 'none' : `${intrinsicWidth * 0.005}`}
 					class="{interactive ? (editorState.activeTypesettingTool === 'delete' ? 'cursor-pointer hover:fill-red-200/30' : (editorState.activeTypesettingTool === 'edit' ? 'cursor-default' : 'cursor-pointer')) : ''} transition-colors duration-150"
 					onpointerdown={interactive ? (e) => handleBubbleClick(e, bubble.id) : null}
 					ondblclick={interactive ? (e) => handleBubbleDblClick(e, bubble.id) : null}
@@ -346,7 +388,7 @@
 							y={sfx.y + (style.offsetY ?? 0)}
 							width={sfx.width}
 							height={sfx.height}
-							style="cursor: {interactive && editorState.activeTypesettingTool === 'drag' ? 'move' : 'pointer'};"
+							style="cursor: {interactive && (editorState.activeTypesettingTool === 'drag' || hasHandles(bubble.id)) ? 'move' : 'pointer'};"
 							class={interactive ? 'pointer-events-auto' : 'pointer-events-none'}
 							onpointerdown={interactive ? (e) => handleTextPointerDown(e, bubble.id) : null}
 							ondblclick={interactive ? (e) => handleBubbleDblClick(e, bubble.id) : null}
@@ -425,3 +467,22 @@
 		{/each}
 	{/if}
 </svg>
+
+{#if shapeable.length > 0}
+	<!-- Not cut off at the edge of the page, where many sound effects are. -->
+	<svg
+		viewBox="0 0 {intrinsicWidth} {intrinsicHeight}"
+		class="pointer-events-none absolute top-0 left-0 z-50 h-full w-full overflow-visible"
+	>
+		{#each shapeable as { bubble, sfx } (bubble.id)}
+			{@const Handles = editorState.activeTypesettingTool === 'letters' ? SfxLetters : SfxHandles}
+			<Handles
+				bubble={bubble}
+				sfx={sfx}
+				pixel={pixel}
+				placeOf={placeOf}
+				onshaping={(isShaping) => (shapingId = isShaping ? bubble.id : null)}
+			/>
+		{/each}
+	</svg>
+{/if}
