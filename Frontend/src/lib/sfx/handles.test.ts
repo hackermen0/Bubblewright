@@ -6,7 +6,6 @@ import {
 	pullCorner,
 	pullEnd,
 	pullMiddle,
-	pullTip,
 	resizeLetter,
 	turnLetter,
 	type Pulled
@@ -90,20 +89,10 @@ describe.each(STYLES)('the handles of a word that is %s', (_, changes) => {
 			expect(far(goes(pulled, cornerOf(corner)), by)).toBeLessThan(0.5);
 		});
 
-		it('has a tip that makes the end larger', () => {
-			const up = { x: before.tip.x - before.end.x, y: before.tip.y - before.end.y };
-			const by = { x: up.x / 5, y: up.y / 5 };
-			const pulled = pullTip(style, place, by);
-			expect(pulled.style.grow).toBeGreaterThan(style.grow ?? 0);
-			expect(far(goes(pulled, (s) => s.tip), by)).toBeLessThan(0.5);
-			expect(far(goes(pulled, (s) => s.start), none)).toBeLessThan(0.5);
-		});
-
 		it('stays as it is when a handle is only touched', () => {
 			for (const pulled of [
 				pullEnd(style, place, 'end', none),
 				pullMiddle(style, place, none),
-				pullTip(style, place, none),
 				pullCorner(style, place, 0, none)
 			]) {
 				const after = place({ ...style, ...pulled.style })!;
@@ -132,7 +121,6 @@ describe('handles', () => {
 		const place = placing('CRASH');
 		expect(pullCorner(STYLE, place, 2, { x: -900, y: -900 }).style.scale).toBe(0.2);
 		expect(pullEnd(STYLE, place, 'end', { x: 9000, y: 0 }).style.stretch).toBe(4);
-		expect(pullTip(STYLE, place, { x: 0, y: -900 }).style.grow).toBe(0.8);
 		expect(Math.abs(pullMiddle(STYLE, place, { x: 0, y: 900 }).style.curve!)).toBe(1);
 	});
 

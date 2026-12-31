@@ -21,8 +21,7 @@
 	const SHAPES = {
 		square: 'M-5-5H5V5H-5Z',
 		circle: 'M-6 0A6 6 0 1 1 6 0A6 6 0 1 1-6 0Z',
-		diamond: 'M0-7.5L7.5 0L0 7.5L-7.5 0Z',
-		arrows: 'M0-10L6-3H2.5V3H6L0 10L-6 3H-2.5V-3H-6Z'
+		diamond: 'M0-7.5L7.5 0L0 7.5L-7.5 0Z'
 	};
 	const CURSORS = ['ew-resize', 'nwse-resize', 'ns-resize', 'nesw-resize'];
 

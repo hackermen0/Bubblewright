@@ -99,7 +99,7 @@ Most wrong meanings start as misread Japanese. The translator only gets the text
   - [ ] A shadow to one side, which many originals have and ours lack
 - [ ] "Match all on page" leaves sound effects it is unsure about as plain text without saying so (2 of 9 on a test page). Say how many were left, and let the user match those anyway
 - [ ] **Shape sound effects on the page itself.** Today they can only be dragged there, and everything else is a slider. In this order:
-  - [x] **Handles:** drag an end to turn and stretch the word, the middle to bend it, and a corner to resize it. A separate handle makes one end larger, so that the word grows along its length. All handles are visible, with no keys to remember. Start from the place and style of the Japanese, and keep the sliders for exact values
+  - [x] **Handles:** drag an end to turn and stretch the word, the middle to bend it, and a corner to resize it. The Growing slider makes one end larger. All handles are visible, with no keys to remember. Start from the place and style of the Japanese, and keep the sliders for exact values
   - [x] **Single letters:** click one to move, turn or resize it, and reset it. They keep their place when the word is edited around them
   - [ ] **Perspective by hand:** mark a surface such as a wall or sign with four corners. Text put on it lies flat, and gets smaller as it moves away. Allow taking a text off the surface. It must look the same in the editor, PNG and Photoshop files
   - [ ] **Automatic perspective:** find the four corners from the lines in the drawing, and let the user correct them. Test it on real pages before building it in, because backgrounds in manga are often sketchy or missing

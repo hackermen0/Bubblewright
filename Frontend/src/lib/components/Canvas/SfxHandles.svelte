@@ -1,6 +1,6 @@
 <!-- The frame and handles that shape a whole sound effect on the page. -->
 <script lang="ts">
-	import { frameOf, pullCorner, pullEnd, pullMiddle, pullTip, type Pulled } from '$lib/sfx/handles';
+	import { frameOf, pullCorner, pullEnd, pullMiddle, type Pulled } from '$lib/sfx/handles';
 	import { placeSfx, type PlacedSfx } from '$lib/sfx/renderSfx';
 	import type { MangaBubble, Point, SfxStyle } from '$lib/stores/EditorTypes';
 	import { dragTypeset, withPull, type TypesetDrag } from './dragTypeset.svelte';
@@ -17,7 +17,6 @@
 
 	const ROOM = 10; // screen pixels around the letters
 	const LEAST = 56; // and a frame is at least this wide and high, for room between its handles
-	const BESIDE = 24; // from the frame to the handle that is outside it
 
 	const far = (a: Point, b: Point) => Math.hypot(b.x - a.x, b.y - a.y);
 	/** Which way it is from one point to the other. */
@@ -44,8 +43,7 @@
 			up: Math.atan2(up.y, up.x),
 			start: beyond(start, along, -room),
 			end: beyond(end, along, room),
-			middle: beyond(middle, up, reach + room),
-			tip: beyond(tip, along, room + BESIDE * pixel)
+			middle: beyond(middle, up, reach + room)
 		};
 	});
 
@@ -75,14 +73,6 @@
 		stroke-dasharray="{4 * pixel}"
 		class="stroke-indigo-500"
 	></polygon>
-	<line
-		x1={frame.end.x}
-		y1={frame.end.y}
-		x2={frame.tip.x}
-		y2={frame.tip.y}
-		stroke-width={pixel}
-		class="stroke-indigo-500"
-	></line>
 	{#each frame.corners as corner, i}
 		<Handle
 			at={corner}
@@ -111,14 +101,5 @@
 		way={frame.up}
 		title="Drag to bend"
 		onpointerdown={drag(pullMiddle)}
-	/>
-	<Handle
-		at={frame.tip}
-		pixel={pixel}
-		shape="arrows"
-		angle={frame.along}
-		way={frame.up}
-		title="Drag to make this end larger or smaller"
-		onpointerdown={drag(pullTip)}
 	/>
 </g>

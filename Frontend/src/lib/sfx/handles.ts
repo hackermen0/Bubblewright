@@ -98,18 +98,6 @@ export function pullMiddle(style: SfxStyle, place: Place, by: Point): Pulled {
 	return { style: { curve }, move };
 }
 
-/** The tip makes the end of the word larger and its start smaller, or the other way round. */
-export function pullTip(style: SfxStyle, place: Place, by: Point): Pulled {
-	const before = place(style)!;
-	const now = style.grow ?? 0;
-	const up = minus(before.tip, before.end);
-	const size = Math.hypot(up.x, up.y);
-	const grow = within(now + (dot(by, up) / size / size) * (1 + now), GROWTHS);
-	const after = place({ ...style, grow })!;
-	const move = minus(halfway(before.start, before.end), halfway(after.start, after.end));
-	return { style: { grow }, move };
-}
-
 type Letter = Omit<SfxLetterChange, 'at'>;
 
 /** Moves a letter within a word that may be turned and resized itself. */
