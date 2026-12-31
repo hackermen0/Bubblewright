@@ -270,6 +270,21 @@ class ApiKeyPayload(BaseModel):
     api_key: str
 
 
+class TranslatorsPayload(BaseModel):
+    translators: List[str]
+    translator: str
+
+
+class LocalModelPayload(BaseModel):
+    address: str
+    model: str
+    send_image: bool = False
+
+
+class ServerAddress(BaseModel):
+    address: str = ""
+
+
 class ReorderRequest(BaseModel):
     new_order: List[str]
 

@@ -45,6 +45,13 @@ def cost(model: str, tokens_in: int, tokens_out: int, half_price: bool) -> float
     return dollars / 2 if half_price else dollars
 
 
+def estimate(chosen: settings.TranslationSettings, tokens_in: int, tokens_out: int) -> float | None:
+    """What a request will cost with these settings. Local models cost nothing."""
+    if chosen.is_local:
+        return 0
+    return cost(chosen.model, tokens_in, tokens_out, chosen.half_price)
+
+
 def record(model: str, tokens_in: int, tokens_out: int, half_price: bool) -> dict:
     """Add one request to this month's total. Output includes any hidden thinking."""
     dollars = cost(model, tokens_in, tokens_out, half_price)

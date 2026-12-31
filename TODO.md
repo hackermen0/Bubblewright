@@ -16,6 +16,15 @@ An AI assistant (Claude) gave these scores before the changes below. See the [fo
 | Cleaning | 8/10 |
 | Lettering | 5/10 |
 
+## Top priority
+
+- [ ] **Sign the Windows installer**, so that Edge and Windows stop warning about it. Unsigned files have to earn Microsoft's trust again with every version; with a signature, trust can carry over to the next one, though it still builds up slowly
+  - [x] Check whether Bubblewright qualifies for free signing by [SignPath Foundation](https://signpath.org), which signs open source projects, and what it asks for. The licences of what is in the installer look fine, but it also wants proof that people use and write about the project. It has turned down small projects for that, and on 31 December 2026 we had 4 stars and a release two days old
+  - [ ] Before applying: build the Windows installer on GitHub instead of this computer, give the setup file the same product name and version as the app, and add a "Code signing policy" and a privacy statement to the README. Two-step sign-in must be on for GitHub
+  - [ ] Apply, then sign the setup file and the app inside it as part of each release
+  - [ ] Until then, report the warning as wrong to Microsoft after each release, starting with 0.1.2
+  - [ ] Download the signed setup file in Edge on another PC, and update the note about the unknown publisher in the README
+
 ## 1. Quick fixes
 
 - [x] **Apostrophes:** Komika Hands (regular and bold) draws `'` as a double quote, giving `IT"S`. Use the curly `’` instead, in the editor and the export.
@@ -142,7 +151,12 @@ Most wrong meanings start as misread Japanese. The translator only gets the text
 - [ ] **Translate with a local LLM**, on the user's own computer: free, private and offline, with no key
   - [ ] Connect to a program that runs the model, such as Ollama or LM Studio, so the app doesn't have to include one. Choose the address and model in Settings
   - [ ] Send it the same characters, terms and story as Gemini, shortened for models that can't take as much text
-  - [ ] Compare a few models with Gemini on the same pages before recommending any: how good the English is, seconds a page, and the graphics memory each needs
+  - [x] Compare a few models with Gemini on the same pages before recommending any: how good the English is, seconds a page, and the graphics memory each needs. Gemma 4 12B was the best of three on 31 December 2026
+  - [x] Backend: translate with Ollama, LM Studio or llama.cpp, with or without the page image, and switch between translators
+  - [ ] Settings window and a switch in the Translation panel
+  - [ ] Built-in translator, so that no other program is needed. Gemma 4 12B as the standard, E4B for less memory, and larger and uncensored ones as untested options
+  - [ ] Choose what to download, and into which folder, at the first start
+- [ ] **Use the graphics card for finding, reading and cleaning.** These run only on the processor, unless someone installs the package for NVIDIA cards. Try AMD, Intel and NVIDIA graphics, built-in ones too, and measure the speed and whether the results stay the same. NPUs are left out on purpose (decided on 31 December 2026): they save power more than time, and each brand needs its own version of every model
 - [ ] **Recognise characters with a local vision-language model** — Let users choose an image-capable model in Ollama or LM Studio for character recognition, independently of their translation model. Keep page images and character references on the user's computer.
   - [ ] Compare characters in each panel with the series' saved reference images. Suggest matches for people Magi v2 misses or confuses, and let the user confirm or correct them.
   - [ ] Test recognition across chapters, changes of outfit and flashbacks. Compare accuracy, speed and memory use with Magi v2.
@@ -242,7 +256,6 @@ From comparing Bubblewright with other tools on 25 December 2026. Feature lists 
   - [x] A normal setup wizard (Inno Setup) with an entry in Windows' list of apps, updates over an older version, and an uninstaller that keeps projects
   - [ ] Test on a clean Windows PC
   - [x] An app icon, also used for the browser tab
-  - [ ] Consider signing before wider distribution, so that Windows doesn't warn about an unknown publisher
   - [ ] Revisit a dedicated WebView2 window after feedback on the browser launcher. Keep Electron for source users for now.
 - [ ] **macOS and Linux apps**, built and tried on GitHub (`.github/workflows/packages.yml`)
   - [x] A Linux package (AppImage) with its own Python and window, for 64-bit Intel/AMD and ARM computers

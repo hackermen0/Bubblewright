@@ -1,4 +1,4 @@
-"""The user's translation settings: API key, model and what to send at which price.
+"""The user's translation settings: which translators, their models and what to send.
 
 They live in the user's own settings folder rather than the project, so a key can never
 be committed, exported with a chapter or shared along with the code. On Windows, the key
@@ -17,7 +17,7 @@ from pathlib import Path
 
 from dotenv import dotenv_values, unset_key
 
-from . import keystore
+from . import keystore, local_servers
 
 KEY_NAME = "GEMINI_API_KEY"
 # Not "api_key", or older versions would send the encrypted text to Google.
@@ -25,6 +25,9 @@ ENCRYPTED_KEY = "encrypted_api_key"
 PROJECT = Path(__file__).resolve().parents[2]
 # Where a .env file may be; the nearest wins.
 ENV_FOLDERS = Path(__file__).resolve().parents[:3]
+
+# "local" is a model in Ollama, LM Studio or another program on a computer of the user.
+TRANSLATORS = ("gemini", "local")
 
 PRICES_CHECKED = "December 2026"
 # US dollars per million tokens, from https://aistudio.google.com/docs/pricing
@@ -74,6 +77,33 @@ class TranslationSettings:
     model: str = MODELS[0]["id"]
     send_image: bool = False
     half_price: bool = True
+    translators: list[str] = field(default_factory=lambda: ["gemini"])  # those the user set up
+    translator: str = "gemini"  # the one in use
+    local_address: str = ""
+    local_model: str = ""
+    local_send_image: bool = False
+
+    @property
+    def is_local(self) -> bool:
+        return self.translator == "local"
+
+    @property
+    def model_in_use(self) -> str:
+        """Its ID, without the folders of a local file, as this is saved with the chapter."""
+        return local_servers.short_name(self.local_model) if self.is_local else self.model
+
+    @property
+    def model_name(self) -> str:
+        """The name to show."""
+        return (find_model(self.model_in_use) or {}).get("name", self.model_in_use)
+
+    @property
+    def shows_page(self) -> bool:
+        return self.local_send_image if self.is_local else self.send_image
+
+    @property
+    def at_half_price(self) -> bool:
+        return self.half_price and not self.is_local
 
 
 def find_model(model: str) -> dict | None:
@@ -108,6 +138,9 @@ def load() -> TranslationSettings:
     for name, default in asdict(settings).items():
         if isinstance(saved.get(name), type(default)):
             setattr(settings, name, saved[name])
+    settings.translators = [t for t in TRANSLATORS if t in settings.translators] or ["gemini"]
+    if settings.translator not in settings.translators:
+        settings.translator = settings.translators[0]
     if settings.api_key and keystore.AVAILABLE:
         # Saved by a version that didn't encrypt keys yet.
         with suppress(OSError):
@@ -137,6 +170,27 @@ def save_preferences(model: str, send_image: bool, half_price: bool) -> None:
         raise ValueError("That is not a valid model ID. An example is gemini-helium.")
     settings = load()
     settings.model, settings.send_image, settings.half_price = model, send_image, half_price
+    _save(settings)
+
+
+def save_translators(translators: list[str], in_use: str) -> None:
+    if not translators or not set(translators) <= set(TRANSLATORS):
+        raise ValueError("Choose at least one translator.")
+    if in_use not in translators:
+        raise ValueError("The translator in use has to be one of those you set up.")
+    settings = load()
+    settings.translators = [t for t in TRANSLATORS if t in translators]
+    settings.translator = in_use
+    _save(settings)
+
+
+def save_local(address: str, model: str, send_image: bool) -> None:
+    model = model.strip()
+    if not model or len(model) > 300 or not model.isprintable():
+        raise ValueError("Choose a model first.")
+    settings = load()
+    settings.local_address = local_servers.clean_address(address)
+    settings.local_model, settings.local_send_image = model, send_image
     _save(settings)
 
 
@@ -203,4 +257,11 @@ def describe() -> dict:
         "half_price": settings.half_price,
         "models": MODELS,
         "prices_checked": PRICES_CHECKED,
+        "translators": settings.translators,
+        "translator": settings.translator,
+        "local": {
+            "address": settings.local_address,
+            "model": settings.local_model,
+            "send_image": settings.local_send_image,
+        },
     }

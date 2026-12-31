@@ -57,12 +57,15 @@ def get_ocr_processor():
 
 
 def get_manga_translator():
-    """Made anew each time, so a changed key or model is used at once."""
-    from translation import settings
-    from translation.translate import MangaTranslationEngine
+    """The one the user chose. Made anew each time, so a changed key or model is used at once."""
+    from translation import local, settings, translate
 
     chosen = settings.load()
-    return MangaTranslationEngine(settings.active_key(), chosen.model, chosen.half_price)
+    if chosen.is_local:
+        return local.LocalTranslator(
+            chosen.local_address, chosen.local_model, chosen.local_send_image
+        )
+    return translate.MangaTranslationEngine(settings.active_key(), chosen.model, chosen.half_price)
 
 
 @lru_cache(maxsize=None)

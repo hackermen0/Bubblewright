@@ -356,12 +356,16 @@ class MangaTranslationEngine:
             explain_failure(error, half_price).replace(self.api_key, "[API key]")
         )
 
-    def check(self) -> None:
-        """Raise TranslationError unless the key works with the chosen model. Costs about 10 tokens."""
+    def check(self) -> str:
+        """
+        Raise TranslationError unless the key works with the chosen model, or say that it does.
+        Costs about 10 tokens.
+        """
         try:
             self._run(self._ask("Reply: OK", 16, False, Patience(), PATIENCE_SECONDS))
         except Exception as e:
             raise self._failure(e) from None
+        return f"The key works with {self.model_name}."
 
     def translate_page(
         self,

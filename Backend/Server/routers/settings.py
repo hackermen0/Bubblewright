@@ -1,11 +1,19 @@
-"""Translation settings. Keys can be saved and deleted here, but never read back."""
+"""Translation settings, for Gemini and for local models. Keys can be saved and deleted here, but never read back."""
+
+import httpx
 
 # pyrefly: ignore [missing-import]
 from fastapi import APIRouter, HTTPException
 
 import dependencies
-from models import ApiKeyPayload, TranslationPreferencesPayload
-from translation import settings, usage
+from models import (
+    ApiKeyPayload,
+    LocalModelPayload,
+    ServerAddress,
+    TranslationPreferencesPayload,
+    TranslatorsPayload,
+)
+from translation import local_servers, settings, usage
 
 router = APIRouter(prefix="/api/settings/translation")
 
@@ -27,6 +35,65 @@ def save_preferences(payload: TranslationPreferencesPayload):
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
     return settings.describe()
+
+
+@router.put("/translators")
+def save_translators(payload: TranslatorsPayload):
+    """Which translators are set up, and which of them is in use."""
+    try:
+        settings.save_translators(payload.translators, payload.translator)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    return settings.describe()
+
+
+@router.put("/local")
+def save_local(payload: LocalModelPayload):
+    try:
+        settings.save_local(payload.address, payload.model, payload.send_image)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    return settings.describe()
+
+
+@router.post("/local/servers")
+def look_for_servers(payload: ServerAddress):
+    """
+    The programs that run models, with their models: at this address, or on this computer
+    without one. Not a GET, which any website could use to make this computer call an address.
+    """
+    try:
+        if payload.address.strip():
+            address = local_servers.clean_address(payload.address)
+            found = [local_servers.find(address)]
+        else:
+            found = local_servers.find_usual()
+        return {"servers": [_describe(server) for server in found]}
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except (local_servers.NothingThere, httpx.HTTPError):
+        raise HTTPException(
+            status_code=400,
+            detail="No program that runs language models answers there. Check that it is running "
+            "and, on another computer, that it allows connections from the network.",
+        )
+
+
+def _describe(server: local_servers.Server) -> dict:
+    return {
+        "name": server.name,
+        "address": server.address,
+        "on_this_computer": local_servers.on_this_computer(server.address),
+        "models": [
+            {
+                "id": model.id,
+                "name": model.name,
+                "sees_images": model.sees_images,
+                "in_the_cloud": model.in_the_cloud,
+            }
+            for model in local_servers.models_of(server)
+        ],
+    }
 
 
 @router.put("/key")
@@ -56,10 +123,9 @@ def delete_env_key():
 
 
 @router.post("/test")
-def test_key():
-    """Ask the chosen model for one word, to see whether the key works with it."""
+def test_translator():
+    """Ask the chosen model for one word, to see whether it works."""
     try:
-        dependencies.get_manga_translator().check()
+        return {"ok": True, "message": dependencies.get_manga_translator().check()}
     except Exception as e:
         return {"ok": False, "message": str(e)}
-    return {"ok": True, "message": f"The key works with {settings.load().model}."}

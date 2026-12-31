@@ -1,4 +1,4 @@
-"""Lets the user end the wait for Gemini, from another thread than the one that is waiting."""
+"""Lets the user end the wait for a translator, from another thread than the one that is waiting."""
 
 import asyncio
 import time
@@ -33,12 +33,12 @@ class Patience:
         Do the work and return its result. If it takes longer than this, or the user has had
         enough, the work is cancelled (which hangs up on Google) and that is raised.
         """
-        self._look_up()
+        self.look_up()
         task = asyncio.ensure_future(work())
         end = time.monotonic() + seconds
         try:
             while not (await asyncio.wait({task}, timeout=LOOK_UP_SECONDS))[0]:
-                self._look_up()
+                self.look_up()
                 if time.monotonic() > end:
                     raise TimeoutError("The request timed out")
             return task.result()
@@ -47,7 +47,8 @@ class Patience:
                 task.cancel()
                 await asyncio.wait({task}, timeout=5)
 
-    def _look_up(self) -> None:
+    def look_up(self) -> None:
+        """Raise what the user wants, if that is not to wait any longer."""
         wish, self._wish = self._wish, None
         if wish:
             raise wish()

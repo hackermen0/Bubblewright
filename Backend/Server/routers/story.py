@@ -48,9 +48,9 @@ def preview(workspace_id: str):
         "pages": len(state["pages"]),
         "unread": unread,
         "lines": len(lines),
-        "model": (settings.find_model(chosen.model) or {}).get("name", chosen.model),
-        "half_price": chosen.half_price,
-        "dollars": usage.cost(chosen.model, tokens_in, tokens_out, chosen.half_price),
+        "model": chosen.model_name,
+        "half_price": chosen.at_half_price,
+        "dollars": usage.estimate(chosen, tokens_in, tokens_out),
     }
 
 
@@ -108,12 +108,14 @@ def _ask(workspace_id: str, patience: Patience) -> dict:
         *suggest.write_request(lines, known), max_output=suggest.MAX_OUTPUT, patience=patience
     )
     usage.log(
-        chapter=name, page="characters and story", model=chosen.model, image=False,
+        chapter=name, page="characters and story", model=chosen.model_in_use, image=False,
         texts=len(lines), skipped=0, **spent,
     )
     found = suggest.read_suggestions(reply)
     if not found["characters"] and not found["summary"]:
-        raise RuntimeError("Gemini sent back a reply that could not be read. Try again.")
+        raise RuntimeError(
+            f"The answer of {chosen.model_name} could not be read. Try again."
+        )
     # The chapter may have been moved meanwhile, so its series is looked up again.
     series_id = series_store.of_chapter(workspace_id)["series_id"]
     series_suggestions.add(series_id, workspace_id, name, found)

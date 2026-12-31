@@ -103,7 +103,7 @@ def preview_translation(workspace_id: str, page_id: str):
     """What would be sent for this page, without sending it. A finished page is shown in full."""
     _, page = store.load_page(workspace_id, page_id)
     chosen = settings.load()
-    rules = (page.get("bubbles", []), page.get("translations", []), _how(chosen), chosen.send_image)
+    rules = (page.get("bubbles", []), page.get("translations", []), _how(chosen), chosen.shows_page)
     asked = plan.make_plan(*rules).ask
     is_finished = not asked
     asked = asked or plan.make_plan(*rules, again=True).ask
@@ -114,23 +114,21 @@ def preview_translation(workspace_id: str, page_id: str):
         "request": request,
         "is_finished": is_finished,
         "texts": len(asked),
-        "image": chosen.send_image,
-        "model": (settings.find_model(chosen.model) or {}).get("name", chosen.model),
-        "half_price": chosen.half_price,
-        "dollars": usage.cost(
-            chosen.model, request["tokens_in"], request["tokens_out"], chosen.half_price
-        ),
+        "image": chosen.shows_page,
+        "model": chosen.model_name,
+        "half_price": chosen.at_half_price,
+        "dollars": usage.estimate(chosen, request["tokens_in"], request["tokens_out"]),
     }
 
 
 def _how(chosen: settings.TranslationSettings) -> str:
-    return f"{chosen.model}{' with image' if chosen.send_image else ''}"
+    return f"{chosen.model_in_use}{' with image' if chosen.shows_page else ''}"
 
 
 def _what_to_send(
     workspace_id: str, page: dict, asked: list[dict], chosen: settings.TranslationSettings
 ) -> dict:
-    """The arguments of translate_page that decide what Gemini gets to see."""
+    """The arguments of translate_page that decide what the translator gets to see."""
     image_path = store.original_image_path(workspace_id, page)
     with Image.open(image_path) as image:
         ordered = plan.reading_order(page["bubbles"], *image.size)
@@ -142,9 +140,9 @@ def _what_to_send(
     return {
         "entries": entries,
         "glossary": plan.terms_in(known["terms"], page["bubbles"]),
-        "image_path": image_path if chosen.send_image else None,
+        "image_path": image_path if chosen.shows_page else None,
         "context": plan.context_for(asked, ordered),
-        "background": _background(workspace_id, page, entries, known, chosen.send_image),
+        "background": _background(workspace_id, page, entries, known, chosen.shows_page),
     }
 
 
@@ -193,7 +191,7 @@ def _translate(
     how = _how(chosen)
     todo = plan.make_plan(
         [b for b in page["bubbles"] if b["id"] not in request.keep],
-        page.get("translations", []), how, chosen.send_image,
+        page.get("translations", []), how, chosen.shows_page,
         again=request.again, only=request.bubble_id,
     )
 
@@ -213,7 +211,7 @@ def _translate(
     with store.edit_page(workspace_id, page_id) as page:
         for bubble in page["bubbles"]:
             english = todo.free.get(bubble["id"]) or texts.get(bubble["id"])
-            # Bubbles changed while Gemini was working keep what the user made of them.
+            # Bubbles changed during the translation keep what the user made of them.
             if english and plan.unchanged(bubble, before.get(bubble["id"])):
                 bubble["en_text"] = english
         page["translations"] = plan.remember(page.get("translations", []), todo.ask, texts, how)
@@ -221,8 +219,8 @@ def _translate(
         usage.log(
             chapter=state.get("name", workspace_id),
             page=page.get("original_filename") or page_id,
-            model=chosen.model,
-            image=chosen.send_image,
+            model=chosen.model_in_use,
+            image=chosen.shows_page,
             texts=len(texts),
             skipped=len(todo.ask) - len(texts),
             **spent,
