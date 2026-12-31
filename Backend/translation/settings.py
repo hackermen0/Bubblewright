@@ -17,7 +17,7 @@ from pathlib import Path
 
 from dotenv import dotenv_values, unset_key
 
-from . import keystore, local_servers
+from . import keystore, llama_files, local_servers
 
 KEY_NAME = "GEMINI_API_KEY"
 # Not "api_key", or older versions would send the encrypted text to Google.
@@ -26,8 +26,9 @@ PROJECT = Path(__file__).resolve().parents[2]
 # Where a .env file may be; the nearest wins.
 ENV_FOLDERS = Path(__file__).resolve().parents[:3]
 
-# "local" is a model in Ollama, LM Studio or another program on a computer of the user.
-TRANSLATORS = ("gemini", "local")
+# "built_in" is a model that Bubblewright runs by itself, and "local" one in Ollama, LM Studio or
+# another program on a computer of the user.
+TRANSLATORS = ("gemini", "built_in", "local")
 
 PRICES_CHECKED = "December 2026"
 # US dollars per million tokens, from https://aistudio.google.com/docs/pricing
@@ -82,23 +83,53 @@ class TranslationSettings:
     local_address: str = ""
     local_model: str = ""
     local_send_image: bool = False
+    built_in_model: str = ""  # one of llama_files.MODELS, or llama_files.OWN
+    built_in_file: str = ""  # the user's own model
+    built_in_send_image: bool = True
 
     @property
     def is_local(self) -> bool:
-        return self.translator == "local"
+        """Whether it costs nothing, because no company does the work."""
+        return self.translator != "gemini"
+
+    @property
+    def built_in_name(self) -> str:
+        known = llama_files.find(self.built_in_model)
+        return known.name if known else local_servers.short_name(self.built_in_file)
+
+    @property
+    def built_in_sees_page(self) -> bool:
+        if self.built_in_model == llama_files.OWN:
+            has_eyes = self.built_in_file and llama_files.eyes_beside(Path(self.built_in_file))
+            return self.built_in_send_image and bool(has_eyes)
+        return self.built_in_send_image
+
+    @property
+    def is_built_in_ready(self) -> bool:
+        if self.built_in_model == llama_files.OWN:
+            return llama_files.program() is not None and Path(self.built_in_file).is_file()
+        known = llama_files.find(self.built_in_model)
+        return known is not None and llama_files.is_downloaded(known)
 
     @property
     def model_in_use(self) -> str:
         """Its ID, without the folders of a local file, as this is saved with the chapter."""
+        if self.translator == "built_in":
+            is_own = self.built_in_model == llama_files.OWN
+            return self.built_in_name if is_own else self.built_in_model
         return local_servers.short_name(self.local_model) if self.is_local else self.model
 
     @property
     def model_name(self) -> str:
         """The name to show."""
+        if self.translator == "built_in":
+            return self.built_in_name
         return (find_model(self.model_in_use) or {}).get("name", self.model_in_use)
 
     @property
     def shows_page(self) -> bool:
+        if self.translator == "built_in":
+            return self.built_in_sees_page
         return self.local_send_image if self.is_local else self.send_image
 
     @property
@@ -194,6 +225,24 @@ def save_local(address: str, model: str, send_image: bool) -> None:
     _save(settings)
 
 
+def save_built_in(model: str, file: str, send_image: bool) -> None:
+    settings = load()
+    if model == llama_files.OWN:
+        settings.built_in_file = str(llama_files.check_own(file))
+    elif not llama_files.find(model):
+        raise ValueError("Choose a model first.")
+    settings.built_in_model, settings.built_in_send_image = model, send_image
+    _save(settings)
+
+
+def choose_first_built_in(model: str) -> None:
+    """Use a model that was just downloaded, unless another one is there already."""
+    settings = load()
+    if model != llama_files.OWN and not settings.is_built_in_ready:
+        settings.built_in_model = model
+        _save(settings)
+
+
 def save_key(api_key: str) -> None:
     """Remember a key, or forget the saved one if it is empty."""
     api_key = api_key.strip()
@@ -264,5 +313,13 @@ def describe() -> dict:
             "model": settings.local_model,
             "name": local_servers.short_name(settings.local_model),
             "send_image": settings.local_send_image,
+        },
+        "built_in": {
+            "model": settings.built_in_model,
+            "name": settings.built_in_name,
+            "file": settings.built_in_file,
+            "send_image": settings.built_in_send_image,
+            "sees_page": settings.built_in_sees_page,  # not without its image part
+            "is_ready": settings.is_built_in_ready,
         },
     }

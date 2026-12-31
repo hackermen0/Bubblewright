@@ -9,7 +9,7 @@ from __future__ import annotations
 import base64
 import re
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from urllib.parse import urlsplit
 
 import httpx
@@ -22,6 +22,7 @@ NAMES = {"ollama": "Ollama", "lmstudio": "LM Studio", "other": "The local server
 class Server:
     kind: str  # one of NAMES
     address: str
+    key: str = field(default="", repr=False)  # only the built-in translator has one
 
     @property
     def name(self) -> str:
@@ -68,10 +69,11 @@ def on_this_computer(address: str) -> bool:
     return urlsplit(address).hostname in ("127.0.0.1", "localhost", "::1")
 
 
-def connection(address: str) -> dict:
+def connection(address: str, key: str = "") -> dict:
     """How to connect, for httpx."""
     return {
         "base_url": address,
+        "headers": {"Authorization": f"Bearer {key}"} if key else {},
         # The proxy of the system can't reach this computer or its neighbours.
         "trust_env": False,
         # Loading the certificates takes a while, and only https needs them.

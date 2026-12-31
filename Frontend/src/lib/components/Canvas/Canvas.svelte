@@ -4,6 +4,7 @@
 	import { Button } from '$lib';
 	import { zoomState, editorState, layers } from '$lib';
 	import { Open } from '$lib';
+	import ScrollArea from '$lib/components/ui/ScrollArea.svelte';
 	import { tick, untrack } from 'svelte';
 	import BubbleOverlay from './BubbleOverlay.svelte';
 	import DetectionToolbar from './Toolbar/DetectionToolbar.svelte';
@@ -173,13 +174,13 @@
 
 <div class="bg-secondary flex h-full w-full flex-col overflow-hidden">
 	{#if page}
-		<!-- svelte-ignore a11y_no_static_element_interactions -->
-		<div
-			bind:this={scrollContainer}
-			bind:clientWidth={containerWidth}
-			bind:clientHeight={containerHeight}
-			class="relative flex h-full w-full flex-1 cursor-grab overflow-auto active:cursor-grabbing"
-			style:padding-bottom="{needsRoom ? TOOLBAR_ROOM : 0}px"
+		<ScrollArea
+			bind:ref={scrollContainer}
+			bind:width={containerWidth}
+			bind:height={containerHeight}
+			class="h-full w-full flex-1"
+			contentClass="relative flex cursor-grab active:cursor-grabbing"
+			style="padding-bottom: {needsRoom ? TOOLBAR_ROOM : 0}px"
 			onpointerdowncapture={handlePointerDown}
 			onmousedown={handleMouseDown}
 			oncontextmenucapture={handleContextMenu}
@@ -215,7 +216,7 @@
 					{/key}
 				{/if}
 			</div>
-		</div>
+		</ScrollArea>
 
 		{#if Toolbar}
 			<div

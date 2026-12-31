@@ -41,7 +41,8 @@ describe('readyTranslators', () => {
 		saved_key: null,
 		env_key: null,
 		send_image: true,
-		local: { address: '', model: '', name: '', send_image: false }
+		local: { address: '', model: '', name: '', send_image: false },
+		built_in: { model: '', file: '', name: '', send_image: true, sees_page: true, is_ready: false }
 	} as unknown as TranslationSettings;
 	const saved_key = { ending: '1a2b' };
 	const local = { address: 'http://localhost:1234', model: 'a/b', name: 'b', send_image: false };
@@ -53,6 +54,15 @@ describe('readyTranslators', () => {
 		expect(names({ saved_key })).toEqual(['Gemini']);
 		expect(names({ local })).toEqual(['b']);
 		expect(names({ saved_key, local })).toEqual(['Gemini', 'b']);
+	});
+
+	it('includes the built-in one once its model is there', () => {
+		const chosen = { model: 'a', file: '', name: 'A', send_image: true };
+		const built_in = { ...chosen, sees_page: true, is_ready: true };
+		expect(names({ built_in })).toEqual([]);
+		const translators: TranslationSettings['translators'] = ['built_in'];
+		expect(names({ built_in, translators })).toEqual(['A']);
+		expect(names({ built_in: { ...built_in, is_ready: false }, translators })).toEqual([]);
 	});
 
 	it('leaves out those the user does not want', () => {

@@ -237,6 +237,9 @@
 
 
 @theme {
+	/* A window is as tall as its content, up to this part of the screen (max-h-window). Then it scrolls. */
+	--spacing-window: 75vh;
+
 	--color-background-light: oklch(1 0 0);
 	--color-background-dark: oklch(0.1578 0.0491 256);
 	--color-primary: oklch(0.3023 0.0325 267.11);
@@ -348,6 +351,35 @@
 	--color-heal: oklch(0.78 0.12 303);
 	--color-heal-soft: oklch(0.28 0.05 303);
 	--color-heal-tint: oklch(0.35 0.08 303);
+}
+
+/* Text fields scroll by themselves, with a bar that looks like the one of ScrollArea. */
+:root {
+	scrollbar-color: auto; /* daisyUI's colour would switch off the look below */
+}
+@layer base {
+	::-webkit-scrollbar {
+		width: 10px;
+		height: 10px;
+	}
+	::-webkit-scrollbar-thumb {
+		border: 3px solid transparent;
+		border-radius: 99px;
+		background: color-mix(in oklab, var(--color-faint) 45%, transparent) content-box;
+	}
+	::-webkit-scrollbar-thumb:hover {
+		background-color: var(--color-faint);
+	}
+	::-webkit-scrollbar-corner {
+		background: transparent;
+	}
+
+	@supports not selector(::-webkit-scrollbar) {
+		* {
+			scrollbar-width: thin;
+			scrollbar-color: color-mix(in oklab, var(--color-faint) 45%, transparent) transparent;
+		}
+	}
 }
 
 /* A border without a colour uses the text colour, which would be a bright frame in dark mode. */

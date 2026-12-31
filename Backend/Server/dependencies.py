@@ -58,10 +58,15 @@ def get_ocr_processor():
 
 def get_manga_translator(which: str | None = None):
     """This one, or else the one in use. Made anew each time, so a changed key or model is used at once."""
-    from translation import local, settings, translate
+    from translation import built_in, local, settings, translate
 
     chosen = settings.load()
-    if (which or chosen.translator) == "local":
+    which = which or chosen.translator
+    if which == "built_in":
+        return built_in.BuiltInTranslator(
+            chosen.built_in_model, chosen.built_in_file, chosen.built_in_sees_page
+        )
+    if which == "local":
         return local.LocalTranslator(
             chosen.local_address, chosen.local_model, chosen.local_send_image
         )

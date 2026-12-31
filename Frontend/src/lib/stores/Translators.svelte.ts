@@ -25,10 +25,20 @@ class Translators {
 
 	async load() {
 		try {
-			this.settings = await loadSettings();
+			await this.take(await loadSettings());
 		} catch (error) {
 			// Whatever is tried next says that the server isn't answering
 			console.error('Could not load the translators:', error);
+		}
+	}
+
+	/** Shows changed settings. Whoever sets up their first translator wants to use it. */
+	async take(updated: TranslationSettings) {
+		const hadNone = this.settings !== null && !this.ready.length;
+		this.settings = updated;
+		const [first] = this.ready;
+		if (hadNone && first && !this.current) {
+			this.settings = await saveTranslators(updated.translators, first.id);
 		}
 	}
 
@@ -44,7 +54,7 @@ class Translators {
 
 	/** Whether a translation can start. If nothing is set up for it, this opens the settings. */
 	async canTranslate(): Promise<boolean> {
-		if (!this.settings) await this.load();
+		if (!this.current) await this.load();
 		if (!this.settings || this.current) return true;
 		this.isOpen = true;
 		return false;

@@ -158,7 +158,7 @@
 			These people come back and are not in your list yet. Say who they are, or leave some for
 			later. Bystanders, hands and feet get mixed up, so choose "Nobody important" for those.
 		</p>
-		<ul class="divide-line-soft mt-3 max-h-[58vh] divide-y overflow-y-auto text-sm">
+		<ul class="divide-line-soft mt-3 divide-y text-sm">
 			{#each groups as group, i (i)}
 				<li class="py-3">
 					<div class="flex h-20 gap-1.5 overflow-hidden">

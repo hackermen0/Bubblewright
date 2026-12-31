@@ -2,6 +2,7 @@
 	import ScanFace from '@lucide/svelte/icons/scan-face';
 	import UserPlus from '@lucide/svelte/icons/user-plus';
 	import { Button } from '$lib';
+	import ScrollArea from '$lib/components/ui/ScrollArea.svelte';
 	import { addCharacter, type Story } from '$lib/series/story';
 	import type { ChapterMetadata } from '$lib/stores/EditorApi';
 	import { seriesState } from '$lib/stores/Series.svelte';
@@ -87,30 +88,32 @@
 	</div>
 
 	<aside
-		class="border-line bg-surface absolute inset-y-0 right-0 w-[376px] overflow-y-auto rounded-lg border p-5"
+		class="border-line bg-surface absolute inset-y-0 right-0 flex w-[376px] flex-col rounded-lg border"
 	>
-		{#if character}
-			{#key character.id}
-				<CharacterSheet
-					story={story}
-					character={character}
-					chapters={chapters}
-					bind:selected={selected}
-					onrenamed={onrenamed}
-				/>
-			{/key}
-		{:else if relationship}
-			{#key relationship.id}
-				<RelationshipSheet story={story} relationship={relationship} bind:selected={selected} />
-			{/key}
-		{:else}
-			<p class="text-strong text-sm font-semibold">Choose a character or a line to edit it.</p>
-			<ul class="text-soft mt-3 list-disc space-y-2 pl-5 text-sm">
-				<li>Drag a face to move it.</li>
-				<li>Drag the link button on a face to another character to connect them.</li>
-				<li>Drag the background to look around, and scroll to zoom.</li>
-			</ul>
-		{/if}
+		<ScrollArea class="flex-1" contentClass="p-5">
+			{#if character}
+				{#key character.id}
+					<CharacterSheet
+						story={story}
+						character={character}
+						chapters={chapters}
+						bind:selected={selected}
+						onrenamed={onrenamed}
+					/>
+				{/key}
+			{:else if relationship}
+				{#key relationship.id}
+					<RelationshipSheet story={story} relationship={relationship} bind:selected={selected} />
+				{/key}
+			{:else}
+				<p class="text-strong text-sm font-semibold">Choose a character or a line to edit it.</p>
+				<ul class="text-soft mt-3 list-disc space-y-2 pl-5 text-sm">
+					<li>Drag a face to move it.</li>
+					<li>Drag the link button on a face to another character to connect them.</li>
+					<li>Drag the background to look around, and scroll to zoom.</li>
+				</ul>
+			{/if}
+		</ScrollArea>
 	</aside>
 </div>
 

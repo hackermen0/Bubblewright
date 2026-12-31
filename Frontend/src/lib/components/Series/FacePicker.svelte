@@ -80,6 +80,7 @@
 	action="Use this face"
 	isReady={isLargeEnough}
 	isWide
+	isTall
 	onaction={save}
 	onclose={onclose}
 >

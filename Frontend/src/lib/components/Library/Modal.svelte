@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import Loader from '$lib/components/ui/Loader.svelte';
+	import ScrollArea from '$lib/components/ui/ScrollArea.svelte';
 	import { Button } from '$lib';
 
 	interface Props {
@@ -11,6 +12,8 @@
 		cancel?: string;
 		isDangerous?: boolean;
 		isWide?: boolean;
+		/** For a picture to work on, which needs all the height there is. */
+		isTall?: boolean;
 		isReady?: boolean;
 		/** Whether closing it works while the work is going on, which then has to end. */
 		canStop?: boolean;
@@ -26,6 +29,7 @@
 		cancel = 'Cancel',
 		isDangerous = false,
 		isWide = false,
+		isTall = false,
 		isReady = true,
 		canStop = false,
 		onaction,
@@ -72,20 +76,23 @@
 		role="dialog"
 		aria-modal="true"
 		aria-labelledby={id}
-		class="border-line-soft bg-surface text-ink max-h-[95vh] w-[90vw] overflow-y-auto rounded-2xl border p-6 shadow-2xl {isWide
-			? 'max-w-3xl'
-			: 'max-w-md'}"
+		class="border-line-soft bg-surface text-ink flex w-[90vw] flex-col rounded-2xl border shadow-2xl {isTall
+			? 'max-h-[95vh]'
+			: 'max-h-window'} {isWide ? 'max-w-3xl' : 'max-w-md'}"
 		use:takeFocus
 	>
-		<form onsubmit={work}>
-			<h3 id={id} class="text-ink mb-4 text-lg font-bold break-words">{title}</h3>
-			<fieldset disabled={isWorking}>
-				{@render children()}
-			</fieldset>
+		<form class="flex min-h-0 flex-col py-6" onsubmit={work}>
+			<h3 id={id} class="text-ink mb-3 px-6 text-lg font-bold break-words">{title}</h3>
+			<!-- Only this part scrolls: the title and the buttons stay in sight. -->
+			<ScrollArea contentClass="px-6 py-1">
+				<fieldset disabled={isWorking}>
+					{@render children()}
+				</fieldset>
+			</ScrollArea>
 			{#if error}
-				<p role="alert" class="text-danger mt-2 text-sm">{error}</p>
+				<p role="alert" class="text-danger mt-2 px-6 text-sm">{error}</p>
 			{/if}
-			<div class="mt-5 flex justify-end gap-3">
+			<div class="mt-4 flex justify-end gap-3 px-6">
 				<Button
 					variant="outline"
 					size="sm"

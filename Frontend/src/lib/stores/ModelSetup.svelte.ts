@@ -12,7 +12,7 @@ interface SetupStatus {
 	parts: { label: string; done: number; total: number }[];
 }
 
-type Sample = { at: number; done: number };
+export type Sample = { at: number; done: number };
 
 /** Follows the models the server still has to download, which mostly happens on first use. */
 class ModelSetup {

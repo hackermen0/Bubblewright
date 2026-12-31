@@ -17,6 +17,8 @@ The [LICENSE](LICENSE) covers this project's own source code. The items below be
 
 [Magi v2](https://huggingface.co/ragavsachdeva/magiv2) by Ragav Sachdeva, Gyungin Shin and Andrew Zisserman finds characters and speakers. It is **not included**: users who agree to its licence download it from its authors. That licence allows personal, research, non-commercial and not-for-profit use; ask its authors about anything else. `Backend/characters/page.onnx`, `looks.onnx` and `weights.json` describe the layout of its networks, without any of its weights.
 
+The built-in translator is **not included** either. If you choose it, the app downloads [llama.cpp](https://github.com/ggml-org/llama.cpp) (MIT) and the model you pick, all under Apache-2.0: Gemma 4 by Google in [12B](https://huggingface.co/google/gemma-4-12B-it-qat-q4_0-gguf), [26B](https://huggingface.co/google/gemma-4-26B-A4B-it-qat-q4_0-gguf) and [31B](https://huggingface.co/google/gemma-4-31B-it-qat-q4_0-gguf), [E4B converted by Unsloth](https://huggingface.co/unsloth/gemma-4-E4B-it-GGUF), and [an uncensored 12B by huihui-ai](https://huggingface.co/huihui-ai/Huihui-gemma-4-12B-it-qat-q4_0-unquantized-abliterated-GGUF).
+
 The installed app also has the licences of the packages it uses: `EDITOR_LICENCES.txt` for the editor, and the `site-packages` folder in `python` for Python. On macOS and Linux, its window uses [Tcl/Tk](https://www.tcl-lang.org/software/tcltk/license.html). The Linux file starts with the [AppImage runtime](https://github.com/AppImage/type2-runtime) (MIT).
 
 If you offer a modified version of this app over a network, AGPL-3.0 requires you to make its source available to the users.

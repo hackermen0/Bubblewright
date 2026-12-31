@@ -31,6 +31,7 @@
     import type { DragStartEvent, DragEndEvent } from '@dnd-kit-svelte/core';
     import { SortableContext } from '@dnd-kit-svelte/sortable';
     import FilmstripThumb from './FilmstripThumb.svelte';
+    import ScrollArea from '$lib/components/ui/ScrollArea.svelte';
     import { editorState } from '$lib/stores/Editor.svelte';
 
 
@@ -59,7 +60,7 @@
 </script>
 
 <DndContext {sensors} onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
-    <div class="flex flex-col overflow-y-auto bg-well p-4 gap-2 w-full h-full items-center shadow-inner select-none">
+    <ScrollArea class="h-full w-full bg-well shadow-inner" contentClass="flex flex-col items-center gap-2 p-4 select-none">
         {#if pages.length === 0}
             <div class="flex w-full h-full items-center justify-center text-muted text-sm italic font-medium text-center">
                 No pages loaded. Upload a chapter to begin.
@@ -77,7 +78,7 @@
                 </div>
             </SortableContext>
         {/if}
-    </div>
+    </ScrollArea>
 
     <DragOverlay {dropAnimation}>
         {#if activeId}

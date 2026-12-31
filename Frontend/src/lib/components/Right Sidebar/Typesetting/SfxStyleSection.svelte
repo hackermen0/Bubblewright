@@ -1,5 +1,6 @@
 <script lang="ts">
 	import Loader from '$lib/components/ui/Loader.svelte';
+	import ScrollArea from '$lib/components/ui/ScrollArea.svelte';
 	import MoveLetter from '@lucide/svelte/icons/a-large-small';
 	import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
 	import Sparkles from '@lucide/svelte/icons/sparkles';
@@ -258,7 +259,7 @@
 			)}
 			<div class="flex flex-col gap-1.5" role="group" aria-label="Lettering">
 				<span class="text-muted text-xs font-semibold">Lettering</span>
-				<div class="grid max-h-52 grid-cols-2 gap-1.5 overflow-y-auto pr-1">
+				<ScrollArea class="-mr-3 max-h-52" contentClass="grid grid-cols-2 gap-1.5 pr-3">
 					{#each FOR_SFX.filter((f) => fonts.has(f)) as family (family)}
 						{@const isUsed = bubble.typeset?.fontFamily === family}
 						<button
@@ -274,7 +275,7 @@
 							{sample}
 						</button>
 					{/each}
-				</div>
+				</ScrollArea>
 			</div>
 			{@render choices('Capitals', CAPITALS, sfx.capitals ?? 'all', (capitals) =>
 				choose({ capitals })

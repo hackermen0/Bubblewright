@@ -24,9 +24,7 @@
 	<p class="text-soft text-sm">
 		It is in {count(changes.length, 'translated text')}. This is free and can be undone.
 	</p>
-	<ul
-		class="border-line divide-line mt-4 max-h-[45vh] divide-y overflow-y-auto rounded-lg border text-sm"
-	>
+	<ul class="border-line divide-line mt-4 divide-y rounded-lg border text-sm">
 		{#each changes as change (`${change.workspace_id} ${change.page_id} ${change.bubble_id}`)}
 			<li class="flex gap-4 px-3 py-2">
 				<span class="text-muted w-32 shrink-0 truncate" title={change.chapter}>

@@ -192,16 +192,16 @@ def explain_failure(error: Exception, half_price: bool = False) -> str:
     details = str(error)
     code = getattr(error, "code", None)
     if code == 401 or "API_KEY_INVALID" in details or "API key not valid" in details:
-        return "Gemini did not accept the API key. Check it in Settings > Translation."
+        return "Gemini did not accept the API key. Check it in Settings > Translators."
     if code == 429 and "limit: 0" in details or code in (400, 403) and "billing" in details.lower():
         return (
             "This model needs billing set up for your API key. Set it up in Google AI Studio, "
-            "or choose a model with a free tier in Settings > Translation."
+            "or choose a model with a free tier in Settings > Translators."
         )
     if code == 403:
-        return "This API key is not allowed to use the chosen model. Try another in Settings > Translation."
+        return "This API key is not allowed to use the chosen model. Try another in Settings > Translators."
     if code == 404:
-        return "Google has no model with that name. Choose another in Settings > Translation."
+        return "Google has no model with that name. Choose another in Settings > Translators."
     if code == 429:
         return (
             "This API key has reached its Gemini usage limit. Wait a while and try again, "
@@ -210,7 +210,7 @@ def explain_failure(error: Exception, half_price: bool = False) -> str:
     if is_busy(error) and half_price:
         return (
             "Google has no room for half-price requests right now. Try again later, or turn off "
-            "half price in Settings > Translation."
+            "half price in Settings > Translators."
         )
     if is_busy(error):
         return "Gemini is overloaded right now. Try again in a few minutes."
@@ -218,7 +218,7 @@ def explain_failure(error: Exception, half_price: bool = False) -> str:
     if slow and half_price:
         return (
             "Google did not get to this half-price request in time. Try again later, or turn "
-            "off half price in Settings > Translation."
+            "off half price in Settings > Translators."
         )
     if slow:
         return "Gemini took too long to answer. Try again."
@@ -270,7 +270,7 @@ class MangaTranslationEngine:
                 "google-genai is required. Please run: pip install google-genai"
             )
         if not api_key:
-            raise TranslationError("Add a Gemini API key in Settings > Translation first.")
+            raise TranslationError("Add a Gemini API key in Settings > Translators first.")
 
         self.api_key = api_key
         self.model_name = model_name

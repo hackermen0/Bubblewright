@@ -281,8 +281,14 @@ class LocalModelPayload(BaseModel):
     send_image: bool = False
 
 
+class BuiltInModelPayload(BaseModel):
+    model: str
+    file: str = ""
+    send_image: bool = True
+
+
 class TranslatorToTest(BaseModel):
-    translator: Literal["gemini", "local"] | None = None
+    translator: Literal["gemini", "built_in", "local"] | None = None
 
 
 class ServerAddress(BaseModel):

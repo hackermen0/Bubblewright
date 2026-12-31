@@ -5,6 +5,7 @@
 	import { Button, editorState } from '$lib';
 	import { field } from '$lib/components/Library/field';
 	import { count } from '$lib/components/Library/editedAgo';
+	import ScrollArea from '$lib/components/ui/ScrollArea.svelte';
 	import {
 		apiLoadWorkspace,
 		apiPreviewTranslation,
@@ -141,8 +142,10 @@
 			{#each [['Instructions', instructions], ['The page', text]] as [title, sent] (title)}
 				<section>
 					<h3 class="text-strong mb-1.5 text-sm font-semibold">{title}</h3>
-					<pre
-						class="border-line bg-surface text-ink max-h-[50vh] overflow-auto rounded-lg border p-4 font-sans text-sm leading-relaxed whitespace-pre-wrap">{sent}</pre>
+					<ScrollArea class="border-line bg-surface max-h-[50vh] rounded-lg border">
+						<pre
+							class="text-ink p-4 font-sans text-sm leading-relaxed whitespace-pre-wrap">{sent}</pre>
+					</ScrollArea>
 				</section>
 			{/each}
 		{:else if preview}

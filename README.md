@@ -80,10 +80,9 @@ Install the fonts listed in the export window before you open an editable file. 
 
 ### Coming soon
 
-Today, Bubblewright translates Japanese into English with Google Gemini. Next up:
+Today, Bubblewright translates Japanese into English with Google Gemini or a model on your own computer. Next up:
 
 - **More AI providers**, starting with OpenAI and Anthropic (Claude), each with your own key.
-- **Local LLMs** through programs such as Ollama or LM Studio, so that translation is free, private and works offline.
 - **More languages** to translate Japanese into, besides English.
 - **A macOS app.** Until then, you can [run it from source](#run-from-source) there.
 
@@ -149,7 +148,13 @@ If a chapter uses a font that isn't there, the panel says so and the text is sho
 
 ### Translation settings
 
-Open **Settings > Translators** to add your Gemini key. It is only sent to Google, and the server only answers the editor on the same computer, so other websites cannot use it. On Windows, it is saved encrypted.
+Open **Settings > Translators** to choose who translates. You can set up several and switch between them at any time:
+
+- **Google Gemini**, with your own key.
+- **On this computer**: Bubblewright downloads a model and runs it by itself. Free, private and offline, but slower, and it needs a lot of memory (about 8 GB for the smallest). Not available on Macs with an Intel processor.
+- **Ollama or LM Studio**, if you already use one of them.
+
+For Gemini, add your key there. It is only sent to Google, and the server only answers the editor on the same computer, so other websites cannot use it. On Windows, it is saved encrypted.
 
 <details>
 <summary><b>Models, page images, prices and what is saved</b></summary>

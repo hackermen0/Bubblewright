@@ -13,8 +13,18 @@ export interface TranslationModel {
 	output_price: number;
 }
 
-/** "local" is a model in Ollama, LM Studio or a similar program. */
-export type TranslatorId = 'gemini' | 'local';
+/**
+ * "built_in" is a model that Bubblewright runs by itself, and "local" one in Ollama, LM Studio or a
+ * similar program.
+ */
+export type TranslatorId = 'gemini' | 'built_in' | 'local';
+
+export interface BuiltInChoice {
+	/** The id of a model, or "own" for a file of the user. */
+	model: string;
+	file: string;
+	send_image: boolean;
+}
 
 export interface LocalChoice {
 	address: string;
@@ -47,7 +57,7 @@ export interface TestResult {
 /** Changes or tests something in the settings window, which shows how it went. */
 export type Run = (
 	kind: 'saving' | 'testing',
-	action: () => Promise<TranslationSettings | TestResult>
+	action: () => Promise<TranslationSettings | TestResult | void>
 ) => Promise<void>;
 
 export interface TranslationSettings {
@@ -57,6 +67,8 @@ export interface TranslationSettings {
 	translator: TranslatorId;
 	/** `name` is the model without the folders of its file. */
 	local: LocalChoice & { name: string };
+	/** `sees_page` is false for a model without its image part, whatever the user wants. */
+	built_in: BuiltInChoice & { name: string; sees_page: boolean; is_ready: boolean };
 	/** The key saved in the app, which is used before the one from .env. */
 	saved_key: { ending: string } | null;
 	/** `can_delete` is false for a system variable, which only the user can remove. */
@@ -98,7 +110,7 @@ export interface TranslationUsage {
 	}[];
 }
 
-async function request<T>(method: string, path = '', body?: unknown): Promise<T> {
+export async function request<T>(method: string, path = '', body?: unknown): Promise<T> {
 	const response = await fetch(`${BACKEND_URL}/api/settings/translation${path}`, {
 		method,
 		headers: body ? { 'Content-Type': 'application/json' } : undefined,
@@ -130,6 +142,8 @@ export const saveTranslators = (translators: TranslatorId[], translator: Transla
 	request<TranslationSettings>('PUT', '/translators', { translators, translator });
 export const saveLocal = (choice: LocalChoice) =>
 	request<TranslationSettings>('PUT', '/local', choice);
+export const saveBuiltIn = (choice: BuiltInChoice) =>
+	request<TranslationSettings>('PUT', '/built-in', choice);
 /** The programs that run models at this address, or without one, on this computer. */
 export const findServers = async (address = ''): Promise<LocalServer[]> =>
 	(await request<{ servers: LocalServer[] }>('POST', '/local/servers', { address })).servers;
@@ -142,12 +156,16 @@ export interface Translator {
 	seesPage: boolean;
 }
 
-/** Those that can start right away: Gemini with a key, and a local model that was chosen. */
+/** Those that can start right away: Gemini with a key, and local models that were chosen. */
 export function readyTranslators(settings: TranslationSettings): Translator[] {
-	const { translators, local } = settings;
+	const { translators, local, built_in } = settings;
 	const ready: Translator[] = [];
 	if (translators.includes('gemini') && (settings.saved_key || settings.env_key)) {
 		ready.push({ id: 'gemini', name: 'Gemini', isLocal: false, seesPage: settings.send_image });
+	}
+	if (translators.includes('built_in') && built_in.is_ready) {
+		const { name, sees_page } = built_in;
+		ready.push({ id: 'built_in', name, isLocal: true, seesPage: sees_page });
 	}
 	if (translators.includes('local') && local.model) {
 		ready.push({ id: 'local', name: local.name, isLocal: true, seesPage: local.send_image });

@@ -92,12 +92,26 @@ def _picture_of_a_word(word: str) -> bytes:
     return cv2.imencode(".jpg", image)[1].tobytes()
 
 
+def room_for(text: str, max_output: int) -> int:
+    """How many tokens a model has to be able to take for this, and the answer to it."""
+    # With some to spare, because every model counts differently.
+    needed = 1.4 * estimate_tokens(text) + max_output
+    room = USUAL_CONTEXT
+    while room < needed:
+        room *= 2
+    return room
+
+
+def is_busy() -> bool:
+    return _in_use.locked()
+
+
 class LocalTranslator:
     """Does the same as MangaTranslationEngine, without Google and without costs."""
 
     def __init__(self, address: str, model_name: str, send_image: bool = False):
         if not address or not model_name:
-            raise TranslationError("Choose a local model in Settings > Translation first.")
+            raise TranslationError("Choose a local model in Settings > Translators first.")
         self.address = address
         self.model_id = model_name
         self.model_name = servers.short_name(model_name)
@@ -191,13 +205,7 @@ class LocalTranslator:
         """Find the model and wait for its turn. All failures come out as TranslationError."""
         try:
             with _turn(patience):
-                server = servers.find(self.address)
-                model = next(iter(servers.models_of(server, self.model_id)), None)
-                if not model:
-                    raise TranslationError(
-                        f"{server.name} no longer has {self.model_name}. Choose another model in "
-                        "Settings > Translation."
-                    )
+                server, model = self._find(patience)
                 if with_image and model.sees_images is False:
                     raise TranslationError(_no_images(self.model_name))
                 yield _Conversation(server, model, patience)
@@ -205,7 +213,20 @@ class LocalTranslator:
             raise
         except Exception as e:
             print(f"Local translation failed: {type(e).__name__}: {e}")
-            raise TranslationError(explain_failure(e, self.model_name, self.address)) from None
+            raise TranslationError(self._explain(e)) from None
+
+    def _find(self, patience: Patience) -> tuple[servers.Server, servers.Model]:
+        server = servers.find(self.address)
+        model = next(iter(servers.models_of(server, self.model_id)), None)
+        if not model:
+            raise TranslationError(
+                f"{server.name} no longer has {self.model_name}. Choose another model in "
+                "Settings > Translators."
+            )
+        return server, model
+
+    def _explain(self, error: Exception) -> str:
+        return explain_failure(error, self.model_name, self.address)
 
 
 class _Conversation:
@@ -226,12 +247,7 @@ class _Conversation:
     ) -> str:
         if self.model.must_think:
             max_output += ROOM_TO_THINK
-        # With some to spare, because every model counts differently.
-        needed = 1.4 * estimate_tokens(instructions + text) + max_output
-        needed += PICTURE_TOKENS if picture else 0
-        context = USUAL_CONTEXT
-        while context < needed:
-            context *= 2
+        context = room_for(instructions + text, max_output + (PICTURE_TOKENS if picture else 0))
         if self.model.context:
             context = min(context, self.model.context)
         path, question = servers.write_question(
@@ -244,7 +260,8 @@ class _Conversation:
     async def _send(self, path: str, question: dict) -> dict:
         left = self.began + PATIENCE_SECONDS - time.monotonic()
         async with httpx.AsyncClient(
-            **servers.connection(self.server.address), timeout=httpx.Timeout(None, connect=5)
+            **servers.connection(self.server.address, self.server.key),
+            timeout=httpx.Timeout(None, connect=5)
         ) as http:
             response = await self.patience.wait(lambda: http.post(path, json=question), left)
         try:
@@ -261,7 +278,7 @@ class _Conversation:
 def _no_images(model: str) -> str:
     return (
         f"{model} can't see images. Let it translate without the page image, or choose a model "
-        "that sees images, in Settings > Translation."
+        "that sees images, in Settings > Translators."
     )
 
 

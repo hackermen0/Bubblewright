@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { Dialog } from 'bits-ui';
 	import Loader from '$lib/components/ui/Loader.svelte';
+	import ScrollArea from '$lib/components/ui/ScrollArea.svelte';
 	import { loadUsage, money, type TranslationUsage } from '$lib/stores/TranslationSettings';
 
 	let { open = $bindable(false) }: { open?: boolean } = $props();
@@ -35,7 +36,7 @@
 	<Dialog.Portal>
 		<Dialog.Overlay class="fixed inset-0 z-50 bg-black/40" />
 		<Dialog.Content
-			class="fixed top-1/2 left-1/2 z-50 flex max-h-[90vh] w-[90vw] max-w-2xl -translate-x-1/2 -translate-y-1/2 flex-col gap-6 rounded-lg bg-surface p-6 text-sm text-ink shadow-lg"
+			class="fixed top-1/2 left-1/2 z-50 flex max-h-window w-[90vw] max-w-2xl -translate-x-1/2 -translate-y-1/2 flex-col gap-6 rounded-lg bg-surface p-6 text-sm text-ink shadow-lg"
 		>
 			<div>
 				<Dialog.Title class="text-lg font-semibold">Usage and costs</Dialog.Title>
@@ -65,7 +66,7 @@
 				<section class="flex min-h-0 flex-col gap-2">
 					<h3 class="font-semibold">Latest translations</h3>
 					{#if usage.recent.length}
-						<div class="border-primary-border min-h-0 overflow-y-auto rounded-lg border">
+						<ScrollArea class="border-primary-border rounded-lg border">
 							<table class="w-full text-left">
 								<thead class="sticky top-0 bg-well">
 									<tr class="[&>th]:px-3 [&>th]:py-2 [&>th]:font-medium">
@@ -103,7 +104,7 @@
 									{/each}
 								</tbody>
 							</table>
-						</div>
+						</ScrollArea>
 						<p class="text-xs text-muted">
 							Shows the last 100. Key tests count towards the month but are not listed.
 						</p>

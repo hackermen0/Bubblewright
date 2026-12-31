@@ -58,7 +58,7 @@
 
 	<div class="flex flex-1 flex-row overflow-hidden">
 		
-		<div class="bg-background-light border-primary-border flex-none w-[279px] overflow-y-auto border-r-2">
+		<div class="bg-background-light border-primary-border flex-none w-[279px] border-r-2">
 			<Filmstrip/>
 		</div>
 
@@ -66,7 +66,7 @@
 			<Canvas />
 		</div>
 
-		<div class="bg-background-light border-primary-border flex-none w-[400px] overflow-y-auto border-l-2">
+		<div class="bg-background-light border-primary-border flex-none w-[400px] border-l-2">
 			<RSidebar/>
 		</div>
 	</div>

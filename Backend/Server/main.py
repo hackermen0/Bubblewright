@@ -28,6 +28,7 @@ from routers.inpainting import router as inpainting_router
 from routers.text import router as text_router
 from routers.sfx import router as sfx_router
 from routers.settings import router as settings_router
+from routers.built_in import router as built_in_router
 from routers.models import router as models_router
 from routers.people import router as people_router
 from routers.fonts import router as fonts_router
@@ -99,6 +100,7 @@ app.include_router(enlarging_router)
 app.include_router(sfx_router)
 app.include_router(text_router)
 app.include_router(settings_router)
+app.include_router(built_in_router)
 app.include_router(models_router)
 app.include_router(people_router)
 app.include_router(fonts_router)

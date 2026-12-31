@@ -180,12 +180,6 @@
 			>, download a model there, then look again.
 		</p>
 	{/if}
-	<p class="text-muted text-xs">
-		In our tests, Gemma 4 12B was the best model for most computers. It needs about 9 GB of free
-		memory. In Ollama it is called
-		<span class="text-soft font-medium">gemma4:12b-it-qat</span>, in LM Studio
-		<span class="text-soft font-medium">google/gemma-4-12b</span>.
-	</p>
 
 	{#if model?.in_the_cloud}
 		{@render warning(

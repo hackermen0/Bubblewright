@@ -35,7 +35,7 @@
 			This also deletes everything in it from Bubblewright: {count(chapters.length, 'chapter')} with
 			{count(pages, 'page')}, and all translations, lettering and redrawing on them.
 		</p>
-		<ul class="text-soft mt-3 max-h-40 list-disc space-y-1 overflow-y-auto pl-5 text-sm">
+		<ul class="text-soft mt-3 list-disc space-y-1 pl-5 text-sm">
 			{#each chapters as chapter (chapter.workspace_id)}
 				<li>{chapter.name} ({count(chapter.pages_count, 'page')})</li>
 			{/each}

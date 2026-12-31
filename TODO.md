@@ -155,7 +155,10 @@ Most wrong meanings start as misread Japanese. The translator only gets the text
   - [x] Backend: translate with Ollama, LM Studio or llama.cpp, with or without the page image, and switch between translators
   - [x] Settings window and a switch in the Translation panel
   - [ ] Try it with the real Ollama and LM Studio. So far only stand-ins and llama.cpp were used
-  - [ ] Built-in translator, so that no other program is needed. Gemma 4 12B as the standard, E4B for less memory, and larger and uncensored ones as untested options
+  - [x] Built-in translator, so that no other program is needed: "On this computer" in Settings > Translators downloads llama.cpp and a model, or uses a model file the user has
+  - [ ] Try the built-in translator on Linux and on a Mac with an Apple chip. There is no ready llama.cpp for Macs with an Intel processor
+  - [ ] Try the larger models and the uncensored one. The window says that they aren't tested
+  - [ ] Offer Qwen models for download too, next to Gemma. In our first test, Qwen3.5 9B put some lines in the wrong bubble and changed meanings, so check how it is asked and try newer versions
   - [ ] Choose what to download, and into which folder, at the first start
 - [ ] **Use the graphics card for finding, reading and cleaning.** These run only on the processor, unless someone installs the package for NVIDIA cards. Try AMD, Intel and NVIDIA graphics, built-in ones too, and measure the speed and whether the results stay the same. NPUs are left out on purpose (decided on 31 December 2026): they save power more than time, and each brand needs its own version of every model
 - [ ] **Recognise characters with a local vision-language model** — Let users choose an image-capable model in Ollama or LM Studio for character recognition, independently of their translation model. Keep page images and character references on the user's computer.

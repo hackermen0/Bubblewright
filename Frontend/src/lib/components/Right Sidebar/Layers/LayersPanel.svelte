@@ -2,6 +2,7 @@
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
 	import LayersIcon from '@lucide/svelte/icons/layers';
 	import Loader from '$lib/components/ui/Loader.svelte';
+	import ScrollArea from '$lib/components/ui/ScrollArea.svelte';
 	import PanelsTopLeft from '@lucide/svelte/icons/panels-top-left';
 	import { onMount, untrack } from 'svelte';
 	import { Button, editorState, layers } from '$lib';
@@ -12,7 +13,7 @@
 
 	let isOpen = $state(true);
 	onMount(() => (isOpen = localStorage.getItem(CLOSED) !== 'true'));
-	let list = $state<HTMLElement>();
+	let list = $state<HTMLDivElement>();
 	/** Groups that were opened or closed by hand. Panels start open, and bubbles closed. */
 	let folded = $state<Record<string, boolean>>({});
 
@@ -84,9 +85,12 @@
 
 	{#if isOpen}
 		{#if page}
-			<ul bind:this={list} class="-mx-2 flex max-h-80 flex-col overflow-y-auto">
-				{@render rows(layers.tree, 0)}
-			</ul>
+			<!-- As wide as the panel, so that the bar stands beside the rows. -->
+			<ScrollArea bind:ref={list} class="-mr-4 -ml-2 max-h-80" contentClass="pr-2">
+				<ul class="flex flex-col">
+					{@render rows(layers.tree, 0)}
+				</ul>
+			</ScrollArea>
 			{#if layers.isFinding}
 				<p role="status" class="text-muted flex items-center gap-2 px-1 text-xs">
 					<Loader />Finding the panels...

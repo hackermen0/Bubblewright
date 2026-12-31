@@ -86,7 +86,7 @@
 			Untick what is wrong. You can change everything afterwards, and what you wrote yourself is
 			never replaced.
 		</p>
-		<div class="mt-4 max-h-[58vh] space-y-5 overflow-y-auto text-sm">
+		<div class="mt-4 space-y-5 text-sm">
 			{#each GROUPS as [kind, title] (kind)}
 				{@const group = offered.filter((s) => s.kind === kind)}
 				{#if group.length || (kind === 'notes' && hasSummary)}

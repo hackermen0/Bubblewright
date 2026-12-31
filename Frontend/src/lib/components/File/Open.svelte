@@ -26,6 +26,7 @@
 	import LibraryBig from '@lucide/svelte/icons/library-big';
 	import Plus from '@lucide/svelte/icons/plus';
 	import Loader from '$lib/components/ui/Loader.svelte';
+	import ScrollArea from '$lib/components/ui/ScrollArea.svelte';
 
 	let fileInput = $state<HTMLInputElement | null>(null);
 	let { buttonName, variant, size, icon }: Props = $props();
@@ -131,7 +132,7 @@
 				{/if}
 			</div>
 
-			<div class="max-h-60 overflow-y-auto py-1">
+			<ScrollArea class="max-h-60" contentClass="py-1">
 				{#if isLoading && series.length === 0}
 					<div class="flex items-center gap-2 px-4 py-3 text-sm text-faint">
 						<Loader />
@@ -160,7 +161,7 @@
 						{/each}
 					{/each}
 				{/if}
-			</div>
+			</ScrollArea>
 
 			<div class="mt-1 border-t border-line-soft pt-1">
 				{#if into}

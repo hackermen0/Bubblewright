@@ -2,6 +2,7 @@
 	import type { Snippet } from 'svelte';
 	import { onMount } from 'svelte';
 	import Loader from '$lib/components/ui/Loader.svelte';
+	import ScrollArea from '$lib/components/ui/ScrollArea.svelte';
 	import { BACKEND_URL } from '$lib/config';
 	import { apiListSeries, type SeriesMetadata } from '$lib/stores/EditorApi';
 	import Settings from '$lib/components/Bottombar/Settings/Settings.svelte';
@@ -51,27 +52,31 @@
 		</a>
 	</header>
 
-	<main class="bg-well flex-1 overflow-y-auto shadow-inner">
-		{#if series === null}
-			<div
-				role="status"
-				class="text-soft flex h-full flex-col items-center justify-center gap-3 px-6 text-center text-sm"
-			>
-				<Loader class="size-6" />
-				{#if failedAttempts < ATTEMPTS_BEFORE_WARNING}
-					<p>
-						{failedAttempts === 0 ? 'Loading your series...' : 'Waiting for the server to start...'}
-					</p>
-				{:else}
-					<p class="text-primary font-semibold">No response from the server at {BACKEND_URL}</p>
-					<p>Check that the backend is running. This screen will connect as soon as it is.</p>
-				{/if}
-			</div>
-		{:else}
-			<div class={isWide ? 'flex min-h-full flex-col px-6 py-5' : 'mx-auto max-w-6xl px-6 py-8'}>
-				{@render children()}
-			</div>
-		{/if}
+	<main class="bg-well flex min-h-0 flex-1 flex-col shadow-inner">
+		<ScrollArea class="flex-1">
+			{#if series === null}
+				<div
+					role="status"
+					class="text-soft flex h-full flex-col items-center justify-center gap-3 px-6 text-center text-sm"
+				>
+					<Loader class="size-6" />
+					{#if failedAttempts < ATTEMPTS_BEFORE_WARNING}
+						<p>
+							{failedAttempts === 0
+								? 'Loading your series...'
+								: 'Waiting for the server to start...'}
+						</p>
+					{:else}
+						<p class="text-primary font-semibold">No response from the server at {BACKEND_URL}</p>
+						<p>Check that the backend is running. This screen will connect as soon as it is.</p>
+					{/if}
+				</div>
+			{:else}
+				<div class={isWide ? 'flex min-h-full flex-col px-6 py-5' : 'mx-auto max-w-6xl px-6 py-8'}>
+					{@render children()}
+				</div>
+			{/if}
+		</ScrollArea>
 	</main>
 
 	<footer
