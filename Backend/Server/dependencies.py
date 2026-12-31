@@ -56,12 +56,12 @@ def get_ocr_processor():
     return MangaOCRProcessor([_weights(MODELS_DIR / name) for name in READER_FILES])
 
 
-def get_manga_translator():
-    """The one the user chose. Made anew each time, so a changed key or model is used at once."""
+def get_manga_translator(which: str | None = None):
+    """This one, or else the one in use. Made anew each time, so a changed key or model is used at once."""
     from translation import local, settings, translate
 
     chosen = settings.load()
-    if chosen.is_local:
+    if (which or chosen.translator) == "local":
         return local.LocalTranslator(
             chosen.local_address, chosen.local_model, chosen.local_send_image
         )

@@ -149,11 +149,12 @@ Most wrong meanings start as misread Japanese. The translator only gets the text
   - [ ] Let users choose a provider and model in Settings and add, test or remove their own API key for each provider. Keep keys on this computer and send each key only to its provider.
   - [ ] Use the selected provider for translation and proofreading. Offer page images only for models that support them and never switch providers without asking.
 - [ ] **Translate with a local LLM**, on the user's own computer: free, private and offline, with no key
-  - [ ] Connect to a program that runs the model, such as Ollama or LM Studio, so the app doesn't have to include one. Choose the address and model in Settings
-  - [ ] Send it the same characters, terms and story as Gemini, shortened for models that can't take as much text
+  - [x] Connect to a program that runs the model, such as Ollama or LM Studio, so the app doesn't have to include one. Choose the address and model in Settings
+  - [x] Send it the same characters, terms and story as Gemini
   - [x] Compare a few models with Gemini on the same pages before recommending any: how good the English is, seconds a page, and the graphics memory each needs. Gemma 4 12B was the best of three on 31 December 2026
   - [x] Backend: translate with Ollama, LM Studio or llama.cpp, with or without the page image, and switch between translators
-  - [ ] Settings window and a switch in the Translation panel
+  - [x] Settings window and a switch in the Translation panel
+  - [ ] Try it with the real Ollama and LM Studio. So far only stand-ins and llama.cpp were used
   - [ ] Built-in translator, so that no other program is needed. Gemma 4 12B as the standard, E4B for less memory, and larger and uncensored ones as untested options
   - [ ] Choose what to download, and into which folder, at the first start
 - [ ] **Use the graphics card for finding, reading and cleaning.** These run only on the processor, unless someone installs the package for NVIDIA cards. Try AMD, Intel and NVIDIA graphics, built-in ones too, and measure the speed and whether the results stay the same. NPUs are left out on purpose (decided on 31 December 2026): they save power more than time, and each brand needs its own version of every model
@@ -189,7 +190,7 @@ A series holds what its chapters share, and the translator gets the parts it nee
   - [x] Characters as a graph: a face from the manga for each, and lines for how they are related and what they call each other
   - [x] A sheet for each character: names, pronouns, role, looks, way of speaking and notes
   - [x] Terms and running jokes, story notes, a summary for each chapter, and honorifics (kept by default)
-  - [x] "What Gemini sees": the exact text for a page, with its cost
+  - [x] "What the translator sees": the exact text for a page, with its cost
   - [x] Change a name on pages that are already translated
   - [x] Export and import a series
 - [x] **4. Send it to Gemini**

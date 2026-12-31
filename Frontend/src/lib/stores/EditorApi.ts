@@ -155,7 +155,7 @@ export const apiPreviewFillIn = (workspaceId: string): Promise<FillInPreview> =>
     ask(`workspace/${workspaceId}/story/preview`, 'GET');
 
 /**
- * Asks Gemini for suggestions from the text of a chapter. They are kept with the series until
+ * Asks the translator for suggestions from the text of a chapter. They are kept with the series until
  * the user has looked at them. Returns false if the user stopped it.
  */
 export const apiFillIn = async (
@@ -272,7 +272,7 @@ export interface TranslationPreview {
     dollars: number | null;
 }
 
-/** What would be sent to Gemini for a page. Sends nothing. */
+/** What would be sent to the translator for a page. Sends nothing. */
 export const apiPreviewTranslation = (
     workspaceId: string,
     pageId: string

@@ -149,7 +149,7 @@ If a chapter uses a font that isn't there, the panel says so and the text is sho
 
 ### Translation settings
 
-Open **Settings > API key and model** to add your Gemini key. It is only sent to Google, and the server only answers the editor on the same computer, so other websites cannot use it. On Windows, it is saved encrypted.
+Open **Settings > Translators** to add your Gemini key. It is only sent to Google, and the server only answers the editor on the same computer, so other websites cannot use it. On Windows, it is saved encrypted.
 
 <details>
 <summary><b>Models, page images, prices and what is saved</b></summary>

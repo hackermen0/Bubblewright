@@ -386,7 +386,7 @@ def test_several_translators_can_be_set_up_and_switched(client):
     client.put(f"{URL}/local", json=chosen)
     both = client.put(f"{URL}/translators", json={"translators": ["local", "gemini"], "translator": "local"})
     assert both.json()["translators"] == ["gemini", "local"] and both.json()["translator"] == "local"
-    assert both.json()["local"] == chosen | {"address": "http://localhost:11434"}
+    assert both.json()["local"] == chosen | {"address": "http://localhost:11434", "name": MODEL}
     now = settings.load()
     assert (now.model_in_use, now.shows_page, now.at_half_price) == (MODEL, False, False)
     assert isinstance(dependencies.get_manga_translator(), LocalTranslator)
@@ -458,3 +458,6 @@ def test_the_model_can_be_tried_in_the_settings(client, serve):
     use_local(client, serve("lmstudio", "OK"))
     reply = client.post(f"{URL}/test").json()
     assert reply["ok"] is True and reply["message"].startswith(f"{MODEL} works")
+    # Also one that is not in use, here without a key.
+    reply = client.post(f"{URL}/test", json={"translator": "gemini"}).json()
+    assert reply["ok"] is False and "API key" in reply["message"]

@@ -1,11 +1,12 @@
 <script lang="ts">
-	import { onDestroy } from 'svelte';
+	import { onDestroy, untrack } from 'svelte';
 	import { Button, editorState } from '$lib';
 	import { count } from '$lib/components/Library/editedAgo';
 	import { field } from '$lib/components/Library/field';
 	import Modal from '$lib/components/Library/Modal.svelte';
-	import GeminiWait from '$lib/components/ui/GeminiWait.svelte';
 	import ProgressBar from '$lib/components/ui/ProgressBar.svelte';
+	import TranslatorSwitch from '$lib/components/ui/TranslatorSwitch.svelte';
+	import TranslatorWait from '$lib/components/ui/TranslatorWait.svelte';
 	import {
 		apiDetect,
 		apiEndFillIn,
@@ -17,6 +18,8 @@
 		type FillInPreview
 	} from '$lib/stores/EditorApi';
 	import { seriesState } from '$lib/stores/Series.svelte';
+	import { forHowMuch } from '$lib/stores/TranslationSettings';
+	import { translators } from '$lib/stores/Translators.svelte';
 
 	interface Props {
 		chapters: ChapterMetadata[];
@@ -64,7 +67,11 @@
 		}
 	}
 
-	look();
+	// What is sent, and what it costs, depends on the translator
+	$effect(() => {
+		void translators.settings;
+		untrack(look);
+	});
 
 	/** Finds and reads the text on pages where nobody has done that yet. Free, on this computer. */
 	async function readPages() {
@@ -97,6 +104,7 @@
 	}
 
 	async function fillIn() {
+		if (!(await translators.canTranslate())) return;
 		error = '';
 		wait = { since: Date.now(), halfPrice: preview?.half_price ?? false };
 		try {
@@ -124,7 +132,6 @@
 	}
 
 	let isBusy = $derived(Boolean(reading || wait));
-	const cents = (dollars: number) => `${(dollars * 100).toFixed(1)}¢`;
 </script>
 
 <Modal
@@ -136,8 +143,8 @@
 	onclose={onclose}
 >
 	<p class="text-soft text-sm">
-		Gemini reads the text of one chapter and suggests its characters, how they are related, terms,
-		jokes and a summary. You choose what to keep. Faces are not included.
+		{translators.current?.name ?? 'The translator'} reads the text of one chapter and suggests its characters,
+		how they are related, terms, jokes and a summary. You choose what to keep. Faces are not included.
 	</p>
 	<select
 		class="{field} mt-4 text-sm"
@@ -152,8 +159,20 @@
 	</select>
 
 	<div class="mt-4 flex min-h-16 flex-col gap-3 text-sm">
+		<TranslatorSwitch disabled={isBusy} />
+		{#if translators.current?.isLocal}
+			<p class="text-muted text-xs">
+				Models on your own computer often read names wrong and can mix people up. Check what they
+				suggest.
+			</p>
+		{/if}
 		{#if wait}
-			<GeminiWait since={wait.since} halfPrice={wait.halfPrice} onend={end} />
+			<TranslatorWait
+				since={wait.since}
+				halfPrice={wait.halfPrice}
+				translator={translators.current}
+				onend={end}
+			/>
 			<p class="text-muted text-xs">
 				You can close this window. The suggestions wait for you in the series.
 			</p>
@@ -185,10 +204,11 @@
 			{/if}
 			{#if preview.lines}
 				<p class="text-strong">
-					Sends {count(preview.lines, 'line')} of Japanese to {preview.model}{preview.dollars ===
-					null
-						? ''
-						: `, for about ${cents(preview.dollars)} on a paid key${preview.half_price ? ' at half price' : ''}`}.
+					Sends {count(preview.lines, 'line')} of Japanese to {preview.model}{forHowMuch(
+						preview.dollars,
+						preview.half_price,
+						1
+					)}.
 				</p>
 			{/if}
 		{/if}

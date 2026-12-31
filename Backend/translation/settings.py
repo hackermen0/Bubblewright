@@ -262,6 +262,7 @@ def describe() -> dict:
         "local": {
             "address": settings.local_address,
             "model": settings.local_model,
+            "name": local_servers.short_name(settings.local_model),
             "send_image": settings.local_send_image,
         },
     }

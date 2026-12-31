@@ -9,11 +9,13 @@
 	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
 	import Users from '@lucide/svelte/icons/users';
 	import Loader from '$lib/components/ui/Loader.svelte';
+	import TranslatorSwitch from '$lib/components/ui/TranslatorSwitch.svelte';
 	import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
 	import ScanText from '@lucide/svelte/icons/scan-text';
 	import { Button, editorState, historyManager, layers } from '$lib';
 	import { Separator } from 'bits-ui';
 	import { ask } from '$lib/stores/Question.svelte';
+	import { translators } from '$lib/stores/Translators.svelte';
 
 	let bubbles = $derived(editorState.activePage?.bubbles || []);
 	let totalBubbles = $derived(bubbles.length);
@@ -31,6 +33,9 @@
 	let missing = $derived(
 		bubbles.filter((b) => !b.en_text?.trim() && !layers.isTextLocked(b)).length
 	);
+
+	let translator = $derived(translators.current);
+	let askAgain = $derived(`Ask ${translator?.name ?? 'the translator'} again for this text only.`);
 
 	/** How the last run on a page went, if that is not clear from the texts. */
 	let note = $state<{ pageId: string; text: string } | null>(null);
@@ -81,6 +86,7 @@
 			say('No Japanese could be read. Check the shapes, or type it in yourself.');
 			return;
 		}
+		if (!(await translators.canTranslate())) return;
 		const translated = await editorState.runTranslation(page, which);
 		if (translated === null) return;
 
@@ -109,9 +115,10 @@
 
 	async function handleTranslateAgain() {
 		const page = editorState.activePage;
+		if (!(await translators.canTranslate())) return;
 		const isSure = await ask({
 			title: 'Translate the whole page again?',
-			text: 'This uses tokens and replaces the English, including your own changes.',
+			text: `This ${translators.current?.isLocal ? 'is free, but' : 'uses tokens and'} replaces the English, including your own changes.`,
 			action: 'Translate all again'
 		});
 		if (!isSure) return;
@@ -216,6 +223,17 @@
 			</div>
 
 			<div class="flex w-full flex-col gap-3">
+				<TranslatorSwitch disabled={isBusy} />
+				{#if translator?.isLocal && !translator.seesPage}
+					<p class="text-muted px-1 text-xs">
+						{translator.name} gets only the text, not the page, so misread Japanese stays wrong.
+						<button
+							type="button"
+							class="hover:text-ink cursor-pointer underline"
+							onclick={() => (translators.isOpen = true)}>Change</button
+						>
+					</p>
+				{/if}
 				<Button
 					variant="ghost"
 					class="border-primary-border hover:border-accent hover:text-accent-ink hover:bg-accent/5 flex w-full flex-row gap-3 border-2"
@@ -264,7 +282,9 @@
 								variant="ghost"
 								size="sm"
 								class="border-primary-border h-8 flex-1 border text-xs"
-								title="Sends the whole page to Gemini again, and is paid for again"
+								title={translator?.isLocal
+									? 'Translates the whole page again. Free.'
+									: 'Sends the whole page to Gemini again, and is paid for again'}
 								onclick={handleTranslateAgain}
 								disabled={isBusy}
 							>
@@ -345,7 +365,9 @@
 						size="sm"
 						class="h-6 px-2 text-xs"
 						title={activeBubble?.en_text?.trim()
-							? 'Ask Gemini again for this text only. It thinks a little longer, so this can cost as much as a whole page.'
+							? translator?.isLocal
+								? `${askAgain} Free.`
+								: `${askAgain} It thinks a little longer, so this can cost as much as a whole page.`
 							: 'Read and translate this text only'}
 						onclick={() => handleTranslate(activeBubble.id)}
 						disabled={isBusy ||

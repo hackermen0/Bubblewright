@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import { Button, editorState } from '$lib';
@@ -11,6 +12,8 @@
 		type TranslationPreview
 	} from '$lib/stores/EditorApi';
 	import { seriesState } from '$lib/stores/Series.svelte';
+	import { forHowMuch } from '$lib/stores/TranslationSettings';
+	import { translators } from '$lib/stores/Translators.svelte';
 
 	let { chapters }: { chapters: ChapterMetadata[] } = $props();
 
@@ -67,7 +70,11 @@
 	if (open) loadChapter(editorState.activePageId);
 	else if (chapters.length) loadChapter();
 
-	const cents = (dollars: number) => `${(dollars * 100).toFixed(2)}¢`;
+	// Each translator gets something else
+	$effect(() => {
+		void translators.settings;
+		untrack(load);
+	});
 </script>
 
 <div class="flex max-w-3xl flex-col gap-5">
@@ -125,10 +132,11 @@
 				{/if}
 				{count(preview.texts, 'text')} to {preview.model}{preview.image
 					? ' with a picture of the page'
-					: ''}: about {(tokens_in + tokens_out).toLocaleString('en')} tokens{preview.dollars ===
-				null
-					? ''
-					: `, or ${cents(preview.dollars)} on a paid key${preview.half_price ? ' at half price' : ''}`}.
+					: ''}: about {(tokens_in + tokens_out).toLocaleString('en')} tokens{forHowMuch(
+					preview.dollars,
+					preview.half_price,
+					2
+				)}.
 			</p>
 			{#each [['Instructions', instructions], ['The page', text]] as [title, sent] (title)}
 				<section>

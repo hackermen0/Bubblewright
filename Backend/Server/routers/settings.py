@@ -12,6 +12,7 @@ from models import (
     ServerAddress,
     TranslationPreferencesPayload,
     TranslatorsPayload,
+    TranslatorToTest,
 )
 from translation import local_servers, settings, usage
 
@@ -123,9 +124,10 @@ def delete_env_key():
 
 
 @router.post("/test")
-def test_translator():
-    """Ask the chosen model for one word, to see whether it works."""
+def test_translator(payload: TranslatorToTest | None = None):
+    """Ask a model for one word, to see whether it works. Without a choice, the one in use."""
+    which = payload.translator if payload else None
     try:
-        return {"ok": True, "message": dependencies.get_manga_translator().check()}
+        return {"ok": True, "message": dependencies.get_manga_translator(which).check()}
     except Exception as e:
         return {"ok": False, "message": str(e)}

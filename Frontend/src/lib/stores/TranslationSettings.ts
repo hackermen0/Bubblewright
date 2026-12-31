@@ -13,7 +13,50 @@ export interface TranslationModel {
 	output_price: number;
 }
 
+/** "local" is a model in Ollama, LM Studio or a similar program. */
+export type TranslatorId = 'gemini' | 'local';
+
+export interface LocalChoice {
+	address: string;
+	model: string;
+	send_image: boolean;
+}
+
+export interface LocalModel {
+	id: string;
+	name: string;
+	/** Null if the program doesn't say. */
+	sees_images: boolean | null;
+	/** It is listed there, but runs on servers of the company behind the program. */
+	in_the_cloud: boolean;
+}
+
+/** A program that runs models, such as Ollama. */
+export interface LocalServer {
+	name: string;
+	address: string;
+	on_this_computer: boolean;
+	models: LocalModel[];
+}
+
+export interface TestResult {
+	ok: boolean;
+	message: string;
+}
+
+/** Changes or tests something in the settings window, which shows how it went. */
+export type Run = (
+	kind: 'saving' | 'testing',
+	action: () => Promise<TranslationSettings | TestResult>
+) => Promise<void>;
+
 export interface TranslationSettings {
+	/** Those the user picked, though they may still need a key or a model. */
+	translators: TranslatorId[];
+	/** The one in use. */
+	translator: TranslatorId;
+	/** `name` is the model without the folders of its file. */
+	local: LocalChoice & { name: string };
 	/** The key saved in the app, which is used before the one from .env. */
 	saved_key: { ending: string } | null;
 	/** `can_delete` is false for a system variable, which only the user can remove. */
@@ -42,12 +85,16 @@ export interface TranslationUsage {
 		/** Whether the page image was sent. Missing for translations from before this was noted. */
 		image?: boolean;
 		texts: number;
-		/** Texts Gemini gave no answer for. */
+		/** Texts without an answer. */
 		skipped: number;
 		tokens: number;
-		/** Null when the model's price is not known. */
+		/** 0 for local models, and null when the price is not known. */
 		dollars: number | null;
 		half_price: boolean;
+		/** How long a local model took. */
+		seconds?: number;
+		/** Texts a local model refused. They are among the skipped ones. */
+		refused?: number;
 	}[];
 }
 
@@ -77,7 +124,44 @@ export const savePreferences = (preferences: {
 	send_image: boolean;
 	half_price: boolean;
 }) => request<TranslationSettings>('PUT', '', preferences);
-export const testKey = () => request<{ ok: boolean; message: string }>('POST', '/test');
+export const testTranslator = (translator: TranslatorId) =>
+	request<TestResult>('POST', '/test', { translator });
+export const saveTranslators = (translators: TranslatorId[], translator: TranslatorId) =>
+	request<TranslationSettings>('PUT', '/translators', { translators, translator });
+export const saveLocal = (choice: LocalChoice) =>
+	request<TranslationSettings>('PUT', '/local', choice);
+/** The programs that run models at this address, or without one, on this computer. */
+export const findServers = async (address = ''): Promise<LocalServer[]> =>
+	(await request<{ servers: LocalServer[] }>('POST', '/local/servers', { address })).servers;
+
+export interface Translator {
+	id: TranslatorId;
+	name: string;
+	isLocal: boolean;
+	/** Whether it gets the page image. */
+	seesPage: boolean;
+}
+
+/** Those that can start right away: Gemini with a key, and a local model that was chosen. */
+export function readyTranslators(settings: TranslationSettings): Translator[] {
+	const { translators, local } = settings;
+	const ready: Translator[] = [];
+	if (translators.includes('gemini') && (settings.saved_key || settings.env_key)) {
+		ready.push({ id: 'gemini', name: 'Gemini', isLocal: false, seesPage: settings.send_image });
+	}
+	if (translators.includes('local') && local.model) {
+		ready.push({ id: 'local', name: local.name, isLocal: true, seesPage: local.send_image });
+	}
+	return ready;
+}
+
+/** The end of a sentence about what is sent: what that costs, if it is known. */
+export function forHowMuch(dollars: number | null, halfPrice: boolean, digits: number): string {
+	if (dollars === null) return '';
+	if (dollars === 0) return ', for free';
+	const cents = `${(dollars * 100).toFixed(digits)}¢`;
+	return `, for about ${cents} on a paid key${halfPrice ? ' at half price' : ''}`;
+}
 
 // Average tokens for one page of a 7-page chapter, measured with Gemini Helium.
 const PAGE_TOKENS = {

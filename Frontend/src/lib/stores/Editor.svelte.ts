@@ -36,6 +36,8 @@ import { loadPatches } from '$lib/export/strokes';
 import { matchedTypeset } from '$lib/sfx/style';
 import { save } from './saving';
 import { toasts } from './Toasts.svelte';
+import type { Translator } from './TranslationSettings';
+import { translators } from './Translators.svelte';
 
 class EditorState {
     activeSession = $state('detection');
@@ -56,7 +58,12 @@ class EditorState {
     isOcrProcessing = $state<boolean>(false);
     isTranslating = $state<boolean>(false);
     /** The translation that is running, once it takes longer than usual. */
-    translationWait = $state<{ page: MangaPage; since: number; halfPrice: boolean } | null>(null);
+    translationWait = $state<{
+        page: MangaPage;
+        since: number;
+        halfPrice: boolean;
+        translator?: Translator;
+    } | null>(null);
     isMatchingSfx = $state<boolean>(false);
     pages = $state<MangaPage[]>([]);
 
@@ -367,6 +374,11 @@ class EditorState {
         historyManager.recordState(page.pageId);
 
         this.isTranslating = true;
+        const translator = translators.current;
+        // A model on this computer always takes a while
+        if (translator?.isLocal) {
+            this.translationWait = { page, since: Date.now(), halfPrice: false, translator };
+        }
 
         try {
             const data = await apiRunTranslation(
@@ -377,7 +389,8 @@ class EditorState {
                     this.translationWait = {
                         page,
                         since: Date.now() - seconds * 1000,
-                        halfPrice: half_price
+                        halfPrice: half_price,
+                        translator
                     };
                 }
             );
@@ -385,6 +398,7 @@ class EditorState {
                 page.bubbles = data.bubbles;
                 const count = (data.translated ?? 0) + (data.free ?? 0);
                 if (count > 0 && page !== this.activePage) this.sayTranslated(page);
+                if (data.spent?.refused) this.sayRefused(data.spent.refused, translator);
                 return count;
             }
         } catch (error) {
@@ -400,6 +414,12 @@ class EditorState {
     private sayFailed(error: unknown, what: string) {
         if (error instanceof ModelsNotReady && error.message) toasts.info(error.message);
         else toasts.error(`${what} Check that the server is running, then try again.`);
+    }
+
+    private sayRefused(texts: number, translator?: Translator) {
+        toasts.info(
+            `${translator?.name ?? 'The model'} refused to translate ${texts === 1 ? '1 text' : `${texts} texts`}. Try another model, or type the English yourself.`
+        );
     }
 
     /** For a page that the user has left in the meantime. */

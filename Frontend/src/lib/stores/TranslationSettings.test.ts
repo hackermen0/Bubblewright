@@ -1,6 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { apiEndTranslationWait, apiRunTranslation } from './EditorApi';
-import { money, pageCost, type TranslationModel } from './TranslationSettings';
+import {
+	forHowMuch,
+	money,
+	pageCost,
+	readyTranslators,
+	type TranslationModel,
+	type TranslationSettings
+} from './TranslationSettings';
 
 describe('pageCost', () => {
 	const helium = { input_price: 1.5, output_price: 7.5, thinking: 'minimal' } as TranslationModel;
@@ -20,6 +27,42 @@ describe('pageCost', () => {
 it('shows small amounts in cents', () => {
 	expect(money(0.0013)).toBe('0.13¢');
 	expect(money(1.2)).toBe('$1.20');
+});
+
+it('says what something costs, if that is known', () => {
+	expect(forHowMuch(null, false, 2)).toBe('');
+	expect(forHowMuch(0, false, 2)).toBe(', for free');
+	expect(forHowMuch(0.0014, true, 2)).toBe(', for about 0.14¢ on a paid key at half price');
+});
+
+describe('readyTranslators', () => {
+	const settings = {
+		translators: ['gemini', 'local'],
+		saved_key: null,
+		env_key: null,
+		send_image: true,
+		local: { address: '', model: '', name: '', send_image: false }
+	} as unknown as TranslationSettings;
+	const saved_key = { ending: '1a2b' };
+	const local = { address: 'http://localhost:1234', model: 'a/b', name: 'b', send_image: false };
+	const names = (changed: Partial<TranslationSettings>) =>
+		readyTranslators({ ...settings, ...changed }).map(({ name }) => name);
+
+	it('leaves out those without a key or a model', () => {
+		expect(names({})).toEqual([]);
+		expect(names({ saved_key })).toEqual(['Gemini']);
+		expect(names({ local })).toEqual(['b']);
+		expect(names({ saved_key, local })).toEqual(['Gemini', 'b']);
+	});
+
+	it('leaves out those the user does not want', () => {
+		expect(names({ saved_key, local, translators: ['local'] })).toEqual(['b']);
+	});
+
+	it('knows which of them get the page', () => {
+		const seen = readyTranslators({ ...settings, saved_key, local });
+		expect(seen.map(({ seesPage }) => seesPage)).toEqual([true, false]);
+	});
 });
 
 describe('apiRunTranslation', () => {

@@ -61,7 +61,11 @@
 	}
 </script>
 
-<svelte:window onkeydown={(e) => e.key === 'Escape' && (!isWorking || canStop) && onclose()} />
+<!-- A window on top of this one marks the key as used. -->
+<svelte:window
+	onkeydown={(e) =>
+		e.key === 'Escape' && !e.defaultPrevented && (!isWorking || canStop) && onclose()}
+/>
 
 <div class="fixed inset-0 z-[100] flex items-center justify-center bg-black/50">
 	<div

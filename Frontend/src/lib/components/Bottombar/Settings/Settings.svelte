@@ -8,11 +8,10 @@
     import { Appearance, Theme } from "$lib/enums/Theme";
     import LetteringSettings from "./LetteringSettings.svelte";
     import ShortcutSettings from "./ShortcutSettings.svelte";
-    import TranslationSettings from "./TranslationSettings.svelte";
     import TranslationUsage from "./TranslationUsage.svelte";
+    import { translators } from "$lib/stores/Translators.svelte";
 
     let menuOpen = $state(false);
-    let translationOpen = $state(false);
     let usageOpen = $state(false);
     let shortcutsOpen = $state(false);
 
@@ -38,7 +37,6 @@
 
 
 <!-- Outside the menu, which goes away when a window opens. -->
-<TranslationSettings bind:open={translationOpen} />
 <TranslationUsage bind:open={usageOpen} />
 <ShortcutSettings bind:open={shortcutsOpen} />
 <div>
@@ -64,10 +62,10 @@
                                 variant={"ghost"}
                                 onclick={() => {
                                     menuOpen = false;
-                                    translationOpen = true;
+                                    translators.isOpen = true;
                                 }}
                             >
-                                <span>API key and model</span>
+                                <span>Translators</span>
                                 <ChevronRight/>
                             </Button>
                             <Button

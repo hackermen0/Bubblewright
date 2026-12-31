@@ -281,6 +281,10 @@ class LocalModelPayload(BaseModel):
     send_image: bool = False
 
 
+class TranslatorToTest(BaseModel):
+    translator: Literal["gemini", "local"] | None = None
+
+
 class ServerAddress(BaseModel):
     address: str = ""
 

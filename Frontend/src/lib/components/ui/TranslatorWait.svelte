@@ -2,17 +2,19 @@
 	import type { Snippet } from 'svelte';
 	import Button from './Button.svelte';
 	import Loader from './Loader.svelte';
+	import type { Translator } from '$lib/stores/TranslationSettings';
 
 	interface Props {
 		/** When the wait began, in milliseconds. */
 		since: number;
 		halfPrice: boolean;
+		translator?: Translator;
 		onend: (how: 'stop' | 'full-price') => Promise<void>;
 		/** What it is for, if that is not clear. */
 		children?: Snippet;
 	}
 
-	let { since, halfPrice, onend, children }: Props = $props();
+	let { since, halfPrice, translator, onend, children }: Props = $props();
 
 	let ending = $state(false);
 	let now = $state(Date.now());
@@ -39,7 +41,11 @@
 	<div class="flex justify-between gap-3">
 		<Loader class="mt-0.5" />
 		<p role="status" class="flex-1">
-			{halfPrice ? "Waiting for Google's half-price queue" : 'Waiting for Gemini'}
+			{#if halfPrice}
+				Waiting for Google's half-price queue
+			{:else}
+				Waiting for {translator?.name ?? 'the translator'}
+			{/if}
 			{@render children?.()}
 		</p>
 		<p class="tabular-nums">{clock}</p>
@@ -71,6 +77,10 @@
 		<p class="text-muted text-xs">
 			This can take up to 15 minutes. If you end it, Google may still charge for the half-price
 			request.
+		</p>
+	{:else if translator?.isLocal}
+		<p class="text-muted text-xs">
+			The first page takes longer, because the model has to be loaded.
 		</p>
 	{/if}
 </div>

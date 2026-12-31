@@ -23,7 +23,8 @@
 	const details = (entry: TranslationUsage['recent'][number]) =>
 		[
 			entry.image === undefined ? '' : entry.image ? 'with page image' : 'text only',
-			entry.half_price ? 'half price' : ''
+			entry.half_price ? 'half price' : '',
+			entry.seconds ? `${Math.round(entry.seconds)} seconds` : ''
 		]
 			.filter(Boolean)
 			.join(', ');
@@ -39,8 +40,8 @@
 			<div>
 				<Dialog.Title class="text-lg font-semibold">Usage and costs</Dialog.Title>
 				<Dialog.Description class="text-muted">
-					What translating has used on this computer. Costs are for paid keys; free keys are not
-					charged.
+					What translating has used on this computer. Costs are for paid keys. Free keys and
+					models on your own computer cost nothing.
 					<a
 						class="underline"
 						href="https://aistudio.google.com/usage"
@@ -52,7 +53,7 @@
 
 			{#if usage}
 				<section class="flex flex-col gap-1">
-					<h3 class="font-semibold">This month</h3>
+					<h3 class="font-semibold">Gemini this month</h3>
 					<p>
 						About {money(usage.month.dollars)} for {count(usage.month.tokens, 'token')} in
 						{count(usage.month.requests, 'request')}{usage.month.requests_without_price
@@ -89,12 +90,14 @@
 											<td class="text-right tabular-nums">
 												{entry.texts}
 												{#if entry.skipped}
-													<span class="block text-xs text-warn">{entry.skipped} unanswered</span>
+													<span class="block text-xs text-warn">
+														{entry.skipped} unanswered{entry.refused ? ` (${entry.refused} refused)` : ''}
+													</span>
 												{/if}
 											</td>
 											<td class="text-right tabular-nums">{entry.tokens.toLocaleString('en')}</td>
 											<td class="text-right tabular-nums">
-												{entry.dollars === null ? 'unknown' : money(entry.dollars)}
+												{entry.dollars === null ? 'unknown' : entry.dollars ? money(entry.dollars) : 'Free'}
 											</td>
 										</tr>
 									{/each}

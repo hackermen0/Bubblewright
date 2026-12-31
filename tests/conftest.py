@@ -80,7 +80,7 @@ def stub_model(monkeypatch):
     """Replace a model getter in `dependencies` with a lightweight stand-in."""
 
     def install(getter_name, instance):
-        monkeypatch.setattr(dependencies, getter_name, lambda: instance)
+        monkeypatch.setattr(dependencies, getter_name, lambda *_: instance)
         return instance
 
     return install

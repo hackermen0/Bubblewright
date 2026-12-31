@@ -70,8 +70,8 @@
 				<p class="text-ink font-semibold">Who is in this story?</p>
 				<p class="text-soft max-w-sm text-sm">
 					Add the main characters with a face from the manga, then connect them to show how they are
-					related. Or find them on the pages, and let Gemini suggest who they are with "Fill in from
-					a chapter".
+					related. Or find them on the pages, and let the translator suggest who they are with "Fill
+					in from a chapter".
 				</p>
 				<div class="pointer-events-auto flex gap-3">
 					<Button icon={UserPlus} onclick={add}>Add a character</Button>

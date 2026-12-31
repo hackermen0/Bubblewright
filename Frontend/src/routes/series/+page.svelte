@@ -18,8 +18,8 @@
 	import ChaptersTab from '$lib/components/Series/ChaptersTab.svelte';
 	import CharactersTab from '$lib/components/Series/CharactersTab.svelte';
 	import FillInDialog from '$lib/components/Series/FillInDialog.svelte';
-	import GeminiTab from '$lib/components/Series/GeminiTab.svelte';
 	import NameChangeDialog from '$lib/components/Series/NameChangeDialog.svelte';
+	import SentTab from '$lib/components/Series/SentTab.svelte';
 	import StoryTab from '$lib/components/Series/StoryTab.svelte';
 	import SuggestionsDialog from '$lib/components/Series/SuggestionsDialog.svelte';
 	import TermList from '$lib/components/Series/TermList.svelte';
@@ -48,7 +48,7 @@
 		['characters', 'Characters'],
 		['terms', 'Terms and jokes'],
 		['story', 'Story'],
-		['gemini', 'What Gemini sees']
+		['sent', 'What the translator sees']
 	] as const;
 	type Tab = (typeof TABS)[number][0];
 
@@ -291,7 +291,7 @@
 						size="sm"
 						class="mr-2 h-8"
 						title={series.chapters.length
-							? 'Let Gemini suggest characters, terms and a summary'
+							? 'Let the translator suggest characters, terms and a summary'
 							: 'Add a chapter first'}
 						icon={Sparkles}
 						disabled={series.chapters.length === 0}
@@ -413,7 +413,7 @@
 				{:else if tab === 'story'}
 					<StoryTab story={story} chapters={series.chapters} />
 				{:else}
-					<GeminiTab chapters={series.chapters} />
+					<SentTab chapters={series.chapters} />
 				{/if}
 			{/if}
 		</div>

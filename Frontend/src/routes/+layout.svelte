@@ -3,6 +3,8 @@
 	import { onMount } from 'svelte';
 	import { fonts } from '$lib/stores/Fonts.svelte';
 	import { modelSetup } from '$lib/stores/ModelSetup.svelte';
+	import { translators } from '$lib/stores/Translators.svelte';
+	import TranslationSettings from '$lib/components/Bottombar/Settings/TranslationSettings.svelte';
 	import SetupScreen from '$lib/components/Setup/SetupScreen.svelte';
 	import SetupNote from '$lib/components/Setup/SetupNote.svelte';
 	import QuestionDialog from '$lib/components/ui/QuestionDialog.svelte';
@@ -13,6 +15,7 @@
 	onMount(() => {
 		modelSetup.check();
 		fonts.load();
+		translators.load();
 	});
 </script>
 
@@ -25,6 +28,7 @@
 	{/if}
 {/if}
 
-<!-- Used from everywhere through `toasts` and `ask`. -->
+<!-- Used from everywhere through `translators`, `toasts` and `ask`. -->
+<TranslationSettings />
 <QuestionDialog />
 <Toaster />
