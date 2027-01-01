@@ -6,8 +6,10 @@ It uses the folder where the app keeps its data, so run it on a build machine, n
 with real projects. The page and the pictures it leaves are free art, by David Revoy (CC BY 4.0).
 """
 
+import hashlib
 import json
 import os
+import platform
 import signal
 import subprocess
 import sys
@@ -25,6 +27,12 @@ if MAC:
     DATA = Path.home() / "Library" / "Application Support" / "Bubblewright"
 else:
     DATA = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local" / "share") / "Bubblewright"
+# Far too small to translate, but it shows that llama.cpp runs here. Apache-2.0.
+TINY_MODEL = (
+    "https://huggingface.co/bartowski/SmolLM2-135M-Instruct-GGUF/resolve/"
+    "09816acd5d99df7be770d85ea30822623dab342c/SmolLM2-135M-Instruct-Q4_K_M.gguf",
+    "2e8040ceae7815abe0dcb3540b9995eaa1fa0d2ca9e797d0a635ae4433c68c2d",
+)
 
 
 def wait_for(what, find, seconds):
@@ -89,6 +97,45 @@ def work_on_a_page(server, pictures):
         (pictures / f"cleaned{file.suffix}").write_bytes(file.read_bytes())
 
 
+def try_built_in_translator(server, folder):
+    """Let the app download llama.cpp and run a tiny model with it, as the user's own file."""
+    path = "/api/settings/translation/built-in"
+    info = json.loads(server.ask(path))
+    if MAC and platform.machine() == "x86_64":
+        if info["works_here"]:
+            raise SystemExit("The built-in translator is offered, but llama.cpp has nothing for Intel Macs.")
+        return
+    if not info["memory"]:
+        raise SystemExit("The app could not find out how much memory there is.")
+    print(f"Memory: {info['memory']['free'] / 1e9:.1f} of {info['memory']['total'] / 1e9:.1f} GB free")
+
+    url, checksum = TINY_MODEL
+    model = folder / "tiny.gguf"
+    with urllib.request.urlopen(url, timeout=60) as response:
+        model.write_bytes(response.read())
+    if hashlib.sha256(model.read_bytes()).hexdigest() != checksum:
+        raise SystemExit("The tiny model is damaged.")
+    server.ask(path + "/own/download", b"", method="POST")
+
+    def is_downloaded():
+        own = json.loads(server.ask(path))["own"]
+        if own["state"] == "failed":
+            raise SystemExit("llama.cpp: " + own["problem"])
+        return own["state"] == "ready"
+
+    wait_for("llama.cpp", is_downloaded, 300)
+    choice = {"model": "own", "file": str(model), "send_image": False}
+    server.ask(path, json.dumps(choice).encode(), method="PUT")
+    answer = server.do("/api/settings/translation/test", translator="built_in")
+    print(answer["message"], flush=True)
+    if not answer["ok"]:
+        raise SystemExit("The built-in translator does not work.")
+
+
+def is_llama_running():
+    return subprocess.run(["pgrep", "-f", "llama-server"], stdout=subprocess.DEVNULL).returncode == 0
+
+
 def take_picture(file):
     command = ["screencapture", "-x", file] if MAC else ["import", "-window", "root", file]
     if subprocess.run(command, check=False).returncode:
@@ -137,11 +184,16 @@ def use(program, pictures):
 
         wait_for("Models", is_downloaded, 900)
         work_on_a_page(server, pictures)
+        with tempfile.TemporaryDirectory() as folder:
+            try_built_in_translator(server, Path(folder))
     finally:
         app.send_signal(signal.SIGTERM)
         app.wait(30)
     if server.is_there():
         raise SystemExit("The server is still running after the app was closed.")
+    time.sleep(1)
+    if is_llama_running():
+        raise SystemExit("The translator is still in memory after the app was closed.")
 
 
 if __name__ == "__main__":
