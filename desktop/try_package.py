@@ -3,7 +3,8 @@
     python desktop/try_package.py dist/Bubblewright-Linux-x86_64.AppImage pictures
 
 It uses the folder where the app keeps its data, so run it on a build machine, not on a computer
-with real projects. The page and the pictures it leaves are free art, by David Revoy (CC BY 4.0).
+with real projects. A Windows installer built with --name "Bubblewright Test" has its own folder,
+so it can be tried anywhere. The page and the pictures it leaves are free art, by David Revoy (CC BY 4.0).
 """
 
 import hashlib
@@ -22,8 +23,12 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 PAGE = ROOT / "huggingface" / "demo" / "examples" / "E34P05.jpg"
+PACKAGE = Path(sys.argv[1]).resolve()
 MAC = sys.platform == "darwin"
-if MAC:
+WINDOWS = sys.platform == "win32"
+if WINDOWS:
+    DATA = Path(os.environ["LOCALAPPDATA"]) / PACKAGE.stem.removesuffix("-Setup")
+elif MAC:
     DATA = Path.home() / "Library" / "Application Support" / "Bubblewright"
 else:
     DATA = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local" / "share") / "Bubblewright"
@@ -43,7 +48,7 @@ def wait_for(what, find, seconds):
             return found
         time.sleep(0.5)
     log = DATA / "logs" / "editor.log"
-    raise SystemExit(f"{what}: not within {seconds} s\n{log.read_text() if log.exists() else ''}")
+    raise SystemExit(f"{what}: not within {seconds} s\n{log.read_text(encoding='utf-8') if log.exists() else ''}")
 
 
 class Server:
@@ -133,21 +138,62 @@ def try_built_in_translator(server, folder):
 
 
 def is_llama_running():
+    if WINDOWS:
+        return b"llama-server" in subprocess.check_output(["tasklist"])
     return subprocess.run(["pgrep", "-f", "llama-server"], stdout=subprocess.DEVNULL).returncode == 0
 
 
 def take_picture(file):
-    command = ["screencapture", "-x", file] if MAC else ["import", "-window", "root", file]
+    if not os.environ.get("CI"):
+        return  # it shows the whole screen, which is nobody's business on a real computer
+    if WINDOWS:
+        command = ["powershell", "-NoProfile", "-Command", f"""
+            Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+            $screen = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+            $picture = New-Object System.Drawing.Bitmap $screen.Width, $screen.Height
+            [System.Drawing.Graphics]::FromImage($picture).CopyFromScreen(0, 0, 0, 0, $screen.Size)
+            $picture.Save('{file}')"""]
+    elif MAC:
+        command = ["screencapture", "-x", file]
+    else:
+        command = ["import", "-window", "root", file]
     if subprocess.run(command, check=False).returncode:
         print("No picture of the window could be taken.")
 
 
+def close(app):
+    if WINDOWS:  # like the X of the window, where a signal would only kill it
+        subprocess.run(["taskkill", "/PID", str(app.pid)], check=False, stdout=subprocess.DEVNULL)
+    else:
+        app.send_signal(signal.SIGTERM)
+    app.wait(30)
+
+
+def use_installed(folder, pictures):
+    """Install it for Windows, use it, and remove it again, which has to keep the projects."""
+    quiet = ["/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART"]
+    subprocess.run([PACKAGE, *quiet, f"/DIR={folder}"], check=True, timeout=600)
+    program = folder / "Bubblewright.exe"
+    try:
+        use(program, pictures)
+    finally:
+        subprocess.run([folder / "unins000.exe", *quiet], check=True, timeout=300)
+    wait_for("Uninstall", lambda: not folder.exists(), 120)
+    if not any((DATA / "workspaces").glob("chapter_*/original/*.jpg")):
+        raise SystemExit("Removing the app deleted the projects.")
+
+
 def main():
-    package, pictures = Path(sys.argv[1]).resolve(), Path(sys.argv[2]).resolve()
+    sys.stdout.reconfigure(encoding="utf-8")  # for the Japanese, which Windows can't print otherwise
+    package, pictures = PACKAGE, Path(sys.argv[2]).resolve()
     if DATA.exists():
         raise SystemExit(f"{DATA} exists already. This test needs a computer without the app.")
     pictures.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory() as disk:
+        if WINDOWS:
+            use_installed(Path(disk).resolve() / "app", pictures)
+            print("Everything works.")
+            return
         if MAC:
             subprocess.run(["hdiutil", "attach", "-nobrowse", "-readonly", "-mountpoint", disk,
                             package], check=True, stdout=subprocess.DEVNULL)
@@ -187,8 +233,7 @@ def use(program, pictures):
         with tempfile.TemporaryDirectory() as folder:
             try_built_in_translator(server, Path(folder))
     finally:
-        app.send_signal(signal.SIGTERM)
-        app.wait(30)
+        close(app)
     if server.is_there():
         raise SystemExit("The server is still running after the app was closed.")
     time.sleep(1)

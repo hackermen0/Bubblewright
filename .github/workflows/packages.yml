@@ -1,9 +1,10 @@
-# Builds the Mac and Linux apps, and tries each one with a real page. The files are at the bottom of
-# the run's page on GitHub. The Windows installer is made with desktop/build_windows.py.
-name: Mac and Linux apps
+# Builds the apps for Windows, Mac and Linux, and tries each one with a real page. The files are at
+# the bottom of the run's page on GitHub. release.yml uses this too.
+name: Desktop apps
 
 on:
   workflow_dispatch:
+  workflow_call:
   push:
     branches: [main]
     paths: ["desktop/**", package.json, ".github/workflows/packages.yml"]
@@ -17,10 +18,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: Mac-Apple-Silicon, runner: macos-15 }
-          - { name: Mac-Intel, runner: macos-15-intel }
-          - { name: Linux-x86_64, runner: ubuntu-24.04 }
-          - { name: Linux-aarch64, runner: ubuntu-24.04-arm }
+          - { name: Windows, runner: windows-2022, script: build_windows.py }
+          - { name: Mac-Apple-Silicon, runner: macos-15, script: build_unix.py }
+          - { name: Mac-Intel, runner: macos-15-intel, script: build_unix.py }
+          - { name: Linux-x86_64, runner: ubuntu-24.04, script: build_unix.py }
+          - { name: Linux-aarch64, runner: ubuntu-24.04-arm, script: build_unix.py }
     name: ${{ matrix.name }}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 60
@@ -34,7 +36,7 @@ jobs:
           node-version: 20
           cache: npm
           cache-dependency-path: Frontend/package-lock.json
-      - run: python desktop/build_unix.py
+      - run: python desktop/${{ matrix.script }}
       - uses: actions/upload-artifact@v4
         with:
           name: Bubblewright-${{ matrix.name }}
@@ -42,6 +44,9 @@ jobs:
           compression-level: 0
           if-no-files-found: error
 
+      - name: Try it on Windows
+        if: runner.os == 'Windows'
+        run: python desktop/try_package.py dist/Bubblewright-Setup.exe pictures
       - name: Try it on a Mac
         if: runner.os == 'macOS'
         run: python desktop/try_package.py dist/Bubblewright-*.dmg pictures

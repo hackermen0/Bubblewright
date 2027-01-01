@@ -84,7 +84,6 @@ Today, Bubblewright translates Japanese into English with Google Gemini or a mod
 
 - **More AI providers**, starting with OpenAI and Anthropic (Claude), each with your own key.
 - **More languages** to translate Japanese into, besides English.
-- **A macOS app.** Until then, you can [run it from source](#run-from-source) there.
 
 ## Getting started
 
@@ -97,6 +96,16 @@ Download **`Bubblewright-Setup.exe`** from the [latest release](https://github.c
 3. To use Gemini, add your own key in Settings. When you are done, close the editor tab and choose **Quit** in the window.
 
 Open **Bubblewright** from the Start menu next time. To update, run a newer installer. To remove it, use **Installed apps** in Windows Settings, or **Programs and Features** in Control Panel. It asks whether to delete the models, and your projects and settings, too. What you keep stays in `%LOCALAPPDATA%\Bubblewright`. If the editor doesn't start, choose **Show the log**. Remove any personal information before sharing it.
+
+### Mac (beta)
+
+Download the file for your Mac from the [latest release](https://github.com/hackermen0/Bubblewright/releases/latest): **`Bubblewright-Mac-Apple-Silicon.dmg`** for an Apple chip (M1 or newer), or **`Bubblewright-Mac-Intel.dmg`** for an Intel processor. **About This Mac** in the Apple menu says which one you have. You need macOS 14 or newer and 1.5 GB of free space.
+
+1. Open the file and drag Bubblewright into **Applications**.
+2. Open it. The first time, macOS blocks it, because the app isn't signed with a paid Apple account. Close the message, go to **System Settings > Privacy & Security**, scroll down and choose **Open Anyway**.
+3. As on Windows, a small window appears and the editor opens in your browser. The first time, it downloads about 626 MB of models.
+
+GitHub tries the app on both kinds of Mac, but nobody has used it by hand yet, so please [say](https://github.com/hackermen0/Bubblewright/issues) if something doesn't work. To update, replace the app with a newer one. Your projects, settings and models are in `~/Library/Application Support/Bubblewright`, and stay there until you delete that folder.
 
 ### Linux
 
@@ -191,7 +200,7 @@ Before sharing a new build, test on a Windows account without developer tools.
 
 `python desktop/build_unix.py` makes a DMG on a Mac, or an AppImage on Linux, for the kind of processor it runs on. It needs Git, Python, Node.js 20 and npm, and Xcode's command line tools on a Mac.
 
-GitHub can build all four: open **Actions > Mac and Linux apps** and choose **Run workflow**. It also opens each app, downloads the models and cleans a page with it. The files are at the bottom of the run's page.
+GitHub can build these and the Windows installer: open **Actions > Desktop apps** and choose **Run workflow**. It also opens each app, downloads the models and cleans a page with it. The files are at the bottom of the run's page.
 </details>
 
 <details>

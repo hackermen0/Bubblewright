@@ -20,7 +20,8 @@ An AI assistant (Claude) gave these scores before the changes below. See the [fo
 
 - [ ] **Sign the Windows installer**, so that Edge and Windows stop warning about it. Unsigned files have to earn Microsoft's trust again with every version; with a signature, trust can carry over to the next one, though it still builds up slowly
   - [x] Check whether Bubblewright qualifies for free signing by [SignPath Foundation](https://signpath.org), which signs open source projects, and what it asks for. The licences of what is in the installer look fine, but it also wants proof that people use and write about the project. It has turned down small projects for that, and on 31 December 2026 we had 4 stars and a release two days old
-  - [ ] Before applying: build the Windows installer on GitHub instead of this computer, give the setup file the same product name and version as the app, and add a "Code signing policy" and a privacy statement to the README. Two-step sign-in must be on for GitHub
+  - [ ] Build the Windows installer on GitHub instead of this computer (**Actions > Release**)
+  - [ ] Before applying: give the setup file the same product name and version as the app, and add a "Code signing policy" and a privacy statement to the README. Two-step sign-in must be on for GitHub
   - [ ] Apply, then sign the setup file and the app inside it as part of each release
   - [ ] Until then, report the warning as wrong to Microsoft after each release, starting with 0.1.2
   - [ ] Download the signed setup file in Edge on another PC, and update the note about the unknown publisher in the README
@@ -156,7 +157,7 @@ Most wrong meanings start as misread Japanese. The translator only gets the text
   - [x] Settings window and a switch in the Translation panel
   - [ ] Try it with the real Ollama and LM Studio. So far only stand-ins and llama.cpp were used
   - [x] Built-in translator, so that no other program is needed: "On this computer" in Settings > Translators downloads llama.cpp and a model, or uses a model file the user has
-  - [ ] Try the built-in translator on Linux and on a Mac with an Apple chip. There is no ready llama.cpp for Macs with an Intel processor
+  - [ ] Try the built-in translator on Linux and on a Mac with an Apple chip, with a real model. GitHub runs it there with a tiny one. There is no ready llama.cpp for Macs with an Intel processor
   - [ ] Try the larger models and the uncensored one. The window says that they aren't tested
   - [ ] Offer Qwen models for download too, next to Gemma. In our first test, Qwen3.5 9B put some lines in the wrong bubble and changed meanings, so check how it is asked and try newer versions
   - [ ] Choose what to download, and into which folder, at the first start
@@ -261,13 +262,14 @@ From comparing Bubblewright with other tools on 25 December 2026. Feature lists 
   - [ ] Test on a clean Windows PC
   - [x] An app icon, also used for the browser tab
   - [ ] Revisit a dedicated WebView2 window after feedback on the browser launcher. Keep Electron for source users for now.
+- [ ] **A release with one button:** **Actions > Release** on GitHub builds and tries the apps for every system and puts them into a draft
 - [ ] **macOS and Linux apps**, built and tried on GitHub (`.github/workflows/packages.yml`)
   - [x] A Linux package (AppImage) with its own Python and window, for 64-bit Intel/AMD and ARM computers
   - [x] Mac packages (DMG) for Apple and Intel chips. Both opened and cleaned a page on GitHub's Macs
-  - [ ] Try the Intel one by hand on a real Mac, then add both to the release
+  - [ ] Try the Intel one by hand on a real Mac. Until then, both are called a beta in the release
   - [x] The editor in Firefox and in Safari's engine: same pages, zoom, brushes and undo as in Chrome
   - [x] How to install the Linux app in the README
-  - [ ] The same for Macs, once their files are there
+  - [x] The same for Macs
   - [ ] Test on more real computers. Apple warns about apps that aren't signed, and signing needs a paid developer account
 - [ ] Read Korean and Chinese comics (the reader only knows Japanese; Hayai v2.7, Apache-2.0, also reads Chinese, Korean and English). Each series already stores the language of its raw pages; the reader and the prompt have to use it
 

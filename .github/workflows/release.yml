@@ -1,0 +1,56 @@
+# Makes a draft of a release, with the apps for every system. It only runs when someone chooses
+# Actions > Release > Run workflow, and only people who can edit the repository see the draft.
+# The version comes from package.json, and the text from docs/releases/<version>.md if that exists.
+name: Release
+
+on: workflow_dispatch
+
+permissions:
+  contents: read
+
+concurrency: release
+
+jobs:
+  check:
+    name: Is this version new?
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: version
+        run: |
+          if [ "$GITHUB_REF" != refs/heads/main ]; then
+            echo "::error::Run this on the main branch."
+            exit 1
+          fi
+          version=$(jq -r .version package.json)
+          published=$(git ls-remote origin "refs/tags/v$version")
+          if [ -n "$published" ]; then
+            echo "::error::Version $version is already published. Raise the version in package.json first."
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+  build:
+    name: Build
+    needs: check
+    uses: ./.github/workflows/packages.yml
+
+  draft:
+    name: Make the draft
+    needs: [check, build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VERSION: ${{ needs.check.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: Bubblewright-*
+          path: files
+          merge-multiple: true
+      - run: bash desktop/draft_release.sh files

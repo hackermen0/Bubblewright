@@ -58,7 +58,7 @@ def main():
     name = parser.parse_args().name
     check_nothing_is_new()
     with tempfile.TemporaryDirectory(prefix="bw-") as folder:
-        work = Path(folder)
+        work = Path(folder).resolve()
         stage = work / "stage"
         copy_app(build_editor(work / "Frontend"), stage)
         add_editor_licences(work / "Frontend", stage)
