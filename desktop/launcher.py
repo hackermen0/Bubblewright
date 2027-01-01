@@ -32,7 +32,9 @@ STOP_SECONDS = 10  # the server ends itself after 5, see desktop.py
 os.environ["TCL_LIBRARY"] = str(ROOT / "python" / "lib" / "tcl8.6")
 os.environ["TK_LIBRARY"] = str(ROOT / "python" / "lib" / "tk8.6")
 
-INK, MUTED, ACCENT, PAPER = "#242239", "#5d5a72", "#523fbf", "#ffffff"
+INK, MUTED, ACCENT = "#242239", "#5d5a72", "#523fbf"
+# macOS always draws its buttons on a box in its own light grey, which would show on white.
+PAPER = "#ececec" if MAC else "#ffffff"
 
 
 def saved_port() -> int:
@@ -163,10 +165,8 @@ class Launcher:
         self.note = tk.Label(window, **label)
         self.title.place(x=px(28), y=px(24))
         self.note.place(x=px(28), y=px(68))
-        style = ttk.Style(window)
-        if MAC:  # or the buttons stand on grey boxes
-            style.configure("TButton", background=PAPER)
-        else:
+        if not MAC:
+            style = ttk.Style(window)
             style.theme_use("clam")
             style.configure("TProgressbar", background=ACCENT, troughcolor="#e9e7f2", borderwidth=0,
                             bordercolor="#e9e7f2", lightcolor=ACCENT, darkcolor=ACCENT)

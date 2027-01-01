@@ -4,7 +4,8 @@
 
 It uses the folder where the app keeps its data, so run it on a build machine, not on a computer
 with real projects. A Windows installer built with --name "Bubblewright Test" has its own folder,
-so it can be tried anywhere. The page and the pictures it leaves are free art, by David Revoy (CC BY 4.0).
+so it can be tried anywhere. The page, which it also leaves cleaned in the folder with the pictures,
+is from "Give My Regards to Black Jack" by SHUHO SATO, which may be used freely.
 """
 
 import hashlib
@@ -22,7 +23,7 @@ import uuid
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-PAGE = ROOT / "huggingface" / "demo" / "examples" / "E34P05.jpg"
+PAGE = ROOT / "desktop" / "test-page.jpg"
 PACKAGE = Path(sys.argv[1]).resolve()
 MAC = sys.platform == "darwin"
 WINDOWS = sys.platform == "win32"
