@@ -210,6 +210,12 @@ def main():
 
 
 def use(program, pictures):
+    # Windows can't delete a model that is in use, so its folder has to outlive the app.
+    with tempfile.TemporaryDirectory() as folder:
+        use_with_model_in(Path(folder), program, pictures)
+
+
+def use_with_model_in(folder, program, pictures):
     app = subprocess.Popen([program, "--no-browser"])
     try:
         port_file = DATA / "port.txt"
@@ -230,8 +236,7 @@ def use(program, pictures):
 
         wait_for("Models", is_downloaded, 900)
         work_on_a_page(server, pictures)
-        with tempfile.TemporaryDirectory() as folder:
-            try_built_in_translator(server, Path(folder))
+        try_built_in_translator(server, folder)
     finally:
         close(app)
     if server.is_there():
