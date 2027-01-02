@@ -33,7 +33,7 @@ The letter masks come from [Manga Layout](https://huggingface.co/datasets/mayocr
 
 ## Demo artwork
 
-The images in `docs/images/` show pages from [*Pepper&Carrot*](https://www.peppercarrot.com) episode 34 by David Revoy, in the Japanese translation by guruguru. They are licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The Japanese lettering was replaced in Bubblewright with an English translation by Google Gemini, and the images were cropped and resized.
+The pictures and the film in `docs/images/` show pages from volume 1 of "Give My Regards to Black Jack" by SHUHO SATO. They come from <https://densho810.com/free/> and may be used under the terms there. The Japanese lettering was replaced in Bubblewright with an English translation by Google Gemini, and the images were cropped and resized.
 
 `desktop/test-page.jpg`, which the apps are tested with, is a page from volume 1 of "Give My Regards to Black Jack" by SHUHO SATO, made smaller. It comes from <https://densho810.com/free/> and may be used under the terms there. It is not part of the installed app.
 

@@ -6,26 +6,25 @@
 
 **Take manga from raw page to finished page in one simple app. Free, open source, and no Photoshop skills needed.**
 
-Open a Japanese page, and Bubblewright finds the speech bubbles and sound effects, reads and translates the text, erases the lettering and typesets the English. AI does the tedious parts, and you check and correct every step. Export finished pages, or layered Photoshop files if someone else does the final touches. Everything except the translation runs on your own computer.
+Open a Japanese page, and Bubblewright finds the speech bubbles and sound effects, reads and translates the text, erases the lettering and typesets the English. AI does the tedious parts, and you check and correct every step. Export finished pages, or layered Photoshop files if someone else does the final touches. It runs on your own computer, and the translation can too: use Google Gemini, or a [free local model](#translate-on-your-own-computer) without any key.
 
-**[Download for Windows and Linux](https://github.com/hackermen0/Bubblewright/releases/latest)** | [What it does](#what-it-does) | [Coming soon](#coming-soon) | [Get started](#getting-started) | [How it works](#how-it-works) | [Models on Hugging Face](https://huggingface.co/bubblewright)
+**[Download for Windows, Linux and Mac (beta)](https://github.com/hackermen0/Bubblewright/releases/latest)** | [What it does](#what-it-does) | [Coming soon](#coming-soon) | [Get started](#getting-started) | [How it works](#how-it-works) | [Models on Hugging Face](https://huggingface.co/bubblewright)
 
-![One page going through the app: finding the bubbles, correcting an outline, translating, erasing, typesetting and comparing with the original](docs/images/demo.webp)
+![A screen recording of one page in the app: finding the bubbles, translating, erasing the Japanese, lettering the English and comparing with the original](docs/images/demo.webp)
 
-**Before and after.** The app read, translated, cleaned and lettered the page, and matched the sound effect to the drawn one. By hand, one outline was corrected, one double bubble was split, the font was made bold and one text was moved a little.
+<sub>Recorded while working by hand, played at about 2.5 times the speed, with some parts cut.</sub>
 
-![The original Japanese page next to the English page](docs/images/before-after.jpg)
+**Before and after.** The app read, translated, cleaned and lettered the page, and matched the sound effect to the drawn one. By hand, the large sound effect was marked because the app had missed it, its lettering was adjusted, the font was made bold, and one text got another size.
 
-<sub>Artwork in all pictures: [*Pepper&Carrot*](https://www.peppercarrot.com), episode 34, by David Revoy, with the Japanese translation by guruguru, under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The English is what Gemini Helium answered in the app, unedited, with the page image and the characters filled in. It cost about 0.16¢ a page. The film replays the saved answer, and its waiting times are cut.</sub>
+![The editor with the original Japanese page, next to the editor with the finished English page](docs/images/before-after.webp)
+
+<sub>Manga in all pictures: "Give My Regards to Black Jack" by SHUHO SATO, volume 1, from <https://densho810.com/free/>, where its author lets everyone use it. The English is what Google Gemini answered in the app. For the still pictures, that was Gemini Helium with the page image, at about 0.2¢ a page.</sub>
 
 ## What it does
 
 ### Clean and letter a page
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/editor-dark.webp">
-  <img src="docs/images/editor-light.webp" alt="The editor with a lettered page in the middle, the layers of the page on the right, and the settings of the selected sound effect below them">
-</picture>
+![The editor with a lettered page in the middle and a sound effect selected, with handles around it. On the right are the layers of the page and the settings of the lettering](docs/images/editor.webp)
 
 - **Erases letters, not artwork.** A model trained for this project marks the exact pixels of the lettering. Plain paper is filled with its own colour, and artwork behind the letters is redrawn with LaMa.
 - **Letters sound effects like the original.** The fill, outline, tilt and curve are measured from the page, and a font is chosen to match. Edges can be torn or brushed. Shape the word on the page: drag its handles to turn, stretch, bend or resize it, or move single letters. Letters can also be see-through, so that the art shows inside them.
@@ -36,17 +35,27 @@ Open a Japanese page, and Bubblewright finds the speech bubbles and sound effect
 
 ### Translate with the story in mind
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/characters-dark.webp">
-  <img src="docs/images/characters-light.webp" alt="A map of six characters with their faces and relationships, and the details of the selected one">
-</picture>
+![A map of five characters with their faces and relationships, and what two of them call each other](docs/images/characters.webp)
 
 - **A map of the characters** with faces from the manga, how they are related and how they speak. Add terms, running jokes, notes and chapter summaries.
-- **The whole page at once.** Gemini gets all the texts of a page together with the parts of the story that matter for it. You can see exactly what is sent.
-- **Fill in from a chapter.** Gemini suggests characters, terms and a summary from a chapter's text, and you choose what to keep.
+- **The whole page at once.** The translator gets all the texts of a page together with the parts of the story that matter for it. You can see exactly what is sent.
+- **Fill in from a chapter.** The translator suggests characters, terms and a summary from a chapter's text, and you choose what to keep.
 - **Rename once.** Change a name on every translated page, free of charge.
 - **Finds characters and speakers (optional).** Say once who is who, and Bubblewright recognises them on later pages and works out who says each bubble with a tail. This uses a model with [its own licence](#model-weights).
-- **Cheap to run.** About 0.05¢ a page by estimate with Gemini Helium at half price. Free keys work too.
+- **Cheap or free.** About 0.05¢ a page by estimate with Gemini Helium at half price. Free keys work too, and a model on your own computer costs nothing.
+
+### Translate on your own computer
+
+![The translator settings, with five models to download and how much space and memory each one needs](docs/images/local-models.webp)
+
+- **No key, no account, no cost.** Pick a model in **Settings > Translators**, and Bubblewright downloads it and runs it for you. Nothing else has to be installed.
+- **Private and offline.** Your text and pages never leave your computer, and once the model is there, you don't need the internet.
+- **Five models to choose from**, all versions of Gemma 4. They are downloads of 6 to 19 GB and need about 8 to 22 GB of memory. You can also use a `.gguf` file you already have.
+- **It can look at the page**, if you want, to correct misread Japanese. That takes about twice as long.
+- **Already using Ollama or LM Studio?** Use the models you have there.
+- **Switch at any time** between Gemini and your own models. Finished lines stay.
+
+Local models are slower than Gemini and make more mistakes, so check their lines more closely. The built-in one isn't available on Macs with an Intel processor.
 
 ### Hand over real Photoshop files
 
@@ -93,7 +102,7 @@ Download **`Bubblewright-Setup.exe`** from the [latest release](https://github.c
 
 1. Run the installer. Windows may warn about an unknown publisher, because the installer isn't signed yet. Choose **More info**, then **Run anyway**.
 2. Bubblewright opens a small window, and the editor in your default browser. Leave the window open while you work. The first time, the editor downloads about 626 MB of models.
-3. To use Gemini, add your own key in Settings. When you are done, close the editor tab and choose **Quit** in the window.
+3. To translate, choose Gemini with your own key or a model on your computer in **Settings > Translators**. When you are done, close the editor tab and choose **Quit** in the window.
 
 Open **Bubblewright** from the Start menu next time. To update, run a newer installer. To remove it, use **Installed apps** in Windows Settings, or **Programs and Features** in Control Panel. It asks whether to delete the models, and your projects and settings, too. What you keep stays in `%LOCALAPPDATA%\Bubblewright`. If the editor doesn't start, choose **Show the log**. Remove any personal information before sharing it.
 
@@ -118,7 +127,7 @@ If your system says that FUSE is missing, install `fuse3`. To update, replace th
 
 ### Run from source
 
-You need **Python 3.11 to 3.13**, **Node.js 18+** and a free [Gemini API key](https://aistudio.google.com/apikey), which is only used for translation. A GPU is optional.
+You need **Python 3.11 to 3.13** and **Node.js 18+**. To translate, use a free [Gemini API key](https://aistudio.google.com/apikey) or a model on your computer. A GPU is optional.
 
 ```bash
 git clone https://github.com/hackermen0/Bubblewright.git
@@ -160,7 +169,7 @@ If a chapter uses a font that isn't there, the panel says so and the text is sho
 Open **Settings > Translators** to choose who translates. You can set up several and switch between them at any time:
 
 - **Google Gemini**, with your own key.
-- **On this computer**: Bubblewright downloads a model and runs it by itself. Free, private and offline, but slower, and it needs a lot of memory (about 8 GB for the smallest). Not available on Macs with an Intel processor.
+- **On this computer**, with a model that Bubblewright downloads and runs ([more about it](#translate-on-your-own-computer)).
 - **Ollama or LM Studio**, if you already use one of them.
 
 For Gemini, add your key there. It is only sent to Google, and the server only answers the editor on the same computer, so other websites cannot use it. On Windows, it is saved encrypted.
@@ -254,13 +263,13 @@ flowchart LR
     DET --> YOLO[YOLOv8m-seg: bubbles]
     DET --> TEXT[YOLO12m: text in artwork]
     TXT --> OCR[CharSpot]
-    TXT --> GEM[Gemini]
+    TXT --> GEM[Gemini, or a local model]
     INP --> FILL[Colour fill: plain backgrounds]
     INP --> LAMA[LaMa: artwork and screentone]
 ```
 
 1. **Detect.** The segmentation model returns a mask for each bubble, which becomes an editable polygon. For sound effects, bubbles are painted white first so the text detector only sees the artwork. Running it again only adds what is missing: your shapes and texts stay, and what you deleted stays deleted. **Reset to AI Detection** starts the page over.
-2. **Read and translate.** Each bubble is masked, cropped and read with CharSpot, then the texts still without a translation are sent in one Gemini request, in reading order.
+2. **Read and translate.** Each bubble is masked, cropped and read with CharSpot, then the texts still without a translation are sent to the translator in one request, in reading order.
 3. **Erase.** The letters inside each region are found first, by a small model or, without its file, by rules. What surrounds them decides how they are filled: with one colour, a smooth blend, or LaMa at full resolution. Pages are always redrawn from the original, so steps can be repeated in any order.
 4. **Retouch and typeset.** Brush strokes are stored as data rather than pixels, so they can be undone and are replayed at full resolution on export.
 
