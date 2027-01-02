@@ -33,9 +33,9 @@ model-index:
 
 Finds the speech bubbles on a manga page and returns the exact shape of each one, not only a box. It is the bubble model of [**Bubblewright**](https://github.com/hackermen0/Bubblewright), a free, open source app for translating, cleaning and typesetting manga.
 
-![A comic page next to the same page with the bubbles found by the model marked in orange](example.jpg)
+![A manga page next to the same page with the bubbles found by the model marked in orange](example.jpg)
 
-<sub>Artwork: [*Pepper&Carrot*](https://www.peppercarrot.com), episode 34, by David Revoy. Japanese translation by guruguru. [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Bubbles marked in orange by this model.</sub>
+<sub>Manga: "Give My Regards to Black Jack" by SHUHO SATO, volume 1, from <https://densho810.com/free/>, used under the terms there. Bubbles marked in orange by this model. It leaves out the sign of the hospital, which is no bubble.</sub>
 
 | File | Use |
 |---|---|

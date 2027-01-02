@@ -46,4 +46,4 @@ Each model is downloaded when you first use it, and your browser keeps it for th
 
 The code of this demo and the bubble and letter models are under AGPL-3.0. CharSpot and MangaOCR are under Apache-2.0, and ONNX Runtime Web is under the MIT licence.
 
-The example pages are from [*Pepper&Carrot*](https://www.peppercarrot.com) by David Revoy, episodes 24 and 34, with Japanese translations by guruguru, under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The headline is set in Comic Neue, under the [SIL Open Font License](ComicNeue-OFL.txt).
+The example pages are from "Give My Regards to Black Jack" by SHUHO SATO, volume 1, from <https://densho810.com/free/>, used under the terms there. The headline is set in Comic Neue, under the [SIL Open Font License](ComicNeue-OFL.txt).

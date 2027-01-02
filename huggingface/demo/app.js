@@ -1,9 +1,9 @@
 // The page: choosing a picture, running the models, and showing what they found.
 
 const EXAMPLES = [
-	{ file: 'E34P05', episode: 34, page: 5 },
-	{ file: 'E24P03', episode: 24, page: 3 },
-	{ file: 'E34P08', episode: 34, page: 8 }
+	{ file: 'ambulance', shows: 'a phone rings and an ambulance arrives' },
+	{ file: 'hospital', shows: 'two doctors talk in a hospital' },
+	{ file: 'train', shows: 'a man shouts and a train passes' }
 ];
 const READERS = {
 	charspot: {
@@ -161,9 +161,8 @@ function creditOf(example) {
 			rel: 'noopener'
 		});
 	return [
-		link('Pepper&Carrot', 'https://www.peppercarrot.com'),
-		`, episode ${example.episode}, page ${example.page}, by David Revoy. Japanese by guruguru. `,
-		link('CC BY 4.0', 'https://creativecommons.org/licenses/by/4.0/')
+		'“Give My Regards to Black Jack” by SHUHO SATO, volume 1, from ',
+		link('densho810.com', 'https://densho810.com/free/')
 	];
 }
 
@@ -450,7 +449,7 @@ $('examples').append(
 		Object.assign(button, { type: 'button', value: example.file });
 		const picture = new Image();
 		picture.src = `./examples/${example.file}.jpg`;
-		picture.alt = `Pepper&Carrot ${example.episode}, page ${example.page}`;
+		picture.alt = `Manga page: ${example.shows}`;
 		button.append(picture);
 		button.addEventListener('click', () => openExample(example));
 		return button;

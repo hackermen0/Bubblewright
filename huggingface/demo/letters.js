@@ -5,6 +5,7 @@ import { KERNELS, boxAround, cutOut, median, outline, resize, toByte } from './p
 const PAGE_HEIGHT = 1170; // of the pages it was trained on
 const SIDE = 512;
 const STEP = 32;
+const REACH = 6; // pixels around a shape that count as inside it, on pages up to 1600 high
 const FLAT = 40; // how far a colour may be from the paper's and still count as paper
 
 /** The letters in and around a shape: 1 on letters, for a part of the page. */
@@ -39,14 +40,49 @@ export async function findLetters(model, page, shape) {
 		down.length,
 		KERNELS.cvLinear
 	);
-	return {
+	const letters = Uint8Array.from(large, (value) => (value > 0 ? 1 : 0));
+	const found = {
 		left: across.start,
 		top: down.start,
 		width: across.length,
 		height: down.length,
-		letters: Uint8Array.from(large, (value) => (value > 0 ? 1 : 0)),
+		letters,
 		crop
 	};
+	leaveOutNeighbours(found, shape, REACH * Math.max(1, Math.max(page.width, page.height) / 1600));
+	return found;
+}
+
+/** Leaves out what lies mostly outside the shape, such as the letters of the next bubble. */
+function leaveOutNeighbours({ left, top, width, height, letters }, shape, reach) {
+	const context = new OffscreenCanvas(width, height).getContext('2d', { willReadFrequently: true });
+	context.translate(-left, -top);
+	context.lineWidth = 2 * reach;
+	context.lineJoin = 'round';
+	context.fill(outline(shape));
+	context.stroke(outline(shape));
+	const near = context.getImageData(0, 0, width, height).data;
+
+	const isSeen = new Uint8Array(letters.length);
+	letters.forEach((letter, start) => {
+		if (!letter || isSeen[start]) return;
+		const joined = [start];
+		isSeen[start] = 1;
+		let inside = 0;
+		for (let n = 0; n < joined.length; n++) {
+			const at = joined[n];
+			if (near[at * 4 + 3] > 127) inside++;
+			const x = at % width;
+			for (const row of [at - width, at, at + width]) {
+				for (let i = row - (x > 0); i <= row + (x < width - 1); i++) {
+					if (!letters[i] || isSeen[i]) continue;
+					isSeen[i] = 1;
+					joined.push(i);
+				}
+			}
+		}
+		if (inside < joined.length / 2) for (const at of joined) letters[at] = 0;
+	});
 }
 
 /** Where the model looks along one side of the page: in page pixels, and in its own. */

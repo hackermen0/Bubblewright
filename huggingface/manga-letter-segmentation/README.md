@@ -21,9 +21,9 @@ datasets:
 
 Marks the exact pixels of the lettering inside a region of a manga page, such as a speech bubble or the area around a sound effect. With that, letters can be erased without erasing the artwork around them. It is the letter model of [**Bubblewright**](https://github.com/hackermen0/Bubblewright), a free, open source app for translating, cleaning and typesetting manga.
 
-![A comic panel next to the same panel with the letters found by the model marked in orange](example.jpg)
+![Part of a manga page next to the same part with the letters found by the model marked in orange](example.jpg)
 
-<sub>Artwork: [*Pepper&Carrot*](https://www.peppercarrot.com), episode 34, by David Revoy. Japanese translation by guruguru. [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Cropped and marked: the regions given to the model in blue, the letters it found in orange. This episode was not trained on, but was among the pages used to choose the best training round.</sub>
+<sub>Manga: "Give My Regards to Black Jack" by SHUHO SATO, volume 1, from <https://densho810.com/free/>, used under the terms there. Cropped and marked: the regions given to the model in blue, the letters it found in orange. Shapes that lie mostly outside a region are left out, as in Bubblewright.</sub>
 
 `manga-letter-segmentation.onnx` is 20 MB and runs with ONNX Runtime, without a graphics card. A region takes about 0.15 seconds on a laptop processor.
 
