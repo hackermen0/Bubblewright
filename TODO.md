@@ -168,7 +168,12 @@ Most wrong meanings start as misread Japanese. The translator only gets the text
 - [x] Encrypt saved API keys on Windows, for the user's account only
 - [ ] Encrypt them on macOS (Keychain) and Linux (Secret Service) too, where only the file's permissions protect them today
 - [ ] Monthly spending limit in Settings, which stops requests when it is reached
-- [ ] Translate a whole chapter with one press
+- [ ] **Work through a chapter one step at a time.** Asked for on Reddit. The AI does one step on all pages, a person checks it, and then the next step starts. Today every step runs on one page only. Replaces the idea of translating a whole chapter with one press
+  - [ ] Run a step on all pages: find text, read, clean or translate. Skip what is done, leave locked and edited bubbles alone, let the user stop it, and show the cost before translating
+  - [ ] Mark pages as checked, and show what is left
+- [ ] **Hand over a chapter to the next person**, for groups where one person finds and cleans the text, another translates and another letters
+  - [ ] Save a chapter as one file with its pages, bubbles, cleaning, translations and series notes, and open it on another computer. Never include API keys. Say which fonts are missing there
+  - [ ] One person at a time. Merging the changes of two people is much harder, so leave it out at first
 - [ ] **Plan MCP support, for real automation.** An AI assistant such as Claude could then work in Bubblewright itself: open a chapter, detect, clean, translate, letter and export
   - [ ] Decide which actions it gets, starting from what the server can already do
   - [ ] Decide what needs the user's yes first: paid Gemini requests, deleting, and replacing edits made by hand
@@ -178,6 +183,11 @@ Most wrong meanings start as misread Japanese. The translator only gets the text
 - [ ] Trial a free AI redraw of sound effects: a Kaggle or Colab notebook with FLUX.2 klein 4B on about 10 of them. Continue only if most look better and at least 7 of 10 are spelled right
 - [ ] Paid image models for redrawing sound effects, as an option in Settings: off by default, showing the price and what is sent
 - [ ] Train on webtoons and coloured manga
+- [ ] **Decide whether an Android app makes sense.** Asked for on Reddit. Only an idea so far, and nothing was tried on a phone
+  - [ ] Time the three models of the online demo on a phone. They already run in the browser, in smaller versions (55, 10 and 42 MB)
+  - [ ] Then try the cleaning model (206 MB) in a phone's browser. It decides the question: a few seconds for each spot is fine, a crash or a minute is not
+  - [ ] Weigh the cost: Android doesn't run Python by itself, so the backend has to be packed in or rewritten, and two versions have to be kept the same
+  - [ ] Compare it with a phone or tablet as a second screen: the PC does the work, and the editor opens in the phone's browser on the same Wi-Fi. Needs a pairing code, because the app only accepts its own computer today
 
 ## 8. Series: everything the translator knows
 
@@ -208,6 +218,11 @@ A series holds what its chapters share, and the translator gets the parts it nee
   - [x] Compare 10 pages with and without speakers, text only: no clear difference. 8 wrong names out of 31 did hardly any harm, and on 3 pages all the right names didn't help either. They add 1.5% to the cost. The wrong meanings that stayed came from misread Japanese (村八分 read as 村人分)
   - [ ] Let "Fill in from a chapter" work out the speakers of thoughts and narration from their words. Probably not worth it: speakers made no clear difference to the translation
   - [x] An optional download that shows its licence first. The app works without it
+- [ ] **6. Nicknames that change with the story.** Asked for on Reddit. Two characters can start on last names, move to first names in chapter 50 and use nicknames later. Today each pair has one form for the whole series, and "Fill in from a chapter" says nothing when it finds a different one
+  - [ ] Test first, on a few chapters where a nickname really changes: does one request find the change, and who says it? Build the rest only if it does. The text is sent without speakers, so mixing them up is the biggest risk; speakers that are already known could be sent along
+  - [ ] Remember what each pair calls each other per chapter, so that every chapter is translated with its own form
+  - [ ] Tell a joke from a real change: count how often the new form is in the chapter, and use it for later chapters only once another chapter has it too. Until then they keep the old form
+  - [ ] Show it as a suggestion with that count, and let the user choose "From now on" or "Only this chapter"
 
 Keeping it cheap: characters and speakers are worked out on the user's computer, so they use no tokens. Only a few short lines are sent, never whole chapters or pictures of faces.
 
